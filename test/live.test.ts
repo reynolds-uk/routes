@@ -7,7 +7,7 @@ import { COLOURS } from "../src/colours.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { check } from "../src/schema.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
-import { assemble } from "../tools/build.ts";
+import { assemble, stillGood } from "../tools/build.ts";
 
 const load = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8")), registry = load("v2/registry.json") as Registry;
 test("the registry on disk is what the data builds, and passes the schema", () => {
@@ -21,4 +21,8 @@ test("every plan held has its own colour", () => assert.deepEqual(Object.keys(CO
 test("every model and plan held can be asked about on the day it was built, and three months on", () => {
   for (const days of [0, 90]) { const r = new Routes(registry, new Date(Date.parse(registry.built) + days * 86400000)); for (const m of new Set(r.all().flatMap((x) => Object.keys(x.route.models)))) { const x = runTool(r, "check_use", { model: m, application: "opencode", unattended: false, business: false, no_extra_spend: true }); assert.equal(x.error, false, m); } for (const p of registry.plans) for (const t of p.tiers) assert.equal(runTool(r, "find_alternatives", { to: t.id }).error, false, t.id); }
   assert.ok(TOOLS.length > 9);
+});
+test("building again never forgets that a company has changed its page", () => {
+  const read = new Map([["a", "2026-12-30"], ["b", "2026-12-30"], ["c", "2026-12-31"]]), got = stillGood({ a: { doubt: "2026-12-30" }, b: { same: "2026-12-30" }, c: { doubt: "2026-12-30" }, gone: { doubt: "2026-12-30" } }, read);
+  assert.deepEqual(got, { a: { doubt: "2026-12-30" }, b: { same: "2026-12-30" } }); assert.deepEqual(stillGood(undefined, read), {});
 });

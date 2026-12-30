@@ -9,6 +9,8 @@ const KEEP_DAYS = 90;
 const at = (p: string) => new URL(`../${p}`, import.meta.url), json = (p: string) => JSON.parse(readFileSync(at(p), "utf8"));
 export const REVIEW = { price: 14, allowance: 14, models: 14, spending: 14, rules: 30, connect: 30, data: 90 };
 
+/** What the daily look said of each page, kept until the page is read again on a later day. A page seen to change on the day it was read stays in doubt. */
+export const stillGood = (looks: Registry["looks"], read: Map<string, string>) => Object.fromEntries(Object.entries(looks ?? {}).filter(([u, l]) => read.has(u) && (l.doubt ?? l.same)! >= read.get(u)!));
 export function assemble(plans: any[], upstream: any, needs: Registry["needs"], proof: Record<string, any>, today: string, before?: Registry, more: { endings?: Ending[]; looks?: Registry["looks"]; ours?: boolean } = {}): { registry: Registry; problems: string[] } {
   const problems: string[] = [], bad = (s: string) => problems.push(s), ids = new Set<string>(), used = new Set<string>();
   plans = structuredClone(plans).sort((a, b) => a.id.localeCompare(b.id));
@@ -70,7 +72,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   // What the daily turn saw stays, unless a page has been read again since: then only its next look can say.
   const before: Registry | undefined = existsSync(at("v2/registry.json")) ? json("v2/registry.json") : undefined, read = new Map<string, string>();
   const newest = (v: any): void => { if (!v || typeof v !== "object") return; if (typeof v.source === "string" && v.read && v.read > (read.get(v.source) ?? "")) read.set(v.source, v.read); Object.values(v).forEach(newest); }; newest(plans);
-  const kept = Object.fromEntries(Object.entries(before?.looks ?? {}).filter(([u, l]) => read.has(u) && (l.same ?? l.doubt)! > read.get(u)!));
+  const kept = stillGood(before?.looks, read);
   const { registry, problems } = assemble(plans, json("data/upstream.json"), json("data/needs.json"), existsSync(at("data/proof.json")) ? json("data/proof.json") : {}, today, before, { endings: json("data/endings.json"), ours, ...(Object.keys(kept).length ? { looks: kept } : {}) });
   if (problems.length) { problems.forEach((p) => console.error("WRONG", p)); process.exit(1); }
   mkdirSync(at("v2/"), { recursive: true });
