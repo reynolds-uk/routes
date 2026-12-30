@@ -26,7 +26,7 @@ You need Node.js 22.18 or later. Nothing else is installed.
 | `src/credits.ts`, `v2/credits.json` | Prices by use, made from models.dev by `tools/import-prices.mjs`, never by typing |
 | `schema/` | The shape of a plan, and of [the file a company can put out](https://routes.sh/docs/plan-file/) |
 | `test/held/` | Facts that don't move, so the program's tests don't break when a price does |
-| `site/`, `tools/` | The website, and what builds, checks and keeps it |
+| `site/`, `tools/` | The website, and what builds, checks and keeps it. `tools/home.ts` is the first page, `tools/rules.ts` the questions answered across every plan |
 
 ## Rules for a fact
 

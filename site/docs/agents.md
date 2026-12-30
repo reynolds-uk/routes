@@ -4,6 +4,8 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 
 **Not set up yet?** [The first page](/index.md) says how to ask once with nothing installed, and how to keep it. Ask for any page here as `text/markdown` and you get it without the furniture. `routes.sh/` and a model's name is that model, such as <https://routes.sh/glm-5.4>.
 
+**One question about every plan?** [What AI plans allow](/rules/) has overnight use, your own software, business, sharing, limits and data, plan by plan. [End dates](/ending/) and [every price](/compare/) are lists too. The skill is at [`/.well-known/agent-skills/index.json`](/.well-known/agent-skills/index.json), with its fingerprint.
+
 ## When to use it
 
 - "Which plan or model should I use?"

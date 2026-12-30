@@ -10,6 +10,8 @@ import { sound } from "../src/credits.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 import { build, serve } from "../tools/site.ts";
+import { entries, RULES } from "../tools/rules.ts";
+import { createHash } from "node:crypto";
 import { allowanceWords, changesHtml, COLOURS, day, STATUS, SPEND, TRAIT, useHtml, ways } from "../site/view.js";
 import { TRAITS } from "../src/alternatives.ts";
 
@@ -18,7 +20,7 @@ const text = (m: Map<string, string | Buffer>) => new Map([...m].filter((x): x i
 const all = build(registry, false, now), files = text(all), html = [...files].filter(([p]) => p.endsWith(".html")), guides = readdirSync(join(root, "site/docs")).map((f) => [f, readFileSync(join(root, "site/docs", f), "utf8")] as const);
 
 test("every link on every page, and in every plain page, leads somewhere", () => {
-  const there = (u: string, from: string) => { const [path = "", hash] = u.split("#"), p = path.split("?")[0]!, f = !p ? from : p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : p.slice(1); assert.ok(files.has(f), `${from} -> ${u}`); if (hash && f.endsWith(".html") && !f.startsWith("playground")) assert.ok(files.get(f)!.includes(`id="${hash}"`), `${from} -> ${u}`); };
+  const there = (u: string, from: string) => { const [path = "", hash] = u.split("#"), p = path.split("?")[0]!, f = !p ? from : p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : p.slice(1); assert.ok(all.has(f), `${from} -> ${u}`); if (hash && f.endsWith(".html") && !f.startsWith("playground")) assert.ok(files.get(f)!.includes(`id="${hash}"`), `${from} -> ${u}`); };
   for (const [p, b] of html) for (const [, u] of b.matchAll(/(?:href|src|data-md)="([^"]+)"/g)) if (!u!.startsWith("https://")) there(u!, p);
   for (const [p, b] of files) if (/\.(md|txt)$/.test(p)) for (const [, u] of b.matchAll(/\]\((\/[^)]+)\)/g)) there(u!, p);
   for (const [, , u] of JSON.parse(files.get("search.json")!)) there(u, "search.json");
@@ -42,9 +44,9 @@ test("each question the engine answers has a page with all its arguments, and no
   const reg = guides.find(([f]) => f === "registry.md")![1]; for (const n of [registry.review_days.price, registry.review_days.rules, registry.review_days.data]) assert.ok(reg.includes(`| ${n} days |`));
 });
 test("open to all, but a copy on one machine keeps out of search; nothing from elsewhere; no slogans we can't stand behind", () => {
-  const open = text(build(registry, true, now)); for (const [p, b] of html) { assert.match(b, /noindex/, p); assert.doesNotMatch(b, /(?:src|href)="(?:http:|\/\/)|<script(?![^>]*(?:src|application\/json))|\son\w+="|undefined|\[object/, p); assert.doesNotMatch(open.get(p)!, /noindex/); }
+  const open = text(build(registry, true, now)); for (const [p, b] of html) { assert.match(b, /noindex/, p); assert.doesNotMatch(b, /(?:src|href)="(?:http:|\/\/)|<script(?![^>]*(?:src|application\/(?:ld\+)?json))|\son\w+="|undefined|\[object/, p); assert.doesNotMatch(open.get(p)!, /noindex/); }
   assert.match(files.get("robots.txt")!, /Disallow: \/$/m);
-  for (const [p, b] of open) assert.doesNotMatch(b, /not published|private preview|once published|no public package|localhost:41/i, p); assert.match(open.get("robots.txt")!, /Allow: \/\nSitemap/); const map = open.get("sitemap.xml")!; for (const u of ["/", "/models/", "/models/glm-5.4/", "/plans/opencode-go/", "/docs/about/"]) assert.ok(map.includes(`<loc>https://routes.sh${u}</loc>`), u); for (const [, u] of map.matchAll(/<loc>https:\/\/routes\.sh\/([^<]*)</g)) assert.ok(open.has(`${u}index.html`), u); assert.match(open.get("install")!, /from="\$\{ROUTES_FROM:-https:\/\/routes\.sh\}"/);
+  for (const [p, b] of open) assert.doesNotMatch(b, /not published|private preview|once published|no public package|localhost:41/i, p); assert.match(open.get("robots.txt")!, /Allow: \/\n\nSitemap/); const map = open.get("sitemap.xml")!; for (const u of ["/", "/models/", "/models/glm-5.4/", "/plans/opencode-go/", "/docs/about/"]) assert.ok(map.includes(`<loc>https://routes.sh${u}</loc>`), u); for (const [, u] of map.matchAll(/<loc>https:\/\/routes\.sh\/([^<]*)</g)) assert.ok(open.has(`${u}index.html`), u); assert.match(open.get("install")!, /from="\$\{ROUTES_FROM:-https:\/\/routes\.sh\}"/);
   for (const [f, b] of guides) { assert.doesNotMatch(b, /\b(seamless|effortless|powerful|cutting-edge|guaranteed|100%|the best plan for)\b/i, f); assert.doesNotMatch(b, /by hand(?!')/i, f); }
   if (!registry.plans.some((p) => p.routes.some((x) => x.proof.state === "tested"))) assert.match(files.get("docs/intro.md")!, /No route has a recorded test with a real account yet/);
 });
@@ -80,9 +82,9 @@ test("an AI that opens any page gets it as plain words, and routes.sh/ with a mo
   const v = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")), rx = (s: string) => new RegExp(`^${s.replace(/\./g, (m, i, all) => /:\w+\([^/]*$/.test(all.slice(0, i)) ? m : "\\.").replace(/:(\w+)\(/g, "(?<$1>")}$`), ok = (h: any[] | undefined, q: Record<string, string>) => (h ?? []).every((x) => q[x.key] !== undefined && new RegExp(`^${x.value}$`).test(q[x.key]!));
   const go = (path: string, q: Record<string, string>) => { for (const list of ["redirects", "rewrites"] as const) { if (list === "rewrites" && (files.has(path.slice(1)) || files.has(`${path.slice(1).replace(/\/?$/, "/")}index.html`) || path === "/")) return path; for (const r of v[list]) { const m = rx(r.source).exec(path); if (m && ok(r.has, q)) return r.destination.replace(/:name/g, m.groups?.name ?? ""); } } return path; };
   const ai = { accept: "text/markdown, text/html, */*", "user-agent": "x" }, person = { accept: "text/html,application/xhtml+xml", "user-agent": "Mozilla/5.0" }, curl = { accept: "*/*", "user-agent": "curl/8.7.1" };
-  for (const q of [ai, curl]) for (const [a, b] of [["/", "/index.md"], ["/plans/", "/plans.md"], ["/models/glm-5.4/", "/models/glm-5.4.md"], ["/models/glm-5.4", "/models/glm-5.4.md"], ["/docs/", "/docs/intro.md"], ["/docs/check_use/", "/docs/check_use.md"], ["/glm-5.4", "/models/glm-5.4.md"], ["/claude-opus-4-5", "/models/claude-opus-4-5.md"]]) { assert.equal(go(a!, q), b, a); assert.ok(files.has(b!.slice(1)), b); }
+  for (const q of [ai, curl]) for (const [a, b] of [["/", "/index.md"], ["/plans/", "/plans.md"], ["/models/glm-5.4/", "/models/glm-5.4.md"], ["/models/glm-5.4", "/models/glm-5.4.md"], ["/docs/", "/docs/intro.md"], ["/docs/check_use/", "/docs/check_use.md"], ["/glm-5.4", "/models/glm-5.4.md"], ["/claude-opus-4-5", "/models/claude-opus-4-5.md"], ["/rules/", "/rules.md"], ["/rules/unattended/", "/rules/unattended.md"], ["/rules/own-software", "/rules/own-software.md"], ["/ending", "/ending.md"], ["/compare/", "/compare.md"]]) { assert.equal(go(a!, q), b, a); assert.ok(files.has(b!.slice(1)), b); }
   for (const p of ["/install", "/try", "/get/routes.tgz", "/v2/registry.json", "/models/glm-5.4.md", "/docs/check_use.md", "/index.md", "/llms.txt"]) { for (const q of [ai, curl, person]) assert.equal(go(p, q), p, p); }
-  for (const p of ["/", "/plans/", "/docs/", "/models/glm-5.4/"]) assert.equal(go(p, person), p); assert.equal(go("/glm-5.4", person), "/models/glm-5.4/index.html"); assert.ok(files.has("models/glm-5.4/index.html"));
+  for (const p of ["/", "/plans/", "/docs/", "/models/glm-5.4/", "/rules/unattended/", "/ending/"]) assert.equal(go(p, person), p); assert.equal(go("/glm-5.4", person), "/models/glm-5.4/index.html"); assert.ok(files.has("models/glm-5.4/index.html"));
 });
 test("the first page tells an AI how to ask, how to keep it, and what a yes is", () => { const s = String(files.get("index.md")); for (const w of ["routes.sh/try | sh -s -- glm-5.4", "routes.sh/install | sh", "routes connect", "routes mine add", "Only \"Ready\" means go", "never put one in a command"]) assert.ok(s.includes(w), w); assert.ok(String(files.get("llms.txt")).startsWith(s.slice(0, 400))); assert.match(String(files.get("index.html")), /Say this to Claude Code, Codex or OpenCode/); });
 test("the first page shows work going on, and every case on it is the engine's own", () => {
@@ -95,4 +97,29 @@ test("every script a page loads is on the site, and so is everything those load"
   let n = 0; for (const [f, b] of files) if (f.endsWith(".js")) for (const [, w] of String(b).matchAll(/(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+|\/[^"]+)"/g)) { n++; const to = new URL(w!, `https://x.test/${f}`).pathname.slice(1); assert.ok(files.has(to), `${f} loads ${to}`); }
   for (const [f, b] of files) if (f.endsWith("index.html")) for (const [, s] of String(b).matchAll(/<script[^>]* src="\/([^"]+)"/g)) assert.ok(files.has(s!), `${f} loads ${s}`);
   assert.ok(n > 5);
+});
+test("a search engine finds each page once, under its own name, with its own words", () => {
+  const open = text(build(registry, true, now)), titles = new Map<string, string>(), abouts = new Map<string, string>(), un = (s: string) => s.replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+  for (const [f, b] of open) if (f.endsWith("index.html") && f !== "docs/intro/index.html") {
+    const t = un(/<title>([^<]+)</.exec(b)![1]!), d = un(/name="description" content="([^"]+)"/.exec(b)![1]!), at = `https://routes.sh/${f.slice(0, -10)}`;
+    assert.equal(titles.get(t), undefined, `${f} and ${titles.get(t)}: ${t}`); titles.set(t, f); assert.equal(abouts.get(d), undefined, `${f} and ${abouts.get(d)}: ${d}`); abouts.set(d, f);
+    assert.ok(t.length <= 90, `${f}: ${t}`); assert.ok(d.length >= 50 && d.length <= 420, `${f}: ${d.length}`); assert.ok(b.includes(`<link rel="canonical" href="${at}">`), f);
+    assert.equal(b.match(/<h1[ >]/g)?.length, 1, f); const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(b); if (ld) { const g = JSON.parse(ld[1]!)["@graph"]; for (const x of g.filter((y: any) => y["@type"] === "BreadcrumbList")) { assert.equal(x.itemListElement.at(-1).item, at, f); for (const i of x.itemListElement) assert.ok(open.has(`${i.item.slice(18)}index.html`), `${f} ${i.item}`); } }
+    if (!["playground/index.html"].includes(f)) { const twin = /type="text\/markdown" href="\/([^"]+)"/.exec(b); assert.ok(twin && open.has(twin[1]!), `${f} has no plain version`); }
+    assert.doesNotMatch(b, /\]\(\/|\sstyle="/, `${f}: raw link words, or a style the page's own rules forbid`);
+    assert.doesNotMatch(b.replace(/<pre[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>|="[^"]*"/g, ""), /\*\*|&lt;https|\u0002/, `${f}: marks that should have been turned into bold or a link`);
+  }
+  assert.ok(open.get("docs/intro/index.html")!.includes('rel="canonical" href="https://routes.sh/docs/"'));
+  for (const [, u, d] of open.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<)?/g)) { assert.ok(!d || d <= registry.built.slice(0, 10), `${u} ${d}`); }
+});
+test("each question across every plan counts every plan once, and says what the engine says of the limit", () => {
+  const r = new Routes(registry, now); assert.equal(RULES.length, 6);
+  for (const q of RULES) { const l = entries(q, r, (p) => p.name); assert.deepEqual(l.map((e) => e.plan.id).sort(), registry.plans.map((p) => p.id).sort(), q.id); const h = files.get(`rules/${q.id}/index.html`)!; for (const p of registry.plans) assert.ok(h.includes(`href="/plans/${p.id}/"`), `${q.id} ${p.id}`); const n = [...h.matchAll(/class="a-\w+"><b>(\d+)<\/b>/g)].reduce((a, m) => a + Number(m[1]), 0); assert.equal(n, registry.plans.length, q.id); for (const e of l) if (e.is !== "not_said" && e.is !== "not_checked") for (const s of e.says) assert.ok(s.text || s.source || s.way, `${q.id} ${e.plan.id} says nothing`); }
+  // Never "It stops" for a plan that stops only while a setting is right.
+  for (const e of entries(RULES.find((q) => q.id === "at-the-limit")!, r, (p) => p.name)) if (e.is === "yes") for (const x of e.plan.routes) assert.equal(r.one(x.id, {})!.may_spend_more, "no", x.id);
+});
+test("an agent finds the skill, unchanged, and every list it is sent to", () => {
+  const i = JSON.parse(files.get(".well-known/agent-skills/index.json")!), [k] = i.skills, md = files.get(k.url.slice(1))!; assert.equal(k.digest, `sha256:${createHash("sha256").update(md).digest("hex")}`); assert.equal(md, readFileSync(join(root, "skills/routes/SKILL.md"), "utf8")); assert.equal(k.type, "skill-md");
+  for (const x of JSON.parse(files.get(".well-known/api-catalog")!).linkset) for (const u of [x.anchor, ...x["service-doc"].map((d: any) => d.href), ...x["service-meta"].map((d: any) => d.href)]) { const p = u.replace("https://routes.sh/", ""); assert.ok(files.has(p) || files.has(`${p}index.html`), u); }
+  const v = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8")), link = v.headers[0].headers.find((h: any) => h.key === "Link").value; for (const [, u] of link.matchAll(/<\/([^>]+)>/g)) assert.ok(files.has(u), u);
 });

@@ -2,6 +2,12 @@
 
 Connect once, and go on being told. Rules and prices change, limits run out and trials end. This page makes Routes part of the work: **before a job, at a limit, and when something changes.**
 
+## See it happen
+
+The same job at three moments: before it starts, when its plan runs out, and when a company changes its rules. The change in the third is made up, and says so.
+
+<check model="glm-5.4" application="opencode" owned="opencode-go-plus" no-extra="yes" moments="yes">
+
 ## In an AI
 
 `routes connect` writes a short file that tells your AI when to ask, so you needn't do more. For a program it doesn't know, put this in `AGENTS.md`, or the file yours reads, such as `CLAUDE.md` or `GEMINI.md`:

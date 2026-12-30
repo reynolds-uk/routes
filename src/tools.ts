@@ -23,7 +23,7 @@ const nameOf = (p: { name: string; company: string }) => p.name.includes(p.compa
 
 /** The same words about trust in every answer. Empty lists are left out. */
 const trust = (s: Standing) => ({ freshness: s.freshness, oldest_read: s.oldest_read, ...Object.fromEntries((["old", "not_known", "second_hand", "disputed"] as const).filter((k) => s[k].length).map((k) => [k, s[k]])), tried_for_real: s.tried_for_real });
-const oldWords = (all: Standing[]) => { const n = all.filter((s) => s.freshness === "old").length; return n ? { warning: `Some facts here are past the day they should have been read again (${n} of ${all.length}). Don't state them as current: check the company's page first.` } : {}; };
+const oldWords = (all: Standing[]) => { const n = all.filter((s) => s.freshness === "old").length; return n ? { warning: `Some of what this rests on needs reading again (${n} of ${all.length}): its day has passed, or the company has changed its page. Don't state it as current; check the company's page first.` } : {}; };
 const none = (say: string, next: Next[] = []) => ({ found: false, answer: say, next });
 const call = (name: string, args: Args, say: string): Next => ({ who: "app", do: say, tool: { name, arguments: args } });
 const NOTE = "Facts, not a recommendation, and in no order of merit. Read the company's page before paying.";
