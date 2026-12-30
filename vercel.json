@@ -4,7 +4,7 @@
   "installCommand": "echo Nothing to install",
   "buildCommand": "npm test && PUBLIC=yes node tools/site.ts",
   "outputDirectory": "site-out",
-  "ignoreCommand": "[ \"$VERCEL_ENV\" != production ]",
+  "git": { "deploymentEnabled": { "main": true, "**": false } },
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
