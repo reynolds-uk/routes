@@ -11,7 +11,7 @@ node src/cli.ts start_here owned_tiers="Claude Ultra,OpenCode Go Plus"
 node src/cli.ts find_alternatives to="OpenCode Go Plus" most_usd_a_month=40
 ```
 
-Write lists with commas. Use `true` or `false` for each switch, and give both: leaving one out means "not considered".
+Write lists with commas. Use `true` or `false` for each switch, and give both: with a part of the job left out, nothing is ever ready.
 
 ## Use it in a script
 

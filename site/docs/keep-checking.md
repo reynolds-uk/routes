@@ -10,14 +10,14 @@ A connected tool is used when something tells the AI to. Put this in `AGENTS.md`
 ## Which AI plan may be used for what
 
 Before setting up or running anything on an AI plan, call Routes check_use
-with the model, the program, and whether it is unattended or for a business.
+with the whole job: model, application, unattended, business, no_extra_spend.
 
 - Status "ready": go on.
 - "requires_configuration": settle the "app" steps in next yourself.
   Ask me only the "person" ones. Then check again.
 - "uncertain" or "incompatible": don't use it. Tell me why, with the source.
 
-When a plan reaches its limit, call find_alternatives with what I already pay for.
+When a plan reaches its limit, call check_use again with that plan in used_up.
 Don't switch provider, sign in or spend without my yes.
 ```
 
@@ -53,7 +53,7 @@ node --input-type=module <<'JS'
 import { open } from './src/open.ts'
 const live = await open()
 const left = live.routes.evaluate({
-  model: 'glm-5.4', application: 'opencode', noExtraSpend: true, onlyMine: true,
+  model: 'glm-5.4', application: 'opencode', unattended: false, business: false, noExtraSpend: true, onlyMine: true,
   mine: [{ tier: 'opencode-go-plus', left: 0 }, { tier: 'ollama-pro' }]
 })
 for (const a of left) console.log(a.route, a.status)
@@ -69,7 +69,7 @@ cd "$HOME/routes"
 node --input-type=module <<'JS'
 import { open } from './src/open.ts'
 const live = await open()
-const jobs = [{ id: 'by hand', route: 'opencode-go/opencode', need: { model: 'glm-5.4', application: 'opencode', noExtraSpend: true } }]
+const jobs = [{ id: 'by hand', route: 'opencode-go/opencode', need: { model: 'glm-5.4', application: 'opencode', unattended: false, business: false, noExtraSpend: true } }]
 const watch = live.watch({
   flows: () => jobs,
   onNews: (n) => { for (const f of n.flows) console.log(n.cause, f.flow, f.before, '->', f.after) },

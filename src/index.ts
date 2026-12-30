@@ -33,19 +33,20 @@ export interface Need {
   mine?: { tier: string; left?: number }[];
   onlyMine?: boolean;
 }
-export interface Reason { about: string; why: "refused" | "ended" | "not_offered" | "spends" | "condition" | "not_said" | "not_checked" | "old" | "conflict" | "secondhand" | "used_up"; say: string; code?: string; source?: string; read?: string }
+export interface Reason { about: string; why: "refused" | "ended" | "not_offered" | "spends" | "condition" | "not_said" | "not_checked" | "old" | "conflict" | "secondhand" | "used_up" | "not_owned"; say: string; code?: string; source?: string; read?: string }
 /** One thing that stands between a route and use. `who` can settle it: the app by itself, or only a person. */
-export interface ToConfirm { code: string; kind: "condition" | "setting" | "plan" | "connection" | "allowance"; ask: string; who: "app" | "person"; known: "not_yet" | "wrong"; setting?: Setting }
+export interface ToConfirm { code: string; kind: "unasked" | "condition" | "setting" | "plan" | "connection" | "allowance"; ask: string; who: "app" | "person"; known: "not_yet" | "wrong" | "contradicted"; setting?: Setting }
 export interface Answer {
   route: string; plan: string; name: string;
   /** Whether the rules allow it, as far as is known. */
   verdict: "fits" | "unsure" | "does_not_fit";
-  /** Whether it can be used now. Only "ready" means go: every rule, setting, plan and connection has been established. */
+  /** Whether it can be used now. Only "ready" means go: the whole job was described, and every rule, setting, plan and connection
+   *  has been established. A job with a part left out, or a code said to be both true and false, is never ready. */
   status: "ready" | "requires_configuration" | "uncertain" | "incompatible";
   to_confirm: ToConfirm[]; standing: Standing;
   /** Can it spend beyond the plan? "unless_set": yes, until the settings in to_confirm are made. Told even when nobody asked. */
   may_spend_more: "no" | "yes" | "unless_set" | "unknown";
-  /** Parts of the use the caller left out. "ready" says nothing about these. */
+  /** Parts of the job the caller left out. While any is left out, the answer is never "ready". */
   not_asked: string[];
   /** Where each "yes" was read. */
   evidence: { about: string; source: string; read: string }[];
@@ -57,6 +58,7 @@ export interface Answer {
 export interface Standing { freshness: "current" | "old"; oldest_read?: string; old: string[]; not_known: string[]; second_hand: string[]; disputed: string[]; tried_for_real: boolean }
 
 const DAY = 864e5;
+const UNSAID: Record<string, string> = { own_software: "whether your own software may use it", unattended: "whether it may run with nobody there", business: "whether it may be used for a business", tool: "whether this program may use it" };
 const end = (d: string) => Date.parse(d.length === 10 ? `${d}T23:59:59.999Z` : d);
 const start = (d: string) => Date.parse(d);
 const snapshot = /-\d{4}$/;
@@ -103,7 +105,12 @@ export class Routes {
   }
   one(routeId: string, need: Need): Answer | undefined { const x = this.route(routeId); return x && this.judge(x.plan, x.route, need); }
 
-  private judge(plan: Plan, route: Route, need: Need): Answer {
+  private judge(plan: Plan, route: Route, asked: Need): Answer {
+    // Said to be both so and not so, in codes or by the job itself: neither counts, and it has to be settled again.
+    const against: Record<string, boolean> = { "person:present": asked.unattended === true, "use:personal": asked.business === true };
+    const both = new Set((asked.have ?? []).filter((c) => asked.haveNot?.includes(c) || against[c]));
+    if (asked.haveNot?.includes(`own:${plan.id}`) && plan.tiers.some((t) => asked.mine?.some((m) => m.tier === t.id))) both.add(`own:${plan.id}`);
+    const need: Need = both.size ? { ...asked, have: (asked.have ?? []).filter((c) => !both.has(c)), haveNot: (asked.haveNot ?? []).filter((c) => !both.has(c)) } : asked;
     const now = this.clock(), no: Reason[] = [], unsure: Reason[] = [], notes: Reason[] = [], must_do: Setting[] = [], evidence: Answer["evidence"] = [];
     const cite = (f?: Fact) => ({ ...(f?.source ? { source: f.source } : {}), ...(f?.read ? { read: f.read } : {}) });
     const conditions = (about: string, needs: string[] | undefined, f: Fact) => {
@@ -120,9 +127,9 @@ export class Routes {
       if (f.read && now - start(f.read) > this.registry.review_days[kind]! * DAY) unsure.push({ about, why: "old", say: `Last read ${f.read}.`, ...cite(f) });
     };
     const rule = (about: string, f: Fact | undefined) => {
-      if (!f || f.is === "not_checked") return void unsure.push({ about, why: "not_checked", say: "We have not looked." });
+      if (!f || f.is === "not_checked") return void unsure.push({ about, why: "not_checked", say: `Nobody has checked yet ${UNSAID[about] ?? "what is said on this"}.` });
       if (f.is === "no") return void no.push({ about, why: "refused", say: f.text ?? "Not allowed.", ...cite(f) });
-      if (f.is === "not_said") return void unsure.push({ about, why: "not_said", say: f.text ?? "The company does not say.", ...cite(f) });
+      if (f.is === "not_said") return void unsure.push({ about, why: "not_said", say: f.text ?? `${plan.company}'s pages, as far as we read them, don't say ${UNSAID[about] ?? "this"}.`, ...cite(f) });
       weigh(about, f, "rules");
       if (f.is === "limited") conditions(about, f.needs, f);
     };
@@ -158,17 +165,20 @@ export class Routes {
     }
     const tiers = plan.tiers.map((t) => { const mine = need.mine?.find((m) => m.tier === t.id); return { id: t.id, name: t.name, price: t.price, ...(model && t.by_model?.[model] ? { for_model: t.by_model[model] } : {}), ...(mine ? { mine: mine.left === undefined ? {} : { left: mine.left } } : {}) }; });
     const held = tiers.filter((t) => t.mine);
+    if (need.onlyMine && !held.length) no.push({ about: "plan", why: "not_owned", say: "Not among the plans the owner pays for." });
     if (need.onlyMine && held.length && held.every((t) => t.mine!.left !== undefined && t.mine!.left <= 0)) no.push({ about: "allowance", why: "used_up", say: "Nothing is left on the owner's own plan." });
     const offers = (plan.offers ?? []).filter((o) => now <= end(o.until) && (!o.from || now >= start(o.from)) && (!o.models || !model || o.models.includes(model)));
-    const to_confirm: ToConfirm[] = [], known = (code: string) => !!need.have?.includes(code), wrong = (code: string) => need.haveNot?.includes(code) ? "wrong" as const : "not_yet" as const;
-    for (const r of unsure) if (r.code && r.why === "condition" && !to_confirm.some((c) => c.code === r.code)) { const n = this.registry.needs[r.code]; to_confirm.push({ code: r.code, kind: "condition", ask: n?.ask ?? r.say, who: n?.who ?? "person", known: "not_yet" }); }
+    const to_confirm: ToConfirm[] = [], known = (code: string) => !!need.have?.includes(code), wrong = (code: string) => both.has(code) ? "contradicted" as const : need.haveNot?.includes(code) ? "wrong" as const : "not_yet" as const;
+    const ASK = { model: "Which model?", application: "Which program will use it?", unattended: "Will it run with nobody there?", business: "Is it for a business?", no_extra_spend: "Must it never spend beyond the plan?" };
+    const not_asked = [need.model === undefined && "model", need.application === undefined && "application", need.unattended === undefined && "unattended", need.business === undefined && "business", need.noExtraSpend === undefined && "no_extra_spend"].filter((x): x is keyof typeof ASK => !!x);
+    for (const k of not_asked) to_confirm.push({ code: `say:${k}`, kind: "unasked", ask: ASK[k], who: "app", known: "not_yet" });
+    for (const r of unsure) if (r.code && r.why === "condition" && !to_confirm.some((c) => c.code === r.code)) { const n = this.registry.needs[r.code]; to_confirm.push({ code: r.code, kind: "condition", ask: n?.ask ?? r.say, who: n?.who ?? "person", known: wrong(r.code) }); }
     for (const s of must_do) if (!known(s.code)) to_confirm.push({ code: s.code, kind: "setting", ask: s.ask, who: s.by === "person" ? "person" : "app", known: wrong(s.code), setting: s });
-    if (!held.length && !known(`own:${plan.id}`)) to_confirm.push({ code: `own:${plan.id}`, kind: "plan", ask: `Do you pay for ${plan.name.includes(plan.company) ? "" : `${plan.company} `}${plan.name}?`, who: "person", known: wrong(`own:${plan.id}`) });
+    if ((!held.length && !known(`own:${plan.id}`)) || both.has(`own:${plan.id}`)) to_confirm.push({ code: `own:${plan.id}`, kind: "plan", ask: `Do you pay for ${plan.name.includes(plan.company) ? "" : `${plan.company} `}${plan.name}?`, who: "person", known: wrong(`own:${plan.id}`) });
     if (held.length && held.every((t) => t.mine!.left !== undefined && t.mine!.left <= 0)) to_confirm.push({ code: `allowance:${plan.id}`, kind: "allowance", ask: `Has ${plan.name}'s allowance started again?`, who: "app", known: "wrong" });
     if (!known(`connected:${route.id}`)) to_confirm.push({ code: `connected:${route.id}`, kind: "connection", ask: "Is this route connected, and has it answered a test?", who: "app", known: wrong(`connected:${route.id}`) });
     const sp = route.spending, settled = (sp.prevent ?? []).every((x) => known(x.code)) && (sp.needs ?? []).every(known), oldSpend = !!sp.fact.read && now - start(sp.fact.read) > this.registry.review_days.spending! * DAY;
     const may_spend_more = sp.at_limit === "unknown" || oldSpend ? "unknown" as const : sp.prevent?.length || sp.needs?.length ? settled ? "no" as const : "unless_set" as const : sp.at_limit === "spends" ? "yes" as const : "no" as const;
-    const not_asked = [need.model === undefined && "model", need.application === undefined && "application", need.unattended === undefined && "unattended", need.business === undefined && "business", need.noExtraSpend === undefined && "no_extra_spend"].filter((x): x is string => !!x);
     const status = no.length ? "incompatible" as const : unsure.some((r) => r.why !== "condition") ? "uncertain" as const : to_confirm.length ? "requires_configuration" as const : "ready" as const;
     return { route: route.id, plan: plan.id, name: `${plan.name.includes(plan.company) ? "" : `${plan.company} `}${plan.name}: ${route.name}`, verdict: no.length ? "does_not_fit" : unsure.length ? "unsure" : "fits", status, to_confirm, standing: this.standing(plan.id, route.id)!, may_spend_more, not_asked, evidence, no, unsure, notes, must_do, ...(model_id !== undefined ? { model_id } : {}), tiers, offers, proof: route.proof };
   }

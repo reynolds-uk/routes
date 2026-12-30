@@ -21,12 +21,12 @@ live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for we
 
 | `status` | Means |
 |---|---|
-| `ready` | Everything asked about is established: the rules, the settings, the plan and a working connection |
+| `ready` | The whole job was described, and the rules, the settings, the plan and a working connection are all established |
 | `requires_configuration` | Not ruled out, but something in `to_confirm` is not yet known or not yet set |
 | `uncertain` | The evidence is missing, old, second-hand or disputed. Nobody can settle this by saying yes |
 | `incompatible` | Ruled out, with the reason and its source |
 
-`verdict` (`fits`, `unsure`, `does_not_fit`) is about the rules alone. `may_spend_more` is told even when nobody asked. `not_asked` lists the parts of a use you left out: `ready` says nothing about those.
+`verdict` (`fits`, `unsure`, `does_not_fit`) is about the rules alone. `may_spend_more` is told even when nobody asked. `not_asked` lists the parts of the job you left out: with any left out, nothing is ever `ready`. A code given as both true and false counts as neither.
 
 ## What it will and won't do
 

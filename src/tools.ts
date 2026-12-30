@@ -1,7 +1,7 @@
 // The questions, once, for every way in: the MCP door and the command line both use these. All read-only.
 // Every answer has the same frame: `answer` (words to pass on), the facts, `trust` (how far to rely on them) and `next` (what to do now, and who can).
-import { alternatives, findTier, tierName, TRAITS, type Trait } from "./alternatives.ts";
-import { MATERIAL, type Answer, type Need, type Reason, type Routes, type Standing, type Tier, type ToConfirm } from "./index.ts";
+import { against, alternatives, findTier, tierName, traits, TRAITS, type Trait } from "./alternatives.ts";
+import { MATERIAL, type Answer, type Need, type Plan, type Reason, type Routes, type Standing, type Tier, type ToConfirm } from "./index.ts";
 
 type Args = Record<string, unknown>;
 interface Prop { type: string; description: string; items?: { type: string; enum?: string[] } }
@@ -25,10 +25,10 @@ const none = (say: string, next: Next[] = []) => ({ found: false, answer: say, n
 const call = (name: string, args: Args, say: string): Next => ({ who: "app", do: say, tool: { name, arguments: args } });
 const NOTE = "Facts, not a recommendation, and in no order of merit. Read the company's page before paying.";
 
-const settle = (c: ToConfirm) => ({ code: c.code, ask: c.ask, who: c.who, ...(c.known === "wrong" ? { known_to_be_wrong: true } : {}), ...(c.setting ? { set: `${c.setting.setting}: ${c.setting.value}`, where: c.setting.where } : {}) });
+const settle = (c: ToConfirm) => ({ code: c.code, ask: c.ask, who: c.who, ...(c.known === "wrong" ? { known_to_be_wrong: true } : c.known === "contradicted" ? { said_both_ways: true } : {}), ...(c.setting ? { set: `${c.setting.setting}: ${c.setting.value}`, where: c.setting.where } : {}) });
 /** One line for each page, naming all it was read for. */
 const cites = (a: Answer) => [...new Map(a.evidence.map((e) => [e.source + e.read, e])).values()].map((e) => ({ about: a.evidence.filter((x) => x.source === e.source && x.read === e.read).map((x) => x.about).join(", "), source: e.source, read: e.read }));
-const brief = (a: Answer) => ({ route: a.route, name: a.name, status: a.status, may_spend_more: a.may_spend_more, ...(a.model_id ? { ask_for_model: a.model_id } : {}), tiers: tiers(a),
+const brief = (a: Answer) => ({ route: a.route, name: a.name, status: a.status, connection: a.to_confirm.some((c) => c.kind === "connection") ? "not_confirmed" : "reported_by_you", may_spend_more: a.may_spend_more, ...(a.model_id ? { ask_for_model: a.model_id } : {}), tiers: tiers(a),
   ...(a.to_confirm.length ? { to_confirm: a.to_confirm.map(settle) } : {}), ...(a.unsure.some((u) => u.why !== "condition") ? { not_certain: a.unsure.filter((u) => u.why !== "condition").map(why) } : {}),
   ...(a.offers.length ? { offers: a.offers.map((o) => ({ say: o.text, until: o.until, source: o.source })) } : {}), ...(a.notes.length ? { notes: a.notes.map((n) => n.say) } : {}), ...(a.evidence.length ? { evidence: cites(a) } : {}), trust: trust(a.standing) });
 
@@ -39,8 +39,9 @@ const owned = (r: Routes, a: Args) => {
 };
 const OWNED = list("What the person already pays for, by id or by name: 'opencode-go-plus' or 'Claude Ultra'."), MET = list("Codes from an earlier answer that are known to be true."), NOT_MET = list("Codes known not to be true.");
 const USE = { model: text("The model wanted."), application: text("'custom' for the person's own program, or a tool's name such as 'claude-code', 'opencode' or 'codex'."), unattended: yes("It runs with nobody there."), business: yes("It is for a business."), no_extra_spend: yes("It must not be able to spend beyond the plan.") };
+const USED = list("Of owned_tiers, those with nothing left until they start again.");
 const needOf = (r: Routes, a: Args): Need => ({ ...(a.model !== undefined ? { model: String(a.model) } : {}), ...(a.application !== undefined ? { application: String(a.application).toLowerCase() } : {}), ...(a.unattended !== undefined ? { unattended: a.unattended === true } : {}), ...(a.business !== undefined ? { business: a.business === true } : {}), ...(a.no_extra_spend !== undefined ? { noExtraSpend: a.no_extra_spend === true } : {}),
-  have: (a.conditions_met ?? []) as string[], haveNot: (a.conditions_not_met ?? []) as string[], mine: owned(r, a).ids.map((tier) => ({ tier })), onlyMine: a.only_owned === true });
+  have: (a.conditions_met ?? []) as string[], haveNot: (a.conditions_not_met ?? []) as string[], mine: owned(r, a).ids.map((tier) => ({ tier, ...(owned(r, { owned_tiers: a.used_up }).ids.includes(tier) ? { left: 0 } : {}) })), onlyMine: a.only_owned === true });
 
 /** What stands in the way, each once: first what the app can find out for itself, then what only the person knows. */
 function toSettle(all: Answer[], who: "app" | "person"): ToConfirm[] {
@@ -56,17 +57,26 @@ export function personQuestions(r: Routes, a: Args): ToConfirm[] {
 
 function routesAnswer(r: Routes, a: Args, all: Answer[], lead: string) {
   const live = all.filter((x) => x.status !== "incompatible"), of = (s: Answer["status"]) => live.filter((x) => x.status === s), mine = live.filter((x) => x.tiers.some((t) => t.mine));
-  const inPlay = mine.length ? mine : live, codes = [...toSettle(inPlay, "app").filter((c) => c.kind !== "connection"), ...toSettle(inPlay, "person")].slice(0, 6);
+  const inPlay = mine.length ? mine : live, codes = [...toSettle(inPlay, "app").filter((c) => c.kind !== "connection" && c.kind !== "unasked"), ...toSettle(inPlay, "person")].slice(0, 6);
   const order = { ready: 0, requires_configuration: 1, uncertain: 2, incompatible: 3 }, sorted = [...live].sort((x, y) => order[x.status] - order[y.status] || Number(y.tiers.some((t) => t.mine)) - Number(x.tiers.some((t) => t.mine)) || x.route.localeCompare(y.route));
-  const next: Next[] = codes.map((c) => ({ who: c.who, do: c.known === "wrong" && c.setting ? `Set ${c.setting.setting} to ${c.setting.value}, in ${c.setting.where}.` : c.ask, code: c.code }));
+  const left = [...new Set(live.flatMap((x) => x.not_asked))], twice = [...new Set(live.flatMap((x) => x.to_confirm.filter((c) => c.known === "contradicted").map((c) => c.code)))];
+  const next: Next[] = left.length ? [{ who: "app", do: `Say the whole job first. Left out: ${left.join(", ")}. Nothing can be ready until then.` }] : [];
+  if (twice.length) next.push({ who: "app", do: `These were said to be both true and false, or don't agree with the job: ${twice.join(", ")}. Find out which, and send each once.` });
+  next.push(...codes.map((c) => ({ who: c.who, do: c.known === "wrong" && c.setting ? `Set ${c.setting.setting} to ${c.setting.value}, in ${c.setting.where}.` : c.ask, code: c.code })));
   if (codes.length) next.push(call("check_use", { ...a, conditions_met: [...((a.conditions_met ?? []) as string[]), "<codes found true>"] }, "Ask again with what you found out. Put codes found false in conditions_not_met."));
   if (of("uncertain").length) next.push(call("get_evidence", { route: of("uncertain")[0]!.route }, "For an uncertain route: see what isn't known, then read the company's page. Nobody can settle these by saying yes."));
   if (sorted.length) next.push(call("get_connection", { route: "<the route chosen>" }, "Once a route is chosen: how to connect it. Then confirm connected:<route>."));
-  const left = live[0]?.not_asked ?? all[0]?.not_asked ?? [];
   const go = of("ready").length, set = of("requires_configuration").length, un = of("uncertain").length;
-  const words = [go ? `${plural(go, "route")} ready now.` : live.length ? "Nothing is ready yet." : "No route held allows this.", set ? `${set} ${set === 1 ? "is" : "are"} allowed once something is confirmed or set.` : "", un ? `${un} ${un === 1 ? "isn't" : "aren't"} certain.` : ""].filter(Boolean).join(" ");
-  return { answer: `${lead ? `${lead} ` : ""}${words}`, ...oldWords(live.map((x) => x.standing)), routes: sorted.map(brief),
-    meaning: { ready: "Everything asked about has been established.", requires_configuration: "Not ruled out. Settle to_confirm first.", uncertain: "The evidence is missing, old or disputed. Not a yes." }, ...(left.length ? { not_considered: left } : {}), next, note: NOTE };
+  const spent = !live.length && all.some((x) => x.no.some((n) => n.why === "used_up"));
+  const said = left.length ? `The job isn't fully described, so nothing can be ready. Left out: ${left.join(", ")}.` : spent ? "Nothing is left on the plans given. Ask again without only_owned to see other ways." : [go ? `${plural(go, "route")} ready now.` : live.length ? "Nothing is ready yet." : "No route held allows this.", set ? `${set} ${set === 1 ? "is" : "are"} allowed once something is confirmed or set.` : "", un ? `${un} ${un === 1 ? "isn't" : "aren't"} certain.` : "", twice.length ? "Some things were said both ways." : ""].filter(Boolean).join(" ");
+  return { answer: lead.endsWith(":") ? `${lead} ${said[0]!.toLowerCase()}${said.slice(1)}` : `${lead ? `${lead} ` : ""}${said}`, ...oldWords(live.map((x) => x.standing)), routes: sorted.map(brief),
+    meaning: { ready: "The whole job was described, and everything it needs has been established.", requires_configuration: "Not ruled out. Settle to_confirm first.", uncertain: "The evidence is missing, old or disputed. Not a yes." }, ...(left.length ? { left_out: left } : {}), ...(twice.length ? { said_both_ways: twice } : {}), next, note: NOTE };
+}
+
+/** Which models two plans share. Short names, as people say them. */
+function overlap(a: Plan, b: Plan) {
+  const of = (p: Plan) => [...new Set(p.routes.flatMap((x) => Object.keys(x.models)))], A = of(a), B = of(b), full = (p: Plan, m: string[]) => p.models.complete !== false && m.length > 0;
+  return { shared: A.filter((m) => B.includes(m)).length, ...(full(b, B) ? { only_a: A.filter((m) => !B.includes(m)).length } : {}), ...(full(a, A) ? { only_b: B.filter((m) => !A.includes(m)).length } : {}), ...(full(a, A) && full(b, B) ? {} : { say: "One of the lists isn't held in full." }) };
 }
 
 export const TOOLS: readonly Tool[] = [
@@ -78,20 +88,20 @@ export const TOOLS: readonly Tool[] = [
       const rows = mine.ids.map((id) => {
         const { plan: p, tier: t } = findTier(r, id)!, word = (k: "own_software" | "unattended" | "business") => { const f = p.rules[k]; return f?.is === "limited" ? `limited: ${f.text}` : !f || f.is === "not_checked" ? "not checked" : f.is === "not_said" ? "the company doesn't say" : f.is; };
         return { tier: id, name: tierName(p, t), price: price(t), allowance: p.allowance.text ?? "not held", own_software: word("own_software"), unattended: word("unattended"), business: word("business"),
-          routes: p.routes.map((x) => { const q = r.one(x.id, { mine: [{ tier: id }], ...(x.spending.prevent?.length ? { noExtraSpend: true } : {}) })!; return { route: x.id, name: x.name, status: q.status, may_spend_more: q.may_spend_more, ...(q.to_confirm.length ? { to_confirm: q.to_confirm.map(settle) } : {}) }; }), trust: trust(r.standing(p.id)!) };
+          routes: p.routes.map((x) => { const q = r.one(x.id, { mine: [{ tier: id }], ...(x.spending.prevent?.length ? { noExtraSpend: true } : {}) })!; return { route: x.id, name: x.name, may_spend_more: q.may_spend_more, ...(q.to_confirm.some((c) => c.kind !== "unasked") ? { to_confirm: q.to_confirm.filter((c) => c.kind !== "unasked").map(settle) } : {}) }; }), trust: trust(r.standing(p.id)!) };
       });
       const spend = rows.flatMap((x) => x.routes.filter((y) => y.may_spend_more === "unless_set").flatMap((y) => (y.to_confirm ?? []).filter((c) => c.code.startsWith("set:"))));
       return { answer: `${plural(rows.length, "plan")} recognised.${spend.length ? " Some can spend beyond the plan unless a setting is made: see next." : ""}`, ...mine.extra, ...oldWords(mine.ids.map((id) => r.standing(findTier(r, id)!.plan.id)!)), plans: rows,
         next: [...[...new Map(spend.map((c) => [c.code, c])).values()].map((c): Next => ({ who: c.who, do: c.ask, code: c.code })), call("find_alternatives", { to: mine.ids.at(-1)!, owned_tiers: mine.ids }, "To see what else is like one of them."), call("check_use", { owned_tiers: mine.ids, only_owned: true, application: "<tool, or custom>", unattended: false, business: false, no_extra_spend: true }, "To check one real use against these plans.")], note: NOTE };
     } },
-  { name: "check_use", title: "Can I use it for this?", description: "Is this use allowed, by which route, and is that route ready now? Use before recommending, setting up or running anything on a plan. Give every part of the use you know; what you leave out is listed as not_considered. Only status 'ready' means go. Never tell the person 'yes' for the others.",
-    inputSchema: input({ ...USE, owned_tiers: OWNED, only_owned: yes("Only routes on what they pay for."), conditions_met: MET, conditions_not_met: NOT_MET, ask_person: yes("Put the questions only the person can answer to them in a short form, if this program can show one. Leave out when nobody is there, or when you already know the answers.") }),
+  { name: "check_use", title: "Can I use it for this?", description: "Is this use allowed, by which route, and is that route ready now? Use before recommending, setting up or running anything on a plan. Give all five parts of the job: model, application, unattended, business, no_extra_spend. With any left out, nothing is ever ready. Only status 'ready' means go. At a limit, ask again with used_up. Never tell the person 'yes' for the others.",
+    inputSchema: input({ ...USE, owned_tiers: OWNED, used_up: USED, only_owned: yes("Only routes on what they pay for."), conditions_met: MET, conditions_not_met: NOT_MET, ask_person: yes("Put the questions only the person can answer to them in a short form, if this program can show one. Leave out when nobody is there, or when you already know the answers.") }),
     run(r, a) {
       if (a.model !== undefined && !r.model(String(a.model))) return none("That model isn't known.", [call("find_models", { search: String(a.model).split(/[-/ ]/)[0]! }, "Look for the name.")]);
       const known = new Set([...Object.keys(r.registry.needs), ...r.all().flatMap((x) => [`own:${x.plan.id}`, `connected:${x.route.id}`, `allowance:${x.plan.id}`, ...(x.route.spending.prevent ?? []).map((s) => s.code)])]), odd = [...((a.conditions_met ?? []) as string[]), ...((a.conditions_not_met ?? []) as string[])].filter((c) => !known.has(c));
       const mine = owned(r, a), { ask_person: _a, ...rest } = a, all = r.evaluate(needOf(r, a)), out = all.filter((x) => x.status === "incompatible");
       if (a.only_owned === true && !mine.ids.length) return { ...none("only_owned was asked for, but no owned tier was recognised."), ...mine.extra };
-      return { ...routesAnswer(r, rest, all, ""), ...mine.extra, ...(odd.length ? { unknown_codes: odd, unknown_codes_say: "These codes mean nothing to Routes and were ignored." } : {}), ruled_out: out.filter((x) => !x.no.some((n) => n.about === "model")).map((x) => ({ route: x.route, because: x.no.map(why) })) };
+      return { ...routesAnswer(r, rest, all, a.model !== undefined ? `For ${r.model(String(a.model))!.split("/").pop()}:` : ""), ...mine.extra, ...(odd.length ? { unknown_codes: odd, unknown_codes_say: "These codes mean nothing to Routes and were ignored." } : {}), ruled_out: out.filter((x) => !x.no.some((n) => n.about === "model")).map((x) => ({ route: x.route, name: x.name, ...(x.tiers.some((t) => t.mine) ? { owned: true } : {}), because: x.no.map(why) })) };
     } },
   { name: "find_alternatives", title: "What else is like this?", description: "What else is like a plan, or can stand in for a route or a model that has run out, gone or got dearer. Compares by stated traits: what is the same, different, gained, lost and not known. Use for 'what other subscriptions are like X'. It gives no winner.",
     inputSchema: input({ to: text("A tier or plan ('OpenCode Go Plus'), a route id, or a model."), keep: list(`Traits it must keep. ${Object.entries(TRAITS).map(([k, v]) => `${k}: ${v}`).join(". ")}.`, Object.keys(TRAITS)), most_usd_a_month: { type: "number", description: "The most it may cost, before tax, in US dollars." }, owned_tiers: OWNED, ...USE, conditions_met: MET, conditions_not_met: NOT_MET }, ["to"]),
@@ -106,11 +116,11 @@ export const TOOLS: readonly Tool[] = [
       const x = alternatives(r, { reference: tier.id, keep: (a.keep ?? []) as Trait[], ...(most !== undefined ? { mostUsd: Number(most) } : {}), need, owned: owned(r, a).ids })!, by = new Map<string, typeof x.alternatives>();
       for (const y of x.alternatives) by.set(y.plan, [...(by.get(y.plan) ?? []), y]);
       const rows = [...by.values()].map((g) => { const f = g[0]!, p = r.registry.plans.find((q) => q.id === f.plan)!; return { plan: f.plan, name: nameOf(p), ...(f.plan === x.reference.plan ? { same_plan: true } : {}),
-        tiers: g.map((y) => ({ tier: y.tier, price: price(y), ...(y.price_difference !== undefined ? { price_difference: y.price_difference } : {}), ...(y.owned ? { owned: true } : {}), ...(y.amounts.some((m) => m.here) ? { allowance_by_shared_model: y.amounts.filter((m) => m.here).slice(0, 4).map((m) => ({ model: m.model, reference: m.reference?.amount, here: m.here?.amount, unit: (m.here ?? m.reference)!.unit })) } : {}) })),
+        tiers: g.map((y) => ({ tier: y.tier, name: y.name, price: price(y), ...(y.price_difference !== undefined ? { price_difference: y.price_difference } : {}), ...(y.owned ? { owned: true } : {}), ...(y.allowance ? { allowance_against_reference: y.allowance } : { allowance_say: "Allowances by model aren't held for both, so which gives more can't be said." }), ...(y.amounts.some((m) => m.here) ? { allowance_by_shared_model: y.amounts.filter((m) => m.here).slice(0, 4).map((m) => ({ model: m.model, reference: m.reference?.amount, here: m.here?.amount, unit: (m.here ?? m.reference)!.unit })) } : {}) })),
         same: f.same, differs: Object.fromEntries(f.differs.map((k) => [k, { here: f.traits[k], reference: x.reference.traits[k] }])), ...(f.not_known.length ? { not_known: f.not_known } : {}), ...(f.kept_but_unknown.length ? { asked_to_keep_but_not_certain: f.kept_but_unknown } : {}),
         models: { shared: f.models.shared.length, ...(f.models.complete ? { lost: f.models.lost.length } : { say: f.models.say }), gained: f.models.gained_count, gained_such_as: f.models.gained.slice(0, 5) }, routes: f.routes, trust: trust(f.standing) }; });
       return { answer: `${plural(rows.length, "plan")} compared with ${x.reference.name} (${price(x.reference)}).${tier.name && !findTier(r, to) ? " No tier was named, so its first was used." : ""}`, ...oldWords([r.standing(x.reference.plan)!, ...x.alternatives.map((y) => y.standing)]), ...owned(r, a).extra, reference: { tier: x.reference.tier, traits: x.reference.traits, models: x.reference.models }, traits_mean: TRAITS, alternatives: rows, ruled_out: x.ruled_out.map((o) => ({ tier: o.tier, because: o.because })), order: x.order, performance: x.performance,
-        next: [...(a.application === undefined ? [{ who: "app" as const, do: "Say what it would be used for (application, unattended, business), so what isn't allowed is ruled out." }] : []), ...(a.keep === undefined ? [{ who: "person" as const, do: `What do you like about ${x.reference.name}? Use it to choose what to keep.` }] : []), call("compare_tiers", { a: x.reference.tier, b: "<a tier above>" }, "To set two side by side, model by model.")], note: NOTE };
+        next: [...(a.application === undefined ? [{ who: "app" as const, do: "Say what it would be used for (application, unattended, business), so what isn't allowed is ruled out." }] : []), ...(a.keep === undefined ? [{ who: "person" as const, do: `What do you like about ${x.reference.name}? Use it to choose what to keep.` }] : []), call("compare_tiers", { a: x.reference.tier, b: "<a tier above>" }, "To set two side by side, with what each allows of each model.")], note: NOTE };
     } },
   { name: "find_routes", title: "Find routes to a model", description: "Every held way to reach one model: which plan, which kind of key or sign-in, tiers, prices and what each allows of that model. It doesn't weigh a use: follow with check_use.",
     inputSchema: input({ model: text("A model name such as 'glm-5.4' or 'zhipuai/glm-5.4'.") }, ["model"]),
@@ -138,7 +148,7 @@ export const TOOLS: readonly Tool[] = [
     run(r, x) {
       const A = findTier(r, String(x.a)), B = findTier(r, String(x.b)), c = A && B && r.compare(A.tier.id, B.tier.id); if (!c) return none("One of those tiers isn't held.", [call("list_plans", {}, "See the names.")]);
       const st = [r.standing(A.plan.id)!, r.standing(B.plan.id)!];
-      return { answer: `${c.b.name} against ${c.a.name}: ${c.price_times ? `${Math.round(c.price_times * 100) / 100} times the price` : "the prices can't be set against each other"}.${c.say ? ` ${c.say}` : ""}`, ...oldWords(st), a: { tier: c.a.id, price: price(c.a), gives: c.a.allowance }, b: { tier: c.b.id, price: price(c.b), gives: c.b.allowance }, price_times: c.price_times, by_model: c.models.map((m) => ({ model: m.model, a: m.a?.amount, b: m.b?.amount, unit: (m.a ?? m.b)!.unit, times: m.times })), evidence: c.sources.map((s) => ({ source: s.source, read: s.read })), trust: { a: trust(st[0]!), b: trust(st[1]!) }, next: A.plan.id === B.plan.id ? [] : [call("find_alternatives", { to: c.a.id }, "For how the plans differ beyond amounts.")] };
+      return { answer: `${c.b.name} against ${c.a.name}: ${c.price_times ? `${Math.round(c.price_times * 100) / 100} times the price` : "the prices can't be set against each other"}.${c.say ? ` ${c.say}` : ""}`, ...oldWords(st), a: { tier: c.a.id, price: price(c.a), gives: c.a.allowance }, b: { tier: c.b.id, price: price(c.b), gives: c.b.allowance }, price_times: c.price_times, allowance_b_against_a: against(A.tier, B.tier), traits: { a: traits(A.plan), b: traits(B.plan) }, models: overlap(A.plan, B.plan), by_model: c.models.map((m) => ({ model: m.model, a: m.a?.amount, b: m.b?.amount, unit: (m.a ?? m.b)!.unit, times: m.times })), evidence: c.sources.map((s) => ({ source: s.source, read: s.read })), trust: { a: trust(st[0]!), b: trust(st[1]!) }, next: A.plan.id === B.plan.id ? [] : [call("find_alternatives", { to: c.a.id }, "For how the plans differ beyond amounts.")] };
     } },
   { name: "get_connection", title: "How to connect a route", description: "Addresses, sign-in, headers, settings and steps for one route, each step marked person or agent. The person always pays, accepts terms and makes the key. Never ask to see a key.",
     inputSchema: input({ route: text("A route id, such as 'vercel-token-pass/restricted-key'.") }, ["route"]),

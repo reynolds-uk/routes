@@ -22,7 +22,7 @@ test("allowed is not ready: a setting nobody has confirmed holds it back", () =>
 });
 test("ready can't be reached by saying yes to what the evidence doesn't hold", () => {
   const all = [...Object.keys(registry.needs), ...registry.plans.flatMap((p) => [`own:${p.id}`, ...p.routes.flatMap((r) => [`connected:${r.id}`, ...(r.spending.prevent ?? []).map((s) => s.code)])])];
-  const need = { application: "custom", unattended: true, business: true, noExtraSpend: true, have: all };
+  const need = { model: "glm-5.4", application: "custom", unattended: true, business: true, noExtraSpend: true, have: all };
   for (const a of R().evaluate(need)) if (a.unsure.length) assert.notEqual(a.status, "ready", a.route);
   assert.ok(R().evaluate(need).some((a) => a.status === "ready")); assert.ok(!R("2027-03-01").evaluate(need).some((a) => a.status === "ready"));
 });
@@ -60,8 +60,38 @@ test("a route that has gone, and a model, have alternatives too", () => {
   const m = run("find_alternatives", { to: "glm-5.4" }); assert.ok(m.routes.length > 5); assert.match(m.on_other_models, /doesn't judge/); assert.equal(run("find_alternatives", { to: "nothing-like-this" }).found, false);
 });
 
+test("a job with any part left out is never ready, by tool or by library, whatever else is confirmed", () => {
+  const all = { model: "glm-5.4", application: "opencode", unattended: false, business: false, noExtraSpend: true }, have = ["set:opencode-use-balance-off", `connected:${OC}`], mine = [{ tier: "opencode-go-plus" }];
+  assert.equal(R().one(OC, { ...all, have, mine })!.status, "ready");
+  for (const k of Object.keys(all)) { const { [k as "model"]: _x, ...rest } = all, a = R().one(OC, { ...rest, have, mine })!; assert.notEqual(a.status, "ready", k); assert.ok(a.to_confirm.some((c) => c.kind === "unasked")); assert.equal(a.not_asked.length, 1); }
+  const x = run("check_use", { only_owned: true, owned_tiers: ["opencode-go-plus"], conditions_met: [`connected:${OC}`] }); assert.ok(!x.routes.some((r: any) => r.status === "ready")); assert.equal(x.left_out.length, 5); assert.match(x.answer, /isn't fully described/); assert.match(x.next[0].do, /whole job/);
+});
+test("something said both ways, or against the job, counts as neither", () => {
+  const S = "set:opencode-use-balance-off", x = run("check_use", { owned_tiers: ["opencode-go-plus"], only_owned: true, model: "glm-5.4", application: "opencode", business: false, unattended: false, no_extra_spend: true, conditions_met: [`connected:${OC}`, S], conditions_not_met: [S] });
+  assert.ok(!x.routes.some((r: any) => r.status === "ready")); assert.deepEqual(x.said_both_ways, [S]); const a = R().one(OC, { ...go, have: [S, `connected:${OC}`], haveNot: [S] })!; assert.equal(a.status, "requires_configuration"); assert.equal(a.to_confirm.find((c) => c.code === S)!.known, "contradicted"); assert.equal(a.may_spend_more, "unless_set");
+  const m = R().one("minimax-m-plan/key", { application: "opencode", unattended: true, have: ["person:present"] })!; assert.ok(m.to_confirm.some((c) => c.code === "person:present" && c.known === "contradicted")); assert.notEqual(m.status, "ready");
+  assert.notEqual(R().one(OC, { ...go, have: [S, `connected:${OC}`], haveNot: ["own:opencode-go"] })!.status, "ready");
+});
+test("one rule for what is owned, whether one route is asked about or all", () => {
+  const need = { ...go, onlyMine: true, mine: [{ tier: "ollama-pro" }], have: ["own:opencode-go", "set:opencode-use-balance-off", `connected:${OC}`] };
+  assert.equal(R().one(OC, need)!.status, "incompatible"); assert.ok(!R().evaluate(need).some((a) => a.plan === "opencode-go"));
+});
+test("a tier that has run out is told through the tool too, and never offered", () => {
+  const job = { model: "glm-5.4", application: "opencode", unattended: false, business: false, no_extra_spend: true, owned_tiers: ["OpenCode Go Plus", "Ollama Pro"], used_up: ["OpenCode Go Plus"], conditions_met: ["set:opencode-use-balance-off", `connected:${OC}`] };
+  const x = run("check_use", job); assert.ok(!x.routes.some((r: any) => r.status === "ready")); assert.ok(x.routes.some((r: any) => r.route.startsWith("vercel"))); assert.ok(run("check_use", { ...job, only_owned: true }).ruled_out.some((r: any) => r.route === OC));
+  assert.match(run("check_use", { ...job, only_owned: true, owned_tiers: ["OpenCode Go Plus"] }).answer, /nothing is left/i);
+});
+test("a cheaper tier with the same models is not called the same: what it gives of each is said", () => {
+  const go = run("find_alternatives", { to: "OpenCode Go Plus" }).alternatives.find((a: any) => a.plan === "opencode-go").tiers.find((t: any) => t.tier === "opencode-go"); assert.equal(go.name, "OpenCode Go"); assert.deepEqual(go.allowance_against_reference, { compared: 29, smaller: 29, same: 0, larger: 0, times: [.25, .5] });
+  const c = run("compare_tiers", { a: "OpenCode Go Plus", b: "OpenCode Go" }); assert.equal(c.allowance_b_against_a.smaller, 29); assert.equal(c.models.shared, 29); assert.ok(run("find_alternatives", { to: "OpenCode Go Plus" }).alternatives.find((a: any) => a.plan === "ollama-cloud").tiers[0].allowance_say);
+});
+test("while nothing is published, no copy asks for updates unless it is given an address", async () => {
+  const was = process.env.ROUTES_ADDRESS; delete process.env.ROUTES_ADDRESS; let asked = 0;
+  try { const l = await open({ home: "/nonexistent-routes", get: (async () => { asked++; return new Response("{}"); }) as unknown as typeof fetch }); await l.refresh(true); await l.settle(); assert.equal(asked, 0); } finally { if (was !== undefined) process.env.ROUTES_ADDRESS = was; }
+});
+
 const M = { "io.modelcontextprotocol/protocolVersion": "2026-07-28" }, C = { ...M, "io.modelcontextprotocol/clientCapabilities": { elicitation: {} } };
-const args = { model: "glm-5.4", application: "opencode", no_extra_spend: true, owned_tiers: ["OpenCode Go Plus"], only_owned: true, ask_person: true };
+const args = { model: "glm-5.4", application: "opencode", unattended: false, business: false, no_extra_spend: true, owned_tiers: ["OpenCode Go Plus"], only_owned: true, ask_person: true };
 const ask = async (meta: object, more: object = {}, a: object = args) => ((await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_use", arguments: a, _meta: meta, ...more } }, await live(), "t")) as any).result;
 test("a form is shown only when asked for and possible; without one the whole answer comes at once", async () => {
   const f = await ask(C); assert.equal(f.resultType, "input_required"); const s = f.inputRequests.settle.params.requestedSchema; assert.deepEqual(Object.keys(s.properties), ["set:opencode-use-balance-off"]);

@@ -4,7 +4,7 @@ Routes tells you, your AI and your software which ways there are to use an AI mo
 
 ## Try it now
 
-You pay for OpenCode Go Plus and want GLM 5.4, with nothing spent on top. Say yes or no to what it asks. Then say that nobody will be there, or that it's for a business, and watch the answer change.
+You pay for OpenCode Go Plus and want GLM 5.4, with nothing spent on top. Say yes or no to what it asks. Then change the sentence: say that nobody will be there, or that it's for a business. A line that arrives is allowed. One that stops short says why.
 
 <check model="glm-5.4" application="opencode" owned="opencode-go-plus" owned-only="yes" no-extra="yes">
 
@@ -20,7 +20,7 @@ This page runs the real engine in your browser. What you choose stays on this pa
 
 - **I use a coding agent.** [Connect it](/docs/quickstart/) once, and it can ask Routes for itself.
 - **I'm building software.** [Keep checking](/docs/keep-checking/) shows an app that asks before every job.
-- **I want to compare plans.** [See every plan](/), or [find what else is like one](/docs/alternatives/).
+- **I want to compare plans.** [See every plan](/plans/), [set two side by side](/compare/), or [find what else is like one](/docs/alternatives/).
 - **I'm an AI agent.** Read [the agent guide](/docs/agents/). Every page here has a plain version: add `.md` in place of the last slash.
 
 ## What Routes doesn't do

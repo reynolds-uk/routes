@@ -19,6 +19,8 @@ export interface Alternative {
   tier: string; plan: string; name: string; price: Tier["price"]; price_difference?: number; owned: boolean;
   traits: Record<Trait, Has>; same: Trait[]; differs: Trait[]; not_known: Trait[];
   models: { shared: string[]; lost: string[]; gained_count: number; gained: string[]; complete: boolean; say?: string };
+  /** Allowances set side by side, for the shared models where both are held. `times`: here against the reference, lowest and highest. */
+  allowance?: { compared: number; smaller: number; same: number; larger: number; times: [number, number] };
   amounts: { model: string; reference?: Amount; here?: Amount }[]; kept_but_unknown: Trait[]; routes: Pick<Answer, "route" | "status">[]; standing: NonNullable<ReturnType<Routes["standing"]>>;
 }
 
@@ -26,7 +28,7 @@ export interface Alternative {
 export function tierName(p: { name: string; company: string }, t: { name: string }): string {
   const a = (p.name.includes(p.company) ? p.name : `${p.company} ${p.name}`).split(" "), b = t.name.split(" ");
   for (let n = Math.min(a.length, b.length); n > 0; n--) if (a.slice(-n).join(" ") === b.slice(0, n).join(" ")) return [...a, ...b.slice(n)].join(" ");
-  return `${a.join(" ")}, ${t.name}`;
+  return `${a.join(" ")}${p.name.includes(",") ? "," : ""} ${t.name}`;
 }
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9+]/g, "");
 /** A tier from its id or the words people use: "OpenCode Go Plus", "Claude Ultra", "opencode-go-plus". */
@@ -53,6 +55,12 @@ export function traits(p: Plan): Record<Trait, Has> {
   };
 }
 
+/** How two tiers' allowances stand against each other, model by model. Undefined where nothing can be compared. */
+export function against(ref: Tier, here: Tier, sameName: (a: string, b: string) => boolean = (a, b) => a === b): Alternative["allowance"] {
+  const t = Object.entries(ref.by_model ?? {}).flatMap(([m, x]) => { const k = Object.keys(here.by_model ?? {}).find((n) => sameName(m, n)), y = k && here.by_model![k]; return y && y.unit === x.unit && y.per === x.per && x.amount ? [y.amount / x.amount] : []; });
+  return t.length ? { compared: t.length, smaller: t.filter((n) => n < 1).length, same: t.filter((n) => n === 1).length, larger: t.filter((n) => n > 1).length, times: [Math.min(...t), Math.max(...t)] } : undefined;
+}
+
 export function alternatives(r: Routes, ask: AlternativesAsk) {
   const ref = findTier(r, ask.reference), order = "By how many of the reference's models they also carry, then by name. Not an order of merit.";
   if (!ref) return undefined;
@@ -69,10 +77,12 @@ export function alternatives(r: Routes, ask: AlternativesAsk) {
       const routes = p.routes.map((x) => r.one(x.id, { ...ask.need, mine: [...owned].filter((o): o is string => !!o).map((o) => ({ tier: o })) })!);
       if (routes.every((x) => x.status === "incompatible")) { ruled_out.push({ tier: tier.id, name, because: routes.map((x) => x.no.map((n) => n.say).join(" ")).join(" ") }); continue; }
       const shared = [...have].filter((m) => itsBase.has(base(m))), gained = [...its].filter((m) => !haveBase.has(base(m)));
+      const allowance = against(ref.tier, tier, (a, b) => base(a) === base(b));
       out.push({ tier: tier.id, plan: p.id, name, price: tier.price, owned: owned.has(tier.id),
         ...(amount !== null && ref.tier.price.amount !== null && tier.price.currency === ref.tier.price.currency ? { price_difference: Math.round((amount - ref.tier.price.amount) * 100) / 100 } : {}),
         traits: t, same: names.filter((k) => t[k] === mine[k] && t[k] !== "not_known"), differs: names.filter((k) => t[k] !== mine[k] && t[k] !== "not_known" && mine[k] !== "not_known"), not_known: names.filter((k) => t[k] === "not_known"),
         models: { shared, lost: complete ? [...have].filter((m) => !itsBase.has(base(m))) : [], gained_count: gained.length, gained, complete, ...(complete ? {} : { say: "This plan's model list isn't held in full, so what is lost can't be said." }) },
+        ...(allowance ? { allowance } : {}),
         amounts: shared.filter((m) => ref.tier.by_model?.[m] || tier.by_model?.[m]).map((m) => ({ model: m, ...(ref.tier.by_model?.[m] ? { reference: ref.tier.by_model[m] } : {}), ...(tier.by_model?.[m] ? { here: tier.by_model[m] } : {}) })),
         kept_but_unknown: (ask.keep ?? []).filter((k) => t[k] !== "yes" && t[k] !== "no"), routes: routes.map((x) => ({ route: x.route, status: x.status })), standing: r.standing(p.id)! });
     }

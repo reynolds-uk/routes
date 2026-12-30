@@ -14,7 +14,7 @@ Every answer has the same frame, whichever way you ask.
 
 | `status` | Means | Do |
 |---|---|---|
-| `ready` | Everything asked about is established | Go |
+| `ready` | The whole job was described, and everything it needs is established | Go |
 | `requires_configuration` | Not ruled out, but something isn't known or isn't set | Settle `to_confirm`, then ask again |
 | `uncertain` | The evidence is missing, old, second-hand or disputed | Read the company's page. Saying yes can't settle it |
 | `incompatible` | Ruled out, with the reason and source | Look elsewhere |
@@ -41,9 +41,11 @@ Each thing in `to_confirm` has a code, a question, and who can answer: `app` or 
 
 If the AI's program can show forms, `ask_person` puts the person's questions in one. Without that, the same questions come back in `next`.
 
-## What you left out
+## The whole job, every time
 
-`not_considered` lists the parts of a use you didn't mention. `ready` says nothing about those. `may_spend_more` is always told, asked or not.
+A job has five parts: `model`, `application`, `unattended`, `business` and `no_extra_spend`. **With any of them left out, nothing is ever `ready`,** and `left_out` names them. `may_spend_more` is always told.
+
+A code sent as both true and false counts as neither, and `said_both_ways` lists it. The same goes for one that doesn't agree with the job, such as saying a person is there for a job that runs with nobody there.
 
 ## Not said, and not checked
 

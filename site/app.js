@@ -1,66 +1,100 @@
 // What makes the pages answer. The engine and the registry load only when something needs them; no question leaves the page.
-import { useHtml, likeHtml, esc, TRAIT } from "./view.js";
+import { useHtml, wayHtml, ways, likeHtml, sideHtml, esc, TRAIT } from "./view.js";
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
-let engine; const load = () => engine ??= (async () => { const [{ Routes }, tools, { tierName }, r] = await Promise.all([import("./engine/index.js"), import("./engine/tools.js"), import("./engine/alternatives.js"), fetch("/v2/registry.json").then((x) => x.json())]); const routes = new Routes(r); return { r, tierName, TOOLS: tools.TOOLS, ask: (n, a) => tools.runTool(routes, n, a) }; })();
+let engine; const load = () => engine ??= (async () => { const [{ Routes, affected }, tools, { tierName }, r] = await Promise.all([import("./engine/index.js"), import("./engine/tools.js"), import("./engine/alternatives.js"), fetch("/v2/registry.json").then((x) => x.json())]); const make = (reg) => { const routes = new Routes(reg); return (n, a) => tools.runTool(routes, n, a); }; return { r, tierName, affected, make, TOOLS: tools.TOOLS, ask: make(r), tiers: r.plans.flatMap((p) => p.tiers.map((t) => ({ id: t.id, plan: p.id, name: tierName(p, t) }))).sort((a, b) => a.name.localeCompare(b.name)) }; })();
 const say = (s) => { const t = $("#toast"); t.textContent = s; clearTimeout(say.t); say.t = setTimeout(() => { t.textContent = ""; }, 1800); };
 const copy = (s) => navigator.clipboard.writeText(s).then(() => say("Copied"), () => say("Copying isn't allowed here. Select the words instead."));
 const json = (v) => JSON.stringify(v, null, 2);
+const data = (name, args, out) => `<details class="data"><summary>See the request and the answer as data</summary><p class="cap">Request <button type="button" class="copy" data-text="${esc(json({ name, arguments: args }))}">Copy</button></p><pre tabindex="0">${esc(json({ name, arguments: args }))}</pre><p class="cap">Answer</p><pre tabindex="0">${esc(json(out))}</pre></details>`;
+const query = new URLSearchParams(location.search), pick = (v, w, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(w)}</option>`;
+const APPS = [["custom", "my own program"], ["opencode", "OpenCode"], ["claude-code", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"]];
+/** A select as wide as the words it shows, so the sentence reads as one. */
+const fit = (s) => { const c = fit.c ??= document.createElement("canvas").getContext("2d"), t = s.tagName === "SELECT" ? s.selectedOptions[0]?.text ?? "" : s.value || s.placeholder; { const g = getComputedStyle(s); c.font = `${g.fontWeight} ${g.fontSize} ${g.fontFamily}`; } s.style.width = `${Math.ceil(c.measureText(t).width) + (s.tagName === "SELECT" ? 24 : 8)}px`; };
 
-const APPS = [["custom", "My own program"], ["opencode", "OpenCode"], ["claude-code", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"]];
-const allTiers = (e) => e.r.plans.flatMap((p) => p.tiers.map((t) => ({ id: t.id, name: e.tierName(p, t) })));
-const data = (name, args, out) => `<details class="fold data"><summary>The same, as data</summary><div class="cap">Request <button type="button" class="copy" data-text="${esc(json({ name, arguments: args }))}">Copy</button></div><pre tabindex="0">${esc(json({ name, arguments: args }))}</pre><div class="cap">Answer</div><pre tabindex="0">${esc(json(out))}</pre></details>`;
+document.fonts?.ready.then(() => $$(".sentence select,.sentence input:not([type=checkbox])").forEach(fit));
+
+// The three moments. The third changes a copy of the registry in this page, and says so.
+const MOMENTS = {
+  before: { words: "Before a job, ask which way is allowed. Answer what it asks, and the line arrives.", model: "glm-5.4", application: "opencode", unattended: "no", business: "no", noExtra: "yes", owned: ["opencode-go-plus"] },
+  limit: { words: "OpenCode Go Plus has run out halfway through. Its lines stop. What else could carry on, without spending more?", model: "glm-5.4", application: "opencode", unattended: "no", business: "no", noExtra: "yes", owned: ["opencode-go-plus", "ollama-pro"], used: ["opencode-go-plus"] },
+  change: { words: "A nightly job runs on Vercel Token Pass, set up and tested. Make Vercel change its rules, and see what happens to the job.", model: "glm-5.4", application: "custom", unattended: "yes", business: "yes", noExtra: "yes", owned: ["vercel-token-pass-plus"], met: ["plan:vercel-pro", "set:vercel-token-pass-only", "connected:vercel-token-pass/restricted-key"], chosen: "vercel-token-pass/restricted-key", rule: true },
+};
 
 async function check(el) {
-  const e0 = await load(), { r, ask } = e0, d = el.dataset, on = (k) => d[k] === "yes", met = new Set(), not = new Set(), mine = new Set((d.owned ?? "").split(",").filter(Boolean)), tiers = allTiers(e0), n = check.n = (check.n ?? 0) + 1;
-  el.innerHTML = `<form class="ask"><div class="fields"><label>Model<input name="model" list="models${n}" value="${esc(d.model)}" autocomplete="off" spellcheck="false"></label><datalist id="models${n}">${Object.keys(r.carriers).map((m) => `<option value="${esc(m.split("/").pop())}">`).join("")}</datalist>
-<label>What will use it<select name="application">${APPS.map(([v, w]) => `<option value="${v}"${v === d.application ? " selected" : ""}>${w}</option>`).join("")}</select></label>
-<label>What I pay for<select name="add"><option value="">Add a plan</option>${tiers.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label></div><div class="chips"></div>
-<div class="ticks">${[["unattended", "Nobody is there while it runs"], ["business", "It's for a business"], ["noExtra", "It must never spend extra"], ["ownedOnly", "Only what I pay for"]].map(([k, w]) => `<label><input type="checkbox" name="${k}"${on(k) ? " checked" : ""}> ${w}</label>`).join("")}</div></form><div class="out" aria-live="polite"></div>`;
-  const f = $("form", el), out = $(".out", el), draw = () => {
-    $(".chips", el).innerHTML = [...mine].map((id) => `<button type="button" data-drop="${id}" aria-label="Take out ${esc(tiers.find((t) => t.id === id)?.name)}">${esc(tiers.find((t) => t.id === id)?.name ?? id)} <span aria-hidden="true">&times;</span></button>`).join("");
-    const args = { ...(f.model.value.trim() ? { model: f.model.value.trim() } : {}), application: f.application.value, unattended: f.unattended.checked, business: f.business.checked, no_extra_spend: f.noExtra.checked, ...(mine.size ? { owned_tiers: [...mine] } : {}), ...(f.ownedOnly.checked && mine.size ? { only_owned: true } : {}), ...(met.size ? { conditions_met: [...met] } : {}), ...(not.size ? { conditions_not_met: [...not] } : {}) };
-    const x = ask("check_use", args).result, open = $$("details[open]", out).map((e) => e.className);
-    out.innerHTML = `${met.size + not.size ? `<p class="said">You've answered ${met.size + not.size}. <button type="button" class="undo">Start again</button></p>` : ""}${useHtml(x)}${data("check_use", args, x)}`;
-    $$("details", out).forEach((e) => { if (open.includes(e.className) && e.classList.contains("data")) e.open = true; });
+  const E = await load(), { r, tiers } = E, d = el.dataset, home = d.moments === "yes", yn = (v) => v === "yes" ? "yes" : "no", known = Object.keys(r.carriers);
+  const st = { model: query.get("model") ?? d.model, application: d.application, unattended: yn(d.unattended), business: yn(d.business), noExtra: yn(d.noExtra), only: d.ownedOnly === "yes", mine: new Set((d.owned ?? "").split(",").filter(Boolean)), used: new Set(), met: new Set(), not: new Set(), chosen: "", moment: home && !query.get("model") ? "before" : "", changed: false };
+  let ask = E.ask;
+  const set = (m) => { const x = MOMENTS[m]; Object.assign(st, { model: x.model, application: x.application, unattended: x.unattended, business: x.business, noExtra: x.noExtra, mine: new Set(x.owned), used: new Set(x.used), met: new Set(x.met), not: new Set(), chosen: x.chosen ?? "", moment: m, changed: false, only: false }); ask = E.ask; };
+  if (st.moment) set(st.moment);
+  const frame = () => {
+    el.innerHTML = `${home ? `<div class="moments" role="group" aria-label="When it's asked">${[["before", "Before a job"], ["limit", "At a limit"], ["change", "When something changes"]].map(([k, w]) => `<button type="button" data-moment="${k}" aria-pressed="${st.moment === k}">${w}</button>`).join("")}</div><p class="moment"></p>` : ""}
+<form class="sentence"><label><span class="hide">Model</span>I want to use <input name="model" list="models" value="${esc(st.model)}" autocomplete="off" spellcheck="false" size="8"></label> <label>in <select name="application" aria-label="Which program">${APPS.map(([v, w]) => pick(v, w, v === st.application)).join("")}</select></label>, <select name="unattended" aria-label="Is somebody there">${pick("no", "with me there", st.unattended === "no")}${pick("yes", "with nobody there", st.unattended === "yes")}</select>, <select name="business" aria-label="Personal or business">${pick("no", "for myself", st.business === "no")}${pick("yes", "for a business", st.business === "yes")}</select>, <select name="noExtra" aria-label="Extra spending">${pick("yes", "never spending extra", st.noExtra === "yes")}${pick("no", "and may spend extra", st.noExtra === "no")}</select>. <span class="pay">I pay for <span class="mine"></span> <select name="add" aria-label="Add a plan you pay for"></select></span> <label class="only"><input type="checkbox" name="only"${st.only ? " checked" : ""}> Show only what I pay for</label><datalist id="models">${known.map((m) => `<option value="${esc(m.split("/").pop())}">`).join("")}</datalist></form><div class="out"></div>`;
+    draw();
   };
-  f.onsubmit = (e) => { e.preventDefault(); draw(); }; f.onchange = (e) => { if (e.target.name === "add") { if (f.add.value) mine.add(f.add.value); f.add.value = ""; } draw(); };
-  el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const { yes, no, drop } = b.dataset;
-    if (yes) { met.add(yes); not.delete(yes); } else if (no) { not.add(no); met.delete(no); } else if (drop) mine.delete(drop); else if (b.classList.contains("undo")) { met.clear(); not.clear(); } else return;
-    draw(); if (yes || no) ($(".undo", out) ?? out).focus({ preventScroll: true }); };
-  draw();
+  const draw = () => {
+    const f = $("form", el), out = $(".out", el), nm = (id) => tiers.find((t) => t.id === id)?.name ?? id;
+    $(".mine", el).innerHTML = [...st.mine].map((id) => `<button type="button" data-drop="${esc(id)}" aria-label="Take out ${esc(nm(id))}" title="Take out">${esc(nm(id))}${st.used.has(id) ? " (run out)" : ""}</button>`).map((b, i, all) => `<span>${b}${i < all.length - 1 ? ", " : ""}</span>`).join("");
+    f.add.innerHTML = `${pick("", st.mine.size ? "and another" : "nothing yet: add a plan")}${tiers.filter((t) => !st.mine.has(t.id)).map((t) => pick(t.id, t.name)).join("")}`; $$("select,input:not([type=checkbox])", f).forEach(fit);
+    if (home) { $$("[data-moment]", el).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.moment === st.moment))); const m = MOMENTS[st.moment], p = $(".moment", el); p.innerHTML = m ? `${esc(m.words)}${m.rule ? ` <button type="button" class="act" data-rule>${st.changed ? "Put the rule back" : "Vercel stops unattended use"}</button>` : ""}` : ""; }
+    if (st.only && !st.mine.size) { out.innerHTML = '<p class="answer" role="status">Add a plan you pay for, or show every plan.</p>'; return; }
+    const args = { model: st.model, application: st.application, unattended: st.unattended === "yes", business: st.business === "yes", no_extra_spend: st.noExtra === "yes", ...(st.mine.size ? { owned_tiers: [...st.mine] } : {}), ...(st.used.size ? { used_up: [...st.used] } : {}), ...(st.only ? { only_owned: true } : {}), ...(st.met.size ? { conditions_met: [...st.met] } : {}), ...(st.not.size ? { conditions_not_met: [...st.not] } : {}) };
+    const x = ask("check_use", args).result, open = $("details.data", out)?.open, wide = out.clientWidth >= 820, w = Math.max(320, out.clientWidth - 262);
+    out.innerHTML = `${st.changed ? '<p class="made-up"><b>Made up, to show it.</b> Vercel hasn\'t done this. One of your jobs is touched: the nightly job stops, and its owner is asked. Nothing is moved without a yes.</p>' : ""}${useHtml(x, st.model.split("/").pop(), st.chosen, true, w)}${st.met.size + st.not.size && !MOMENTS[st.moment]?.met ? '<p><button type="button" class="act" data-undo>Forget my answers</button></p>' : ""}${data("check_use", args, x)}`;
+    el.classList.toggle("wide", wide); if (open) $("details.data", out).open = true; st.last = x; st.w = out.clientWidth; place();
+  };
+  /** On a narrow screen the way that was picked opens under its own line. */
+  const place = () => { const p = $(".picked", el), b = $('[data-way][aria-pressed="true"]', el); if (!p || !b) return; if (el.classList.contains("wide")) $(".map", el).after(p); else b.closest("li").append(p); };
+  el.addEventListener("submit", (e) => { e.preventDefault(); draw(); });
+  el.addEventListener("change", (e) => { const { name, value, checked } = e.target; if (name === "add") { if (value) st.mine.add(value); } else if (name === "only") st.only = checked; else st[name] = value.trim(); if (name === "model") st.chosen = ""; if (st.changed || name !== "only") { ask = E.ask; st.changed = false; st.moment = ""; } draw(); });
+  el.addEventListener("input", (e) => { if (e.target.name === "model") fit(e.target); });
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.classList.contains("copy")) return; const { yes, no, drop, moment, way } = b.dataset;
+    if (way) { st.chosen = way; $$("[data-way]", el).forEach((q) => q.setAttribute("aria-pressed", String(q === b))); const p = $(".picked", el); p.innerHTML = wayHtml(ways(st.last).find((z) => z.id === way)); place(); if (!el.classList.contains("wide")) return; p.scrollIntoView({ block: "nearest" }); return; }
+    if ("more" in b.dataset) { b.closest(".map").classList.add("all"); return; }
+    st.chosen = $('[data-way][aria-pressed="true"]', el)?.dataset.way ?? st.chosen;
+    if (yes) { st.met.add(yes); st.not.delete(yes); } else if (no) { st.not.add(no); st.met.delete(no); } else if (drop) { st.mine.delete(drop); st.used.delete(drop); st.moment = ""; } else if (moment) { set(moment); return frame(); } else if ("undo" in b.dataset) { st.met.clear(); st.not.clear(); }
+    else if ("rule" in b.dataset) { st.changed = !st.changed; if (st.changed) { const c = structuredClone(r); c.plans.find((p) => p.id === "vercel-token-pass").rules.unattended = { is: "no", text: "Made up for this page: no longer allowed with nobody there." }; ask = E.make(c); } else ask = E.ask; } else return;
+    draw(); if (yes || no) ($('[data-way][aria-pressed="true"]', el))?.focus({ preventScroll: true });
+  });
+  addEventListener("resize", () => { const out = $(".out", el); if (out && Math.abs(out.clientWidth - (st.w ?? 0)) > 4) draw(); });
+  frame();
 }
 async function like(el) {
-  const e0 = await load(), { ask } = e0, d = el.dataset, keep = (d.keep ?? "").split(",");
-  el.innerHTML = `<form class="ask"><div class="fields"><label>A plan I like<select name="to">${allTiers(e0).map((t) => `<option value="${t.id}"${t.id === d.like ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label><label>Most a month, in dollars<input name="most" type="number" min="0" inputmode="decimal" value="${esc(d.most)}"></label></div><fieldset class="ticks"><legend>What it must keep</legend>${Object.entries(TRAIT).map(([k, w]) => `<label><input type="checkbox" name="keep" value="${k}"${keep.includes(k) ? " checked" : ""}> ${w}</label>`).join("")}</fieldset></form><div class="out" aria-live="polite"></div>`;
-  const f = $("form", el), draw = () => { const k = $$("[name=keep]:checked", f).map((x) => x.value), args = { to: f.to.value, ...(k.length ? { keep: k } : {}), ...(f.most.value !== "" ? { most_usd_a_month: Number(f.most.value) } : {}) }, x = ask("find_alternatives", args).result; $(".out", el).innerHTML = likeHtml(x) + data("find_alternatives", args, x); };
+  const { ask, tiers } = await load(), d = el.dataset, keep = (d.keep ?? "").split(",");
+  el.innerHTML = `<form class="sentence"><label>I like <select name="to">${tiers.map((t) => pick(t.id, t.name, t.id === (query.get("a") ?? d.like))).join("")}</select></label>. <label>I'd pay up to $<input name="most" inputmode="decimal" value="${esc(d.most)}" aria-label="Most a month, in dollars"></label> a month.<fieldset><legend>It must have</legend>${Object.entries(TRAIT).map(([k, w]) => `<label><input type="checkbox" name="keep" value="${k}"${keep.includes(k) ? " checked" : ""}> ${w}</label>`).join("")}</fieldset></form><div class="out"></div>`;
+  const f = $("form", el), draw = () => { $$("select,[name=most]", f).forEach(fit); const k = $$("[name=keep]:checked", f).map((x) => x.value), n = Number(f.most.value), args = { to: f.to.value, ...(k.length ? { keep: k } : {}), ...(f.most.value.trim() !== "" && n >= 0 ? { most_usd_a_month: n } : {}) }, x = ask("find_alternatives", args).result; $(".out", el).innerHTML = likeHtml({ ...x, reference_name: tiers.find((t) => t.id === f.to.value).name }) + data("find_alternatives", args, x); };
   f.onsubmit = (e) => { e.preventDefault(); draw(); }; f.onchange = draw; draw();
 }
+async function side(el) {
+  const { ask, tiers } = await load(), has = (v) => tiers.some((t) => t.id === v) && v, a = has(query.get("a")) || el.dataset.a, b = has(query.get("b")) || el.dataset.b;
+  el.innerHTML = `<form class="sentence"><label>Set <select name="a">${tiers.map((t) => pick(t.id, t.name, t.id === a)).join("")}</select></label> <label>beside <select name="b">${tiers.map((t) => pick(t.id, t.name, t.id === b)).join("")}</select></label>.</form><div class="out"></div>`;
+  const f = $("form", el), draw = () => { $$("select", f).forEach(fit); const args = { a: f.a.value, b: f.b.value }, x = ask("compare_tiers", args).result, of = (v) => tiers.find((t) => t.id === v); $(".out", el).innerHTML = sideHtml(x, of(args.a), of(args.b)) + data("compare_tiers", args, x); };
+  f.onsubmit = (e) => e.preventDefault(); f.onchange = () => { history.replaceState(null, "", `?a=${f.a.value}&b=${f.b.value}`); draw(); }; draw();
+}
 async function play(el) {
-  const { ask, TOOLS } = await load(), samples = JSON.parse($("#samples").textContent), pick = () => { const h = location.hash.slice(1); return samples[h] ? h : "check_use"; };
-  el.innerHTML = `<div class="panes"><section><label>Question<select name="tool">${TOOLS.map((t) => `<option value="${t.name}">${t.name}</option>`).join("")}</select></label><p class="about"></p><label>Arguments, as JSON<textarea name="args" spellcheck="false" autocapitalize="off"></textarea></label><div class="row"><button type="button" class="primary go">Ask</button><button type="button" class="again">Put the example back</button></div></section><section><div class="cap">Answer <button type="button" class="copy whole">Copy</button></div><p class="answer" role="status"></p><pre class="res" tabindex="0"></pre></section></div>`;
-  const tool = $("[name=tool]", el), args = $("textarea", el), go = () => { let x; try { x = ask(tool.value, JSON.parse(args.value)).result; } catch (e) { x = { answer: e instanceof SyntaxError ? "That isn't valid JSON. Check the quotes and commas." : "That couldn't be answered. Put the example back." }; } $(".answer", el).textContent = x.answer; $(".res", el).textContent = json(x); }, set = () => { tool.value = pick(); $(".about", el).innerHTML = `${esc(TOOLS.find((t) => t.name === tool.value).description)} <a href="/docs/${tool.value}/">Reference</a>`; args.value = json(samples[tool.value]); go(); };
+  const { ask, TOOLS } = await load(), samples = JSON.parse($("#samples").textContent), which = () => { const h = location.hash.slice(1); return samples[h] ? h : "check_use"; };
+  el.innerHTML = `<div class="panes"><section><label>Question <select name="tool">${TOOLS.map((t) => pick(t.name, t.name)).join("")}</select></label><p class="about"></p><label>What to send, as JSON<textarea name="args" spellcheck="false" autocapitalize="off"></textarea></label><p><button type="button" class="do go">Ask</button> <button type="button" class="act again">Put the example back</button></p></section><section><p class="answer" role="status"></p><pre class="res" tabindex="0"></pre><p><button type="button" class="copy whole">Copy the answer</button></p></section></div>`;
+  const tool = $("[name=tool]", el), args = $("textarea", el), go = () => { let x; try { x = ask(tool.value, JSON.parse(args.value)).result; } catch (e) { x = { answer: e instanceof SyntaxError ? "That isn't valid JSON. Check the quotes and commas." : "That couldn't be answered. Put the example back." }; } $(".answer", el).textContent = x.answer; $(".res", el).textContent = json(x); }, set = () => { tool.value = which(); $(".about", el).innerHTML = `${esc(TOOLS.find((t) => t.name === tool.value).description)} <a href="/docs/${tool.value}/">Reference</a>`; args.value = json(samples[tool.value]); go(); };
   tool.onchange = () => { location.hash = tool.value; }; addEventListener("hashchange", set); $(".go", el).onclick = go; $(".again", el).onclick = set; $(".whole", el).onclick = () => copy($(".res", el).textContent); set();
 }
 const failed = (el) => (e) => { console.error(e); el.insertAdjacentHTML("beforeend", '<p class="warn">The engine didn\'t load, so this can\'t answer just now. The rest of the page is still good.</p>'); };
-for (const [q, f] of [[".try-check", check], [".try-like", like], [".try-play", play]]) for (const el of $$(q)) f(el).catch(failed(el));
+for (const [q, f] of [[".try-check", check], [".try-like", like], [".try-side", side], [".try-play", play]]) for (const el of $$(q)) f(el).catch(failed(el));
 
 // Run a request where it is written
 $$("[data-run]").forEach((b) => { b.onclick = async () => { const { name, arguments: a } = JSON.parse(b.dataset.run), x = (await load()).ask(name, a).result, box = b.closest(".block"); $(".ran", box)?.remove(); box.insertAdjacentHTML("beforeend", `<div class="ran"><p class="answer" role="status">${esc(x.answer)}</p><pre tabindex="0">${esc(json(x))}</pre></div>`); }; });
 // Facts that should have been read again by now say so, however old the page is
 $$("[data-until]").forEach((e) => { if (e.dataset.until < new Date().toISOString().slice(0, 10)) e.insertAdjacentHTML("beforeend", ' <b class="old">Due to be read again</b>'); });
-// The list of plans
-const filter = $("#filter"); if (filter) { const go = () => { const q = filter.value.trim().toLowerCase().replace(/^(glm|kimi|gpt|claude) /, "$1-"); let n = 0; $$(".plan").forEach((e) => { const hit = e.dataset.find.includes(q) || e.dataset.find.includes(filter.value.trim().toLowerCase()); e.hidden = !hit; n += hit; }); $("#count").textContent = `${n} plan${n === 1 ? "" : "s"}`; $("#none").hidden = n > 0; }; filter.oninput = go; const m = new URLSearchParams(location.search).get("find"); if (m) { filter.value = m; go(); filter.scrollIntoView({ block: "center" }); } }
+const filter = $("#filter"); if (filter) filter.oninput = () => { const q = filter.value.trim().toLowerCase(), q2 = q.replace(/^(glm|kimi|gpt|claude) /, "$1-"); let n = 0; $$(".plan").forEach((e) => { const hit = e.dataset.find.includes(q) || e.dataset.find.includes(q2); e.hidden = !hit; n += hit; }); $("#count").textContent = `${n} plan${n === 1 ? "" : "s"}`; $("#none").hidden = n > 0; };
 
 // Search
 const box = $("#popup"); let index;
 async function search() {
-  box.innerHTML = '<div class="query"><input type="search" id="q" placeholder="Search guides, questions, plans and models" aria-label="Search Routes" autocomplete="off"><button type="button" data-close>Close</button></div><div id="hits" aria-live="polite"></div>'; box.showModal();
+  box.innerHTML = '<div class="query"><input type="search" id="q" placeholder="A plan, a model or a question" aria-label="Search Routes" autocomplete="off"><button type="button" data-close>Close</button></div><div id="hits" aria-live="polite"></div>'; box.showModal();
   const q = $("#q"), draw = () => { const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), score = ([t, , , b]) => { const T = t.toLowerCase(), all = `${T} ${b}`; return !w.every((x) => all.includes(x)) ? 9 : T === w.join(" ") ? 0 : w.every((x) => T.includes(x)) ? 1 : 2; }; const hits = (index ?? []).map((x) => [score(x), x]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0]).slice(0, 20); $("#hits").innerHTML = hits.map(([, [t, g, u]]) => `<a href="${esc(u)}">${esc(t)}<small>${esc(g)}</small></a>`).join("") || "<p>Nothing found. Try a plan, a model or one word.</p>"; };
   q.oninput = draw; index ??= await fetch("/search.json").then((x) => x.json()).catch(() => []); draw();
 }
 box.onkeydown = (e) => { const a = $$("#hits a"), i = a.indexOf(document.activeElement); if (e.key === "Enter" && i < 0 && e.target.id === "q") a[0]?.click(); if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); (a[i + (e.key === "ArrowDown" ? 1 : -1)] ?? $("#q"))?.focus(); } };
 $("#search").onclick = search; $("#theme").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch { /* only for this page, then */ } };
-$("#menu")?.addEventListener("click", () => { box.innerHTML = `<div class="cap">Menu <button type="button" data-close>Close</button></div><nav>${$("aside nav").innerHTML}</nav>`; box.showModal(); });
+$("#menu")?.addEventListener("click", () => { box.innerHTML = `<div class="query"><b>Go to</b><button type="button" data-close>Close</button></div><nav class="track">${$("aside nav").innerHTML}</nav>`; box.showModal(); });
 addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!box.open) search(); } });
 addEventListener("click", (e) => { if (e.target === box || e.target.closest("[data-close]")) box.close(); const c = e.target.closest(".copy"); if (c?.dataset.text) copy(c.dataset.text); else if (c?.dataset.md) fetch(c.dataset.md).then((x) => x.text()).then(copy); });
-const heads = $$("article h2[id]"), toc = $$(".toc a"); if (toc.length) { const mark = () => { const h = heads.filter((x) => x.getBoundingClientRect().top < 170).at(-1) ?? heads[0]; toc.forEach((a) => a.classList.toggle("here", a.hash === `#${h?.id}`)); }; addEventListener("scroll", mark, { passive: true }); mark(); }

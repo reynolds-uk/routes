@@ -9,7 +9,7 @@ const VERSION = "io.modelcontextprotocol/protocolVersion", SERVER = "io.modelcon
 const CAPS = "io.modelcontextprotocol/clientCapabilities";
 const INSTRUCTIONS = "Routes knows the ways to reach AI models: plans, prices, limits, what the rules allow, how to connect safely and what has changed. "
   + "Use it when someone asks which AI plan or model to use, what else is like a plan they have, whether a use is allowed, or what to do when a limit is reached or a price changes; your own knowledge of prices and rules is likely out of date. "
-  + "Start with start_here and what the person pays for. Before you recommend or run anything, use check_use: only status 'ready' means go. "
+  + "Start with start_here and what the person pays for. Before you recommend or run anything, use check_use with the whole job (model, application, unattended, business, no_extra_spend): only status 'ready' means go. At a limit, ask it again with used_up. "
   + "Every answer has `answer` to pass on, `trust` for how far to rely on it, and `next` for what to do now: do the 'app' steps yourself, and ask the person only the 'person' ones. "
   + "It is read-only and runs on this machine. It never needs a key. Give the source and the day it was read.";
 type Obj = Record<string, unknown>;

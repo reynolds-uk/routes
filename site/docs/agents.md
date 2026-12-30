@@ -13,8 +13,9 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 ## What to call
 
 - Don't know what they pay for? `start_here`. Ask once, then pass their own words: "Claude Ultra" is understood.
-- A use to check: `check_use`. Give **every** part you know: model, application, unattended, business, no_extra_spend, owned_tiers.
-- Something like a plan, or a stand-in for one: `find_alternatives`.
+- A use to check: `check_use`. Give **the whole job**: model, application, unattended, business, no_extra_spend. With one left out, nothing is ever ready. Add owned_tiers.
+- At a limit: `check_use` again, with the plan in `used_up`.
+- Something like a plan: `find_alternatives`. Two side by side: `compare_tiers`.
 - Setting one up: `get_connection`. Doubts: `get_evidence`. News: `get_changes`.
 
 ## What to do with the answer

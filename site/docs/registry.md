@@ -16,7 +16,7 @@ It looks when it is used, at most once a day, and keeps a copy on your machine. 
 | `ROUTES_REFRESH_HOURS` | How often at most. 24 unless you say |
 | `ROUTES_HOME` | Where the copy is kept. `~/.routes` unless you say |
 
-Not published yet, so until then every copy uses the registry it came with.
+**Not published yet. Until it is, no copy asks for anything:** each uses the registry it came with.
 
 ## When a fact grows old
 

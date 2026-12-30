@@ -9,11 +9,12 @@ import { test } from "node:test";
 import { Routes, type Registry } from "../src/index.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 import { build, serve } from "../tools/site.ts";
-import { day, STATUS, SPEND, TRAIT, useHtml } from "../site/view.js";
+import { allowanceWords, changesHtml, COLOURS, day, STATUS, SPEND, TRAIT, useHtml, ways } from "../site/view.js";
 import { TRAITS } from "../src/alternatives.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url)), registry = JSON.parse(readFileSync(join(root, "v2/registry.json"), "utf8")) as Registry, now = new Date("2026-12-30T12:00:00Z");
-const files = build(registry, false, now), html = [...files].filter(([p]) => p.endsWith(".html")), guides = readdirSync(join(root, "site/docs")).map((f) => [f, readFileSync(join(root, "site/docs", f), "utf8")] as const);
+const text = (m: Map<string, string | Buffer>) => new Map([...m].filter((x): x is [string, string] => typeof x[1] === "string"));
+const all = build(registry, false, now), files = text(all), html = [...files].filter(([p]) => p.endsWith(".html")), guides = readdirSync(join(root, "site/docs")).map((f) => [f, readFileSync(join(root, "site/docs", f), "utf8")] as const);
 
 test("every link on every page, and in every plain page, leads somewhere", () => {
   const there = (u: string, from: string) => { const [path = "", hash] = u.split("#"), p = path.split("?")[0]!, f = !p ? from : p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : p.slice(1); assert.ok(files.has(f), `${from} -> ${u}`); if (hash && f.endsWith(".html") && !f.startsWith("playground")) assert.ok(files.get(f)!.includes(`id="${hash}"`), `${from} -> ${u}`); };
@@ -38,20 +39,31 @@ test("each question the engine answers has a page with all its arguments, and no
   const reg = guides.find(([f]) => f === "registry.md")![1]; for (const n of [registry.review_days.price, registry.review_days.rules, registry.review_days.data]) assert.ok(reg.includes(`| ${n} days |`));
 });
 test("private until told otherwise; nothing from elsewhere; no slogans we can't stand behind", () => {
-  const open = build(registry, true, now); for (const [p, b] of html) { assert.match(b, /noindex/, p); assert.doesNotMatch(b, /(?:src|href)="(?:http:|\/\/)|<script(?![^>]*(?:src|application\/json))|\son\w+="|undefined|\[object/, p); assert.doesNotMatch(open.get(p)!, /noindex/); }
+  const open = text(build(registry, true, now)); for (const [p, b] of html) { assert.match(b, /noindex/, p); assert.doesNotMatch(b, /(?:src|href)="(?:http:|\/\/)|<script(?![^>]*(?:src|application\/json))|\son\w+="|undefined|\[object/, p); assert.doesNotMatch(open.get(p)!, /noindex/); }
   assert.match(files.get("robots.txt")!, /Disallow: \/$/m); assert.match(files.get("llms.txt")!, /Not published yet/);
   for (const [f, b] of guides) { assert.doesNotMatch(b, /\b(seamless|effortless|powerful|cutting-edge|guaranteed|100%|the best plan for)\b/i, f); assert.doesNotMatch(b, /by hand(?!')/i, f); }
   if (!registry.plans.some((p) => p.routes.some((x) => x.proof.state === "tested"))) assert.match(files.get("docs/intro.md")!, /No route has yet been tried/);
 });
 test("what a registry or an answer holds can't become part of the page", () => {
   const bad = structuredClone(registry), p = bad.plans.find((x) => x.id === "opencode-go")!; p.price.text = 'x <img src=x onerror=1> [y](javascript:alert(1))'; p.routes[0]!.name = '"><script>alert(1)</script>';
-  for (const [f, b] of build(bad, false, now)) if (f.endsWith(".html")) { assert.doesNotMatch(b, /<img src=x|<script>alert|href="javascript/, f); }
-  assert.doesNotMatch(useHtml({ answer: "<b onclick=x>", routes: [], ruled_out: [{ route: "a", because: [{ say: "<i>", source: "javascript:alert(1)" }] }] }), /<b onclick|<i>|javascript/);
+  for (const [f, b] of text(build(bad, false, now))) if (f.endsWith(".html")) { assert.doesNotMatch(b, /<img src=x|<script>alert|href="javascript/, f); }
+  assert.doesNotMatch(useHtml({ answer: "<b onclick=x>", routes: [], ruled_out: [{ route: "a", name: "<i>: <i>", because: [{ about: "x", why: "refused", say: "<i>", source: "javascript:alert(1)" }] }] }, "<i>"), /<b onclick|<i>|javascript/);
 });
 test("an agent that asks for plain text gets it, for any page", async () => {
-  const s = await serve(files, 0), at = `http://127.0.0.1:${(s.address() as { port: number }).port}`, md = async (p: string) => { const r = await fetch(at + p, { headers: { accept: "text/markdown" } }); return `${r.headers.get("content-type")} ${(await r.text()).slice(0, 30)}`; };
+  const s = await serve(all, 0), at = `http://127.0.0.1:${(s.address() as { port: number }).port}`, md = async (p: string) => { const r = await fetch(at + p, { headers: { accept: "text/markdown" } }); return `${r.headers.get("content-type")} ${(await r.text()).slice(0, 30)}`; };
   try { assert.match(await md("/docs/agents/"), /markdown.*# Agent guide/); assert.match(await md("/docs/"), /# Introduction/); assert.match(await md("/"), /# Routes/); assert.match(await md("/plans/synthetic/"), /# Synthetic/);
   assert.match(await (await fetch(`${at}/docs/agents`)).text(), /<!doctype/); assert.equal((await fetch(`${at}/../package.json`)).status, 404); assert.equal((await (await fetch(`${at}/v2/registry.json`)).json()).version, 2); } finally { s.closeAllConnections(); s.close(); }
 });
 test("dates are written as people say them", () => assert.deepEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-11", "2026-12-22", "2026-12-30"].map(day), ["1st December 2026", "2nd December 2026", "3rd December 2026", "11th December 2026", "22nd December 2026", "30th December 2026"]));
 test("the watch knows a price however it is written", async () => { const { weigh } = await import("../tools/pages.ts"); const page = (l: string) => weigh("u", ["a line", "b line", "c line", "d line", l], undefined, [], ["$18"], "d").state.marks.length; for (const l of ["Starting at just 18 USD per month", "$18/month", "$ 18.00", "US$18", "18.00 USD"]) assert.equal(page(l), 1, l); for (const l of ["$180", "118 USD", "$18.50", "18 models"]) assert.equal(page(l), 0, l); });
+test("every plan has a colour of its own, and the map tells every state apart", () => {
+  for (const p of registry.plans) assert.ok(Object.hasOwn(COLOURS, p.id), p.id); assert.equal(new Set(Object.values(COLOURS)).size, Object.keys(COLOURS).length);
+  const r = new Routes(registry, now), job = { model: "glm-5.4", application: "opencode", unattended: false, business: false, no_extra_spend: true, owned_tiers: ["opencode-go-plus"] }, S = "set:opencode-use-balance-off", C = "connected:opencode-go/opencode", at = (more: object) => Object.fromEntries(ways(runTool(r, "check_use", { ...job, ...more }).result).map((w: any) => [w.id, w.state]));
+  const a = at({}); assert.equal(a["opencode-go/opencode"], "if"); assert.equal(a["ollama-cloud/key"], "maybe"); assert.equal(a["vercel-token-pass/ordinary-key"], "no"); assert.equal(at({ conditions_met: [S, C] })["opencode-go/opencode"], "ready"); assert.equal(at({ conditions_not_met: [S] })["opencode-go/opencode"], "stopped"); assert.equal(at({ used_up: ["opencode-go-plus"] })["opencode-go/opencode"], "stopped");
+  assert.deepEqual(Object.keys(at({ used_up: ["opencode-go-plus"] })), Object.keys(a), "a change moves the lines, not the list");
+});
+test("the changes page says what it was, what it is, what it means and where, for a real change", () => {
+  const next = structuredClone(registry); next.changes = [{ day: "2027-01-05", id: "opencode-go", kind: "price", path: "tiers.opencode-go.price.amount", before: 10, after: 12 }, { day: "2027-01-05", id: "vercel-token-pass", kind: "rules", path: "rules.unattended.is", before: "yes", after: "no" }];
+  const page = text(build(next, false, now)).get("changes/index.html")!; assert.match(page, /5th January 2027/); assert.match(page, /was 10, now 12/); assert.match(page, /was yes, now no/); assert.match(page, /Check any job on this plan again/); assert.match(page, /token-pass-use-cases/); assert.doesNotMatch(page, /Nothing in it has changed/); assert.match(files.get("changes/index.html")!, /Nothing in it has changed yet/);
+  assert.equal(changesHtml([], String, () => undefined), ""); assert.match(allowanceWords({ compared: 2, smaller: 1, same: 0, larger: 1, times: [.5, 2] }, "X"), /More than X on 1 model, less on 1/); assert.match(allowanceWords(undefined, "X"), /isn't held/);
+});
