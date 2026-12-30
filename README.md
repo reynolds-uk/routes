@@ -6,7 +6,7 @@ Ask it what a plan allows, what else is like it, whether a use is ready to run, 
 
 | For | Use |
 |---|---|
-| An AI program | `routes mcp` (Model Context Protocol, over stdio, read-only). How to connect each one: [docs/connect.md](docs/connect.md) |
+| An AI program | `routes mcp` (Model Context Protocol, over stdio, read-only). How to connect each one: `site/docs/` |
 | Your own software | `import { open } from "@routes-sh/core/open"` |
 | A terminal or script | `routes check_use model=glm-5.4 application=custom unattended=true` |
 
@@ -55,6 +55,11 @@ A page that loads proves nothing about the facts on it. So there are four separa
 | A checked change | `npm run review -- accept ...` | Applied, dated and written to `data/history.jsonl`. Rules, prices, spending, sign-in, addresses and privacy need a second name |
 
 The day a fact was read moves only through `review`, with a quote from the page. The names are what people type: this is a record, not a lock.
+
+## The website
+
+`npm run site` builds it into `site-out/` and shows it at `http://localhost:4180`, on this machine only. It reads without scripts, every page has a plain twin (`.md`), and the live examples run this engine in the browser. The guides are in `site/docs/`; the reference pages and plan pages are written from the code and the registry. `npm test` runs every request and every command in them.
+It also holds `/v2/registry.json`: **once published, the website is where installed copies get their updates.** `PUBLIC=yes` lets search engines in.
 
 ## Working on it
 

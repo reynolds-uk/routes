@@ -22,11 +22,17 @@ export interface Alternative {
   amounts: { model: string; reference?: Amount; here?: Amount }[]; kept_but_unknown: Trait[]; routes: Pick<Answer, "route" | "status">[]; standing: NonNullable<ReturnType<Routes["standing"]>>;
 }
 
+/** "OpenCode Go" + "Go Plus" is "OpenCode Go Plus": words shared by the end of one and the start of the other are said once. */
+export function tierName(p: { name: string; company: string }, t: { name: string }): string {
+  const a = (p.name.includes(p.company) ? p.name : `${p.company} ${p.name}`).split(" "), b = t.name.split(" ");
+  for (let n = Math.min(a.length, b.length); n > 0; n--) if (a.slice(-n).join(" ") === b.slice(0, n).join(" ")) return [...a, ...b.slice(n)].join(" ");
+  return `${a.join(" ")}, ${t.name}`;
+}
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9+]/g, "");
 /** A tier from its id or the words people use: "OpenCode Go Plus", "Claude Ultra", "opencode-go-plus". */
 export function findTier(r: Routes, name: string): { plan: Plan; tier: Tier } | undefined {
   const n = plain(name), all = r.registry.plans.flatMap((plan) => plan.tiers.map((tier) => ({ plan, tier })));
-  const names = ({ plan: p, tier: t }: (typeof all)[number]) => [t.id, t.name.length > 5 ? t.name : "", `${p.name} ${t.name}`, `${p.company} ${t.name}`, `${p.company} ${p.name} ${t.name}`, ...(p.tiers.length === 1 ? [p.id, p.name] : [])].map(plain);
+  const names = ({ plan: p, tier: t }: (typeof all)[number]) => [t.id, tierName(p, t), t.name.length > 5 ? t.name : "", `${p.name} ${t.name}`, `${p.company} ${t.name}`, `${p.company} ${p.name} ${t.name}`, ...(p.tiers.length === 1 ? [p.id, p.name] : [])].map(plain);
   const hit = all.filter((x) => names(x).includes(n));
   return hit.length === 1 ? hit[0] : hit.find((x) => plain(x.tier.id) === n);
 }
@@ -56,7 +62,7 @@ export function alternatives(r: Routes, ask: AlternativesAsk) {
     const t = traits(p), its = modelsOf(p), itsBase = new Set([...its].map(base)), complete = p.models.complete !== false && its.size > 0;
     for (const tier of p.tiers) {
       if (tier.id === ref.tier.id) continue;
-      const name = `${p.name.startsWith(p.company) ? "" : `${p.company} `}${p.name}, ${tier.name}`, amount = tier.price.amount;
+      const name = tierName(p, tier), amount = tier.price.amount;
       const missing = (ask.keep ?? []).filter((k) => t[k] === "no");
       if (missing.length) { ruled_out.push({ tier: tier.id, name, because: missing.map((k) => `Not so: ${TRAITS[k].toLowerCase()}.`).join(" ") }); continue; }
       if (ask.mostUsd !== undefined && (amount === null || tier.price.currency !== "USD" || amount > ask.mostUsd)) { ruled_out.push({ tier: tier.id, name, because: amount === null ? "Its price isn't held." : `${tier.price.currency} ${amount} a ${tier.price.per} is over the most given.` }); continue; }
@@ -72,5 +78,5 @@ export function alternatives(r: Routes, ask: AlternativesAsk) {
     }
   }
   out.sort((a, b) => b.models.shared.length - a.models.shared.length || a.name.localeCompare(b.name));
-  return { reference: { tier: ref.tier.id, plan: ref.plan.id, name: `${ref.plan.name}, ${ref.tier.name}`, price: ref.tier.price, traits: mine, models: have.size }, alternatives: out, ruled_out, order, performance: "No performance evidence is held for any plan, so none is compared." };
+  return { reference: { tier: ref.tier.id, plan: ref.plan.id, name: tierName(ref.plan, ref.tier), price: ref.tier.price, traits: mine, models: have.size }, alternatives: out, ruled_out, order, performance: "No performance evidence is held for any plan, so none is compared." };
 }

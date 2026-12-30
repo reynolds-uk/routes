@@ -47,7 +47,7 @@ export function cited(plans: any[]): { pages: Map<string, Cited[]>; marks: Map<s
   }
   return { pages, marks };
 }
-const has = (lines: string[], mark: string) => lines.some((l) => { const i = l.replaceAll(",", "").replace(/\$\s+/g, "$").indexOf(mark); return i >= 0 && !/^(?:\d|\.\d*[1-9])/.test(l.replaceAll(",", "").replace(/\$\s+/g, "$").slice(i + mark.length)); });
+const has = (lines: string[], mark: string) => lines.some((l) => { const t = l.replaceAll(",", "").replace(/\$\s+/g, "$"), n = mark.slice(1).replace(".", "\\."); return new RegExp(`\\$${n}(?!\\d|\\.\\d*[1-9])|(?<![\\d.])${n}(?:\\.0+)? ?(?:USD|US dollars)\\b|\\b(?:USD|US\\$) ?${n}(?!\\d|\\.\\d*[1-9])`, "i").test(t); });
 
 /** Sets one look against what was seen before. Pure. */
 export function weigh(url: string, lines: string[] | string, before: PageState | undefined, facts: Cited[], marks: string[], day: string): { finding: Finding; state: PageState } {

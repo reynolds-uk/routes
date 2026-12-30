@@ -1,6 +1,6 @@
 // The questions, once, for every way in: the MCP door and the command line both use these. All read-only.
 // Every answer has the same frame: `answer` (words to pass on), the facts, `trust` (how far to rely on them) and `next` (what to do now, and who can).
-import { alternatives, findTier, TRAITS, type Trait } from "./alternatives.ts";
+import { alternatives, findTier, tierName, TRAITS, type Trait } from "./alternatives.ts";
 import { MATERIAL, type Answer, type Need, type Reason, type Routes, type Standing, type Tier, type ToConfirm } from "./index.ts";
 
 type Args = Record<string, unknown>;
@@ -16,7 +16,7 @@ const price = (t: Pick<Tier, "price">) => t.price.amount === null ? "price not h
 const why = (r: Reason) => ({ about: r.about, why: r.why, say: r.say, ...(r.code ? { code: r.code } : {}), ...(r.source ? { source: r.source, read: r.read } : {}) });
 const tiers = (a: Answer) => a.tiers.map((t) => ({ tier: t.id, price: price(t), ...(t.for_model ? { for_this_model: `${t.for_model.amount} ${t.for_model.unit} a ${t.for_model.per}` } : {}), ...(t.mine ? { owned: true, ...t.mine } : {}) }));
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-const nameOf = (p: { name: string; company: string }) => p.name.startsWith(p.company) ? p.name : `${p.company} ${p.name}`;
+const nameOf = (p: { name: string; company: string }) => p.name.includes(p.company) ? p.name : `${p.company} ${p.name}`;
 
 /** The same words about trust in every answer. Empty lists are left out. */
 const trust = (s: Standing) => ({ freshness: s.freshness, oldest_read: s.oldest_read, ...Object.fromEntries((["old", "not_known", "second_hand", "disputed"] as const).filter((k) => s[k].length).map((k) => [k, s[k]])), tried_for_real: s.tried_for_real });
@@ -57,13 +57,15 @@ export function personQuestions(r: Routes, a: Args): ToConfirm[] {
 function routesAnswer(r: Routes, a: Args, all: Answer[], lead: string) {
   const live = all.filter((x) => x.status !== "incompatible"), of = (s: Answer["status"]) => live.filter((x) => x.status === s), mine = live.filter((x) => x.tiers.some((t) => t.mine));
   const inPlay = mine.length ? mine : live, codes = [...toSettle(inPlay, "app").filter((c) => c.kind !== "connection"), ...toSettle(inPlay, "person")].slice(0, 6);
-  const order = { ready: 0, requires_configuration: 1, uncertain: 2, incompatible: 3 }, sorted = [...live].sort((x, y) => order[x.status] - order[y.status] || x.route.localeCompare(y.route));
+  const order = { ready: 0, requires_configuration: 1, uncertain: 2, incompatible: 3 }, sorted = [...live].sort((x, y) => order[x.status] - order[y.status] || Number(y.tiers.some((t) => t.mine)) - Number(x.tiers.some((t) => t.mine)) || x.route.localeCompare(y.route));
   const next: Next[] = codes.map((c) => ({ who: c.who, do: c.known === "wrong" && c.setting ? `Set ${c.setting.setting} to ${c.setting.value}, in ${c.setting.where}.` : c.ask, code: c.code }));
   if (codes.length) next.push(call("check_use", { ...a, conditions_met: [...((a.conditions_met ?? []) as string[]), "<codes found true>"] }, "Ask again with what you found out. Put codes found false in conditions_not_met."));
   if (of("uncertain").length) next.push(call("get_evidence", { route: of("uncertain")[0]!.route }, "For an uncertain route: see what isn't known, then read the company's page. Nobody can settle these by saying yes."));
   if (sorted.length) next.push(call("get_connection", { route: "<the route chosen>" }, "Once a route is chosen: how to connect it. Then confirm connected:<route>."));
   const left = live[0]?.not_asked ?? all[0]?.not_asked ?? [];
-  return { answer: `${lead ? `${lead} ` : ""}${plural(of("ready").length, "route")} ready now, ${of("requires_configuration").length} allowed once something is confirmed or set, ${of("uncertain").length} uncertain.`, ...oldWords(live.map((x) => x.standing)), routes: sorted.map(brief),
+  const go = of("ready").length, set = of("requires_configuration").length, un = of("uncertain").length;
+  const words = [go ? `${plural(go, "route")} ready now.` : live.length ? "Nothing is ready yet." : "No route held allows this.", set ? `${set} ${set === 1 ? "is" : "are"} allowed once something is confirmed or set.` : "", un ? `${un} ${un === 1 ? "isn't" : "aren't"} certain.` : ""].filter(Boolean).join(" ");
+  return { answer: `${lead ? `${lead} ` : ""}${words}`, ...oldWords(live.map((x) => x.standing)), routes: sorted.map(brief),
     meaning: { ready: "Everything asked about has been established.", requires_configuration: "Not ruled out. Settle to_confirm first.", uncertain: "The evidence is missing, old or disputed. Not a yes." }, ...(left.length ? { not_considered: left } : {}), next, note: NOTE };
 }
 
@@ -75,7 +77,7 @@ export const TOOLS: readonly Tool[] = [
       if (!mine.ids.length) return { answer: "Tell Routes what the person already pays for, and it can say what those plans allow and what else is like them.", ...mine.extra, plans_held: plans, next: [{ who: "person", do: "Which AI subscriptions do you pay for now?" }, call("start_here", { owned_tiers: ["<what they said>"] }, "Ask again with their answer.")] satisfies Next[] };
       const rows = mine.ids.map((id) => {
         const { plan: p, tier: t } = findTier(r, id)!, word = (k: "own_software" | "unattended" | "business") => { const f = p.rules[k]; return f?.is === "limited" ? `limited: ${f.text}` : !f || f.is === "not_checked" ? "not checked" : f.is === "not_said" ? "the company doesn't say" : f.is; };
-        return { tier: id, name: `${nameOf(p)}, ${t.name}`, price: price(t), allowance: p.allowance.text ?? "not held", own_software: word("own_software"), unattended: word("unattended"), business: word("business"),
+        return { tier: id, name: tierName(p, t), price: price(t), allowance: p.allowance.text ?? "not held", own_software: word("own_software"), unattended: word("unattended"), business: word("business"),
           routes: p.routes.map((x) => { const q = r.one(x.id, { mine: [{ tier: id }], ...(x.spending.prevent?.length ? { noExtraSpend: true } : {}) })!; return { route: x.id, name: x.name, status: q.status, may_spend_more: q.may_spend_more, ...(q.to_confirm.length ? { to_confirm: q.to_confirm.map(settle) } : {}) }; }), trust: trust(r.standing(p.id)!) };
       });
       const spend = rows.flatMap((x) => x.routes.filter((y) => y.may_spend_more === "unless_set").flatMap((y) => (y.to_confirm ?? []).filter((c) => c.code.startsWith("set:"))));

@@ -1,0 +1,28 @@
+# Introduction
+
+Routes tells you, your AI and your software which ways there are to use an AI model, what each one allows, and what to do when something changes. It runs on your own machine.
+
+## Try it now
+
+You pay for OpenCode Go Plus and want GLM 5.4, with nothing spent on top. Say yes or no to what it asks. Then say that nobody will be there, or that it's for a business, and watch the answer change.
+
+<check model="glm-5.4" application="opencode" owned="opencode-go-plus" owned-only="yes" no-extra="yes">
+
+This page runs the real engine in your browser. What you choose stays on this page.
+
+## Three words to know
+
+- A **plan** is something you pay for, such as OpenCode Go. Its **tiers** set the price and the allowance.
+- A **route** is one way into a plan, such as the company's own app or a key. **Two routes on one plan can have different rules.**
+- **Ready** means the rules, the settings and the connection are all known to be right. Allowed is not the same as ready.
+
+## Choose where to start
+
+- **I use a coding agent.** [Connect it](/docs/quickstart/) once, and it can ask Routes for itself.
+- **I'm building software.** [Keep checking](/docs/keep-checking/) shows an app that asks before every job.
+- **I want to compare plans.** [See every plan](/), or [find what else is like one](/docs/alternatives/).
+- **I'm an AI agent.** Read [the agent guide](/docs/agents/). Every page here has a plain version: add `.md` in place of the last slash.
+
+## What Routes doesn't do
+
+It never picks for you, never sees a key or a question, and never sits between you and a model. It doesn't hold the whole market, and it has no evidence on how well any model performs. **No route has yet been tried with a real account.**

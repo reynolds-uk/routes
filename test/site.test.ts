@@ -1,0 +1,57 @@
+// The website can't drift from the engine: every link, request, command and reference page is checked against it.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { Routes, type Registry } from "../src/index.ts";
+import { runTool, TOOLS } from "../src/tools.ts";
+import { build, serve } from "../tools/site.ts";
+import { day, STATUS, SPEND, TRAIT, useHtml } from "../site/view.js";
+import { TRAITS } from "../src/alternatives.ts";
+
+const root = fileURLToPath(new URL("..", import.meta.url)), registry = JSON.parse(readFileSync(join(root, "v2/registry.json"), "utf8")) as Registry, now = new Date("2026-12-30T12:00:00Z");
+const files = build(registry, false, now), html = [...files].filter(([p]) => p.endsWith(".html")), guides = readdirSync(join(root, "site/docs")).map((f) => [f, readFileSync(join(root, "site/docs", f), "utf8")] as const);
+
+test("every link on every page, and in every plain page, leads somewhere", () => {
+  const there = (u: string, from: string) => { const [path = "", hash] = u.split("#"), p = path.split("?")[0]!, f = !p ? from : p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : p.slice(1); assert.ok(files.has(f), `${from} -> ${u}`); if (hash && f.endsWith(".html") && !f.startsWith("playground")) assert.ok(files.get(f)!.includes(`id="${hash}"`), `${from} -> ${u}`); };
+  for (const [p, b] of html) for (const [, u] of b.matchAll(/(?:href|src|data-md)="([^"]+)"/g)) if (!u!.startsWith("https://")) there(u!, p);
+  for (const [p, b] of files) if (/\.(md|txt)$/.test(p)) for (const [, u] of b.matchAll(/\]\((\/[^)]+)\)/g)) there(u!, p);
+  for (const [, , u] of JSON.parse(files.get("search.json")!)) there(u, "search.json");
+});
+test("every request in the guides runs, and every live example has an answer on the page before scripts load", () => {
+  const r = new Routes(registry, now); let n = 0;
+  for (const [p, b] of files) if (p.endsWith(".md")) for (const [, j] of b.matchAll(/```json\n([\s\S]*?)\n```/g)) { const x = JSON.parse(j!); if (x.arguments) { const a = runTool(r, x.name, x.arguments); assert.equal(a.error, false, p); assert.notEqual(a.result.found, false, p); n++; } }
+  assert.ok(n >= TOOLS.length); for (const [p, b] of html) for (const [, inner] of b.matchAll(/class="try-(?:check|like)"[^>]*>([\s\S]{0,200})/g)) assert.match(inner!, /class="answer"/, p);
+});
+test("every command in the guides that isn't marked by-hand really runs", () => {
+  const home = mkdtempSync(join(tmpdir(), "routes-site-")); symlinkSync(root, join(home, "routes")); let n = 0;
+  for (const [f, b] of guides) for (const [, c] of b.matchAll(/```sh\n([\s\S]*?)\n```/g)) { const out = execFileSync("bash", ["-euo", "pipefail", "-c", c!], { env: { ...process.env, HOME: home, ROUTES_HOME: join(home, ".routes"), ROUTES_ADDRESS: "off" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); assert.ok(out.trim(), f); n++; if (f === "keep-checking.md" && c!.includes("nightly")) assert.match(out, /^pause nightly review requires_configuration \[ 'connected:vercel-token-pass\/restricted-key' \]/); }
+  assert.ok(n >= 7, String(n));
+});
+test("each question the engine answers has a page with all its arguments, and no page is for one that's gone", () => {
+  for (const t of TOOLS) { const m = files.get(`docs/${t.name}.md`)!; for (const k of Object.keys(t.inputSchema.properties)) assert.ok(m.includes(`| \`${k}\` |`), `${t.name} ${k}`); }
+  for (const [f, b] of guides) for (const [, w] of b.matchAll(/`((?:find|get|list|check|compare|start)_[a-z]+)`/g)) assert.ok(TOOLS.some((t) => t.name === w), `${f}: ${w}`);
+  assert.deepEqual(Object.keys(TRAIT).sort(), Object.keys(TRAITS).sort()); assert.deepEqual(Object.keys(STATUS), ["ready", "requires_configuration", "uncertain", "incompatible"]); assert.equal(Object.keys(SPEND).length, 4);
+  const reg = guides.find(([f]) => f === "registry.md")![1]; for (const n of [registry.review_days.price, registry.review_days.rules, registry.review_days.data]) assert.ok(reg.includes(`| ${n} days |`));
+});
+test("private until told otherwise; nothing from elsewhere; no slogans we can't stand behind", () => {
+  const open = build(registry, true, now); for (const [p, b] of html) { assert.match(b, /noindex/, p); assert.doesNotMatch(b, /(?:src|href)="(?:http:|\/\/)|<script(?![^>]*(?:src|application\/json))|\son\w+="|undefined|\[object/, p); assert.doesNotMatch(open.get(p)!, /noindex/); }
+  assert.match(files.get("robots.txt")!, /Disallow: \/$/m); assert.match(files.get("llms.txt")!, /Not published yet/);
+  for (const [f, b] of guides) { assert.doesNotMatch(b, /\b(seamless|effortless|powerful|cutting-edge|guaranteed|100%|the best plan for)\b/i, f); assert.doesNotMatch(b, /by hand(?!')/i, f); }
+  if (!registry.plans.some((p) => p.routes.some((x) => x.proof.state === "tested"))) assert.match(files.get("docs/intro.md")!, /No route has yet been tried/);
+});
+test("what a registry or an answer holds can't become part of the page", () => {
+  const bad = structuredClone(registry), p = bad.plans.find((x) => x.id === "opencode-go")!; p.price.text = 'x <img src=x onerror=1> [y](javascript:alert(1))'; p.routes[0]!.name = '"><script>alert(1)</script>';
+  for (const [f, b] of build(bad, false, now)) if (f.endsWith(".html")) { assert.doesNotMatch(b, /<img src=x|<script>alert|href="javascript/, f); }
+  assert.doesNotMatch(useHtml({ answer: "<b onclick=x>", routes: [], ruled_out: [{ route: "a", because: [{ say: "<i>", source: "javascript:alert(1)" }] }] }), /<b onclick|<i>|javascript/);
+});
+test("an agent that asks for plain text gets it, for any page", async () => {
+  const s = await serve(files, 0), at = `http://127.0.0.1:${(s.address() as { port: number }).port}`, md = async (p: string) => { const r = await fetch(at + p, { headers: { accept: "text/markdown" } }); return `${r.headers.get("content-type")} ${(await r.text()).slice(0, 30)}`; };
+  try { assert.match(await md("/docs/agents/"), /markdown.*# Agent guide/); assert.match(await md("/docs/"), /# Introduction/); assert.match(await md("/"), /# Routes/); assert.match(await md("/plans/synthetic/"), /# Synthetic/);
+  assert.match(await (await fetch(`${at}/docs/agents`)).text(), /<!doctype/); assert.equal((await fetch(`${at}/../package.json`)).status, 404); assert.equal((await (await fetch(`${at}/v2/registry.json`)).json()).version, 2); } finally { s.closeAllConnections(); s.close(); }
+});
+test("dates are written as people say them", () => assert.deepEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-11", "2026-12-22", "2026-12-30"].map(day), ["1st December 2026", "2nd December 2026", "3rd December 2026", "11th December 2026", "22nd December 2026", "30th December 2026"]));
+test("the watch knows a price however it is written", async () => { const { weigh } = await import("../tools/pages.ts"); const page = (l: string) => weigh("u", ["a line", "b line", "c line", "d line", l], undefined, [], ["$18"], "d").state.marks.length; for (const l of ["Starting at just 18 USD per month", "$18/month", "$ 18.00", "US$18", "18.00 USD"]) assert.equal(page(l), 1, l); for (const l of ["$180", "118 USD", "$18.50", "18 models"]) assert.equal(page(l), 0, l); });

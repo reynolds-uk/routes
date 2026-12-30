@@ -1,0 +1,35 @@
+# Node.js library
+
+The same engine inside your own app. No network is needed to answer, no key, and no AI. It needs no other package.
+
+## Ask
+
+```sh
+cd "$HOME/routes"
+node --input-type=module <<'JS'
+import { open } from './src/open.ts'
+const live = await open()
+for (const a of live.routes.evaluate({ model: 'glm-5.4', application: 'custom', unattended: true, business: true, noExtraSpend: true }))
+  if (a.status !== 'incompatible') console.log(a.route, a.status, a.may_spend_more)
+JS
+```
+
+The library uses `noExtraSpend`, `have` and `haveNot` where the tools use `no_extra_spend`, `conditions_met` and `conditions_not_met`.
+
+## What it has
+
+| Call | Gives |
+|---|---|
+| `routes.evaluate(need)` | Every route, judged against a need |
+| `routes.one(route, need)` | One route |
+| `routes.to(model)` | The ways to reach a model |
+| `routes.connection(route, trustedHosts)` | How to connect, and the hosts that need the owner's yes |
+| `routes.since(day)` | What changed |
+| `routes.standing(plan, route)` | How far to trust what is held |
+| `alternatives(routes, ask)` | What else is like a tier |
+| `live.watch(options)` | News about your own jobs. See [Keep checking](/docs/keep-checking/) |
+| `live.refresh()`, `live.rollback()` | The newest registry, or the one before |
+
+## Where a key may go
+
+`connection()` lists every host a key would be sent to. Pass the ones your app already trusts, and ask the owner about the rest. **A new registry can never send a key somewhere new without that yes,** as long as your app asks.

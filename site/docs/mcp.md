@@ -1,0 +1,38 @@
+# Other AI programs
+
+Routes speaks the Model Context Protocol (MCP), over the program's own input and output. Any AI program that can start a local MCP server can use it.
+
+## The settings
+
+Most take this. Use the full path to your copy.
+
+```json
+{
+  "mcpServers": {
+    "routes": { "command": "node", "args": ["/path/to/routes/src/cli.ts", "mcp"] }
+  }
+}
+```
+
+| Program | Where it goes | Tried by us |
+|---|---|---|
+| Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project | No |
+| GitHub Copilot in VS Code | `.mcp.json` in the project | No |
+| Gemini CLI | `~/.gemini/settings.json` | No |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` | No |
+
+These places come from each program's own documents, which can change. A program with its own window may need the full path to Node, which `command -v node` prints.
+
+## See it answer
+
+Start the program again and look for `start_here` and `check_use` among its tools. Then ask:
+
+```text
+Use Routes. I have OpenCode Go Plus. What else can reach GLM 5.4, and what do the rules allow?
+```
+
+## What we have tried
+
+The official MCP client, with the 2026-07-28 and 2025-11-25 versions of the protocol: all the tools, and the form that asks a person. There is no hosted address: Routes runs on your machine, so your questions stay there.
+
+Next: [make it a habit](/docs/keep-checking/).

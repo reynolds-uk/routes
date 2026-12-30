@@ -89,7 +89,7 @@ test("news an app fails to take is told again; a job that didn't change is left 
   await assert.rejects(w.tick()); await w.tick(); await w.tick(); assert.equal(tries, 2); w.stop();
 });
 test("our own words match the code: tools, statuses and the plans we say we hold", () => {
-  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8"), connect = read("docs/connect.md"), readme = read("README.md");
-  assert.deepEqual([...connect.matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]), TOOLS.map((t) => t.name)); for (const s of ["ready", "requires_configuration", "uncertain", "incompatible"]) assert.match(readme, new RegExp(`\\| \`${s}\` \\|`));
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8"), readme = read("README.md");
+  for (const s of ["ready", "requires_configuration", "uncertain", "incompatible"]) assert.match(readme, new RegExp(`\\| \`${s}\` \\|`));
   assert.match(readme, new RegExp(`holds ${registry.plans.length} plans`)); assert.equal(registry.plans.some((p) => p.routes.some((r) => r.proof.state === "tested")), !/No route has yet been tried/.test(readme));
 });
