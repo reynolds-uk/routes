@@ -17,7 +17,8 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 - **A question from a person: `can_i_use`, at once, with only what they said.** Don't ask them anything first. It sees which plans this machine is signed in to, works through what was left out, and says if it matters. Pass on its `answer`.
 - What do the plans they pay for allow, with no model in question? `start_here`. Their own words are understood: "Claude Ultra".
 - Before something is really set up or run: `check_use`. Give **the whole job**: model, application, unattended, business, no_extra_spend. With one left out, nothing is ever ready. Add owned_tiers.
-- At a limit: `check_use` again, with the plan in `used_up`.
+- At a limit: `check_use` again, with the plan in `used_up`. `whats_left` says when each plan opens again.
+- Work that should go on by itself, through limits and models that go: offer to write a job for `routes run`, and write it only with a yes. [How](/docs/carry-on/).
 - Something like a plan: `find_alternatives`. Two side by side: `compare_tiers`.
 - Setting one up: `get_connection`. Doubts: `get_evidence`. News: `get_changes`.
 - Before building on a model, or when one is missing: `whats_ending`. A plan can drop a model long before its maker does.

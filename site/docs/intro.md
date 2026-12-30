@@ -21,13 +21,15 @@ This page runs the real engine in your browser. What you choose stays on this pa
 - **I use a coding agent.** [One line installs it, one more connects it](/docs/quickstart/), and it asks for itself.
 - **I live in a terminal.** [The command line](/docs/cli/).
 - **I'm building software.** [Keep checking](/docs/keep-checking/) shows an app that asks before every job.
+- **I want work to go on when a plan runs out.** [Carry a job on](/docs/carry-on/).
+- **I run an AI plan.** [A file for AI companies](/docs/plan-file/).
 - **I want a certain model.** [Pick it](/models/), and see which plans include it.
 - **I want to compare plans.** [See every plan](/plans/), [set two side by side](/compare/), or [find what else is like one](/docs/alternatives/).
 - **I'm an AI agent.** Read [the agent guide](/docs/agents/). Every page here has a plain version: add `.md` in place of the last slash.
 
 ## What Routes doesn't do
 
-It never picks for you, never sees a key or a question, and never sits between you and a model. It doesn't hold the whole market, and it has no evidence on how well any model performs. **No route has yet been tried with a real account.**
+It never sees a key or a question, and never sits between you and a model. It picks nothing for you, unless you write down a job for it to [carry on](/docs/carry-on/): then it moves between the plans and models you listed. It doesn't hold the whole market, and it has no evidence on how well any model performs. **No route has yet been tried with a real account.**
 
 ## Who is behind it
 

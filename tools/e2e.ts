@@ -47,7 +47,7 @@ if (process.env.MCP_CLIENT) {
   const M = await import(pathToFileURL(join(process.env.MCP_CLIENT, "dist/index.mjs")).href), S = await import(pathToFileURL(join(process.env.MCP_CLIENT, "dist/stdio.mjs")).href);
   for (const mode of ["legacy", { pin: "2026-07-28" }]) {
     const c = new M.Client({ name: "e2e", version: "1" }, { versionNegotiation: { mode } });
-    await c.connect(new S.StdioClientTransport({ command: bin, args: ["mcp"], env })); const t = await c.listTools(); assert.equal(t.tools.length, 12);
+    await c.connect(new S.StdioClientTransport({ command: bin, args: ["mcp"], env })); const t = await c.listTools(); assert.equal(t.tools.length, 13);
     say(4, `Official MCP client, ${c.getNegotiatedProtocolVersion?.() ?? JSON.stringify(mode)}: ${t.tools.length} tools.`); if (client) await client.close(); client = c;
   }
   const x = await client.callTool({ name: "check_use", arguments: { model: "glm-5.4", application: "custom", unattended: true, business: true, no_extra_spend: true, conditions_met: ["plan:vercel-pro"] } });

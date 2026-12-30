@@ -5,6 +5,7 @@
 // registry and the site. Nobody has to be there. What it may do alone only ever makes an answer more careful, or adds a
 // company's own dated row. A price, a rule or an address is never changed here: that takes somebody reading the page.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,11 +13,12 @@ import type { Registry } from "../src/index.ts";
 import { assemble, REVIEW } from "./build.ts";
 import { discover, type Lead } from "./discover.ts";
 import { lookEndings, MAKERS } from "./endings.ts";
+import { fetchPlanFile } from "../src/planfile.ts";
 import { due, look, looks, modelChanges, report, type State } from "./pages.ts";
 import { readdirSync } from "node:fs";
 
 const data = new URL("../data/", import.meta.url), json = (u: URL | string) => JSON.parse(readFileSync(u, "utf8"));
-export interface Memory { pages: State; endings?: any[]; rows?: Record<string, number>; leads?: Record<string, string>; registry?: Registry; upstream?: any }
+export interface Memory { pages: State; endings?: any[]; rows?: Record<string, number>; leads?: Record<string, string>; /** Files companies put out about their own plans: a mark of each. */ files?: Record<string, string>; registry?: Registry; upstream?: any }
 export interface Turn { memory: Memory; registry: Registry; title: string; body: string; act: boolean; ok: boolean }
 
 export async function turn(m: Memory, day: string, o: { get?: typeof fetch; models?: string; upstream?: any; makers?: typeof MAKERS } = {}): Promise<Turn> {
@@ -33,9 +35,13 @@ export async function turn(m: Memory, day: string, o: { get?: typeof fetch; mode
   if (ends.say.length) notes.push("", "## End dates", ...ends.say.map((s) => `- ${s}`));
   if (fresh.length) notes.push("", "## Plans we don't hold", ...fresh.map((l) => `- ${l.name} (\`${l.id}\`)${l.page ? `: ${l.page}` : ""}. ${l.why}`), "", "To settle one, write it in `data/leads.json`.");
   if (doubts.length) notes.push("", "## Answers held back until these are read", ...doubts.map((u) => `- ${u}`));
+  // A company's own word about its plans, if it puts one out. Somebody reads it before it changes anything here.
+  const files: Record<string, string> = { ...m.files }, said: string[] = [], hosts = [...new Set(plans.flatMap((p) => p.price?.source?.startsWith("https://") ? [new URL(p.price.source).host] : []))].sort();
+  for (const f of await Promise.all(hosts.map((h) => fetchPlanFile(h, o.get)))) if (f.file) { const mark = createHash("sha256").update(JSON.stringify(f.file)).digest("hex").slice(0, 16); if (files[f.url] !== mark) said.push(`- ${f.url}, ${f.file.updated}`); files[f.url] = mark; }
+  if (said.length) notes.push("", "## Companies' own files, new or changed", ...said);
   const read = seen.findings.filter((f) => f.what !== "unreadable").length, ok = read > seen.findings.length / 2;
-  return { registry, ok, act: r.act || !!fresh.length || ends.say.some((s) => !s.includes("not read")) || !ok, title: ok ? r.title : `The daily look failed, ${day}: ${read} of ${seen.findings.length} pages read`, body: `${r.body}\n${notes.join("\n")}`,
-    memory: { pages: { ...seen.state, told: m.pages.told }, endings: ends.endings, rows: ends.rows, leads: { ...m.leads, ...Object.fromEntries(found.map((l) => [l.id, m.leads?.[l.id] ?? day])) }, registry, upstream } };
+  return { registry, ok, act: r.act || !!said.length || !!fresh.length || ends.say.some((s) => !s.includes("not read")) || !ok, title: ok ? r.title : `The daily look failed, ${day}: ${read} of ${seen.findings.length} pages read`, body: `${r.body}\n${notes.join("\n")}`,
+    memory: { pages: { ...seen.state, told: m.pages.told }, endings: ends.endings, rows: ends.rows, leads: { ...m.leads, ...Object.fromEntries(found.map((l) => [l.id, m.leads?.[l.id] ?? day])) }, files, registry, upstream } };
 }
 
 /** Why a new registry is worth putting out: what a reader would see differ, or a week since the last. Otherwise undefined. */

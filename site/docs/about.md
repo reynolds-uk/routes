@@ -27,6 +27,10 @@ Nothing but a request for a file. Your plans, your questions and your keys stay 
 
 The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/routes/blob/main/LICENSE). The facts are under [CC BY 4.0](https://github.com/reynolds-uk/routes/blob/main/LICENSE-DATA.md): use them for anything, also for money, and say they came from Routes. Some came from other open projects, and [keep their own terms](https://github.com/reynolds-uk/routes/blob/main/THIRD-PARTY.md).
 
+## What people report
+
+`routes run` counts, on your machine only, which ways in really answered. If you choose to share it with `routes proof --share`, you see every letter first, and send it yourself on GitHub. Only totals are shown here, as what people report and not as our own word. [All of it](/v2/reports.json).
+
 ## What hasn't been proved
 
-No route has been tried with a real paid account. The commands for OpenCode, Codex, Gemini CLI and Grok Build come from their makers' pages, and haven't been run by us. When that changes, these pages will say so.
+No route has been tried with a real paid account by us. `routes run` has been tested with stand-ins for the AI programs, not yet with the real ones. The commands for OpenCode, Codex, Gemini CLI and Grok Build come from their makers' pages, and haven't been run by us. When that changes, these pages will say so.

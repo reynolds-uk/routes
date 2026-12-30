@@ -15,12 +15,18 @@ import { session } from "./mcp.ts";
 import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
 import { alike, asked, card, day, ending, HOME, map, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
+import { demo, isRun, left, leftRows, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
+import { ladder } from "./carry.ts";
+import { fileLedger } from "./ledger.ts";
+import { codexLeft } from "./programs.ts";
+import { fetchPlanFile, tell } from "./planfile.ts";
+import { noteLeft } from "./carry.ts";
 import { depthOf, onScreen } from "./screen.ts";
 import { and, heldPlans } from "./short.ts";
 import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
+const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain", "--dry", "--share", "--again"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
 // Whoever reads may stop early, as in `routes plans | head`. That is no fault.
 process.stdout.on("error", (e: NodeJS.ErrnoException) => { if (e.code === "EPIPE") process.exit(0); throw e; });
 const show = (v: unknown) => console.log(JSON.stringify(v, null, 2)), say = (s = "") => console.log(s), stop = (s: string, code = 1) => { console.error(s); process.exitCode = code; };
@@ -42,9 +48,18 @@ const HELP = `routes ${version}
   routes ending                     which models and offers stop, and when
   routes check                      check the jobs in routes.json; fails if one can't run
 
+  routes run tidy-tests             do a job from routes.json, and carry it on: when a plan runs out
+                                    or the work doesn't pass your check, the next allowed way takes over
+  routes run tidy-tests --dry       show which ways it could use now, and run nothing
+  routes run tidy-tests --again     the same, once you have signed in again or put something right
+  routes left                       what is left of your plans
+  routes proof                      which ways in have really answered here
+  routes demo                       see a job carried on, with made-up limits
+
   routes connect                    let the AIs on this machine ask for themselves
   routes disconnect                 take that out again
 
+  routes read example.com           read the file a company puts out about its own plans
   routes watch                      stay running; print a line when a job in routes.json is touched
   routes mcp                        what your AI starts. You needn't run it
   routes refresh | rollback         fetch the newest facts now | go back to the ones before
@@ -60,7 +75,9 @@ Guides: ${HOME}/docs/   Something wrong? ${REPO}/issues`;
 
 /** What the owner said, with the plans the programs here say they are signed in to. Asked again after ten minutes. */
 let seenHere: { at: number; found: ReturnType<typeof lookHere> } | undefined;
-const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.now() - seenHere.at > 600_000) seenHere = { at: Date.now(), found: lookHere(r) }; return { ...readMine(), found: await seenHere.found }; };
+const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.now() - seenHere.at > 600_000) seenHere = { at: Date.now(), found: lookHere(r) }; return { ...readMine(), found: await seenHere.found, state: fileLedger().read() }; };
+/** The same, after asking Codex afresh what is left. */
+const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); if (m.found?.some((f) => f.by === "Codex")) noteLeft(fileLedger(), "openai-chatgpt", await codexLeft()); return { ...m, state: fileLedger().read() }; };
 /** The pages the short answer rests on: first those of the owner's own plans. */
 const readOn = (x: any, width: number) => { const l = [...x.your_plans ?? [], ...(x.can === "yes" && x.your_plans?.length ? [] : x.others_that_can ?? [])].filter((y: any) => y.source && y.answer !== "no_model").slice(0, 3); return l.length ? `\n${l.map((y: any) => `  ${wrap(`${y.name}: ${y.source}, read on ${day(y.read)}`, width, "  ")}`).join("\n")}` : ""; };
 const place = (): Place => ({ home: homedir(), path: process.env.PATH ?? "", run: [process.execPath, realpathSync(fileURLToPath(import.meta.url)), "mcp"] });
@@ -85,10 +102,12 @@ async function update(): Promise<void> {
   if (!text.startsWith("#!/bin/sh")) stop(`  ${u.host} didn't give the install script, so nothing was changed.`); else process.exitCode = spawnSync("sh", ["-c", text], { stdio: "inherit", env: { ...process.env, ROUTES_FROM: from } }).status ?? 1;
 }
 
+/** The jobs in the file that `routes run` does. */
+const carried = (file: string): any[] => { const l = JSON.parse(readFileSync(file, "utf8")).jobs; return Array.isArray(l) ? l.filter(isRun) : []; };
 interface FileJob { id: string; route: string; model?: string; application?: string; unattended?: boolean; business?: boolean; no_extra_spend?: boolean; conditions_met?: string[] }
 /** routes.json: { "jobs": [{ "id", "route", and the five parts of the job }] } */
 function jobs(file: string): Workflow[] {
-  const f = JSON.parse(readFileSync(file, "utf8")) as { jobs?: FileJob[] }; if (!Array.isArray(f.jobs) || !f.jobs.length || f.jobs.some((j) => typeof j?.id !== "string" || typeof j.route !== "string")) throw new Error(`${file} needs "jobs": a list, each with an "id" and a "route".`);
+  const f = JSON.parse(readFileSync(file, "utf8")) as { jobs?: FileJob[] }; f.jobs = f.jobs?.filter?.((j) => !isRun(j)); if (!Array.isArray(f.jobs) || (!f.jobs.length && !carried(file).length) || f.jobs.some((j) => typeof j?.id !== "string" || typeof j.route !== "string")) throw new Error(`${file} needs "jobs": a list, each with an "id" and a "route".`);
   const mine = readMine(); return f.jobs.map((j) => ({ id: j.id, route: j.route, need: { ...(j.model !== undefined ? { model: j.model } : {}), ...(j.application !== undefined ? { application: j.application } : {}), ...(j.unattended !== undefined ? { unattended: j.unattended } : {}), ...(j.business !== undefined ? { business: j.business } : {}), ...(j.no_extra_spend !== undefined ? { noExtraSpend: j.no_extra_spend } : {}), have: j.conditions_met ?? [], mine: mine.tiers.map((tier) => ({ tier })) } satisfies Need }));
 }
 async function steps(all: Step[], done: string) {
@@ -100,7 +119,7 @@ async function steps(all: Step[], done: string) {
 
 if (word === "mcp" && !once) {
   const live = await open(); void live.settle(); void withFound(live.routes);
-  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, () => withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, (name) => name === "whats_left" ? withLeft(live.routes) : withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     if (!line.trim()) continue;
     let message: unknown;
@@ -116,7 +135,7 @@ if (word === "mcp" && !once) {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
-else if (once && (["connect", "disconnect", "mcp", "watch"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
+else if (once && (["connect", "disconnect", "mcp", "watch", "run"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
 else if (person && word === "connect" && !flags.has("--yes") && rest.every((r) => found(place()).some((f) => f.id === r))) await screens({ at: "connect", only: rest });
@@ -128,6 +147,13 @@ else if (word === "connect" || word === "disconnect") {
     const odd = rest.filter((r) => !found(at).some((f) => f.id === r)); if (odd.length) stop(`  Not found on this machine: ${odd.join(", ")}`);
     else { await steps(connect(at, rest), "Done. Start your AI again, and it can ask for itself."); if (!readMine().tiers.length) say(`  Tell Routes what you pay for, so your AI needn't ask: ${p.bold("routes mine")}`); }
   }
+} else if (["run", "left", "proof", "demo"].includes(word)) {
+  const live = await open(); await live.settle();
+  const x: Ctx = { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: process.env.ROUTES_JOBS ?? "routes.json", dry: flags.has("--dry"), again: flags.has("--again") };
+  if (word === "demo") await demo(live.routes, look, say, !process.stdout.isTTY); else process.exitCode = word === "run" ? await run(rest.join(" ") || undefined, x) : word === "left" ? await left(x, rest[0]) : showProof(x, version, flags.has("--share"));
+} else if (word === "read") {
+  if (!rest[0]) stop("  Say whose: routes read example.com");
+  else { const f = await fetchPlanFile(rest[0]).catch(() => ({ url: rest[0]!, faults: ["That isn't an address."] })); if (json) show(f); else if ("file" in f && f.file) say(`\n  ${p.bold(f.file.company)}, in its own words. ${p.dim(`${f.url}, ${day(f.file.updated)}`)}${f.file.stated_by ? `\n  Written by ${f.file.stated_by}, not by the company.` : ""}\n\n${tell(f.file).replace(/^/gm, "  ")}\n`); else stop(`  ${f.url}\n${f.faults.map((y) => `  ${y}`).join("\n")}`); if (f.faults.length) process.exitCode = 1; }
 } else if (word === "check" || word === "watch") {
   const file = rest[0] ?? "routes.json"; let list: Workflow[] | undefined;
   try { list = jobs(file); } catch (e) { stop(existsSync(file) ? (e as Error).message : `There is no ${file} here. It lists the jobs to look after:\n\n{ "jobs": [{ "id": "nightly", "route": "vercel-token-pass/restricted-key", "model": "glm-5.4", "application": "custom",\n  "unattended": true, "business": true, "no_extra_spend": true, "conditions_met": ["plan:vercel-pro"] }] }`, 2); }
@@ -135,7 +161,8 @@ else if (word === "connect" || word === "disconnect") {
     const live = await open(); await live.settle();
     if (word === "watch") { const w = live.watch({ flows: () => jobs(file), onNews: (n) => console.log(JSON.stringify(n)), onState: (s) => console.error(JSON.stringify(s)), minutes: 60 }); process.on("SIGINT", () => { w.stop(); process.exit(0); }); setInterval(() => {}, 1 << 30); console.error(`Looking after ${list.length} job${list.length === 1 ? "" : "s"}. A line is printed here when one is touched.`); }
     else {
-      const out = list.map((f) => { const a = live.routes.one(f.route, f.need), end = f.need.model ? live.routes.endings({ model: f.need.model }).find((e) => e.is === "set" && e.days_left >= 0 && (e.at === "maker" || e.at === a?.plan)) : undefined, why = !a ? "That route isn't held." : a.no[0]?.say ?? a.unsure.find((u) => u.why !== "condition")?.say ?? a.to_confirm[0]?.ask; return { id: f.id, route: f.route, status: a?.status ?? "gone", ...(a?.status === "ready" ? {} : { because: why }), ...(a?.to_confirm.length ? { to_confirm: a.to_confirm.map((c) => c.code) } : {}), ...(end ? { model_ends: { on: end.on, days_left: end.days_left, at: end.at, source: end.source } } : {}) }; }), ok = out.every((j) => j.status === "ready");
+      const out = list.map((f) => { const a = live.routes.one(f.route, f.need), end = f.need.model ? live.routes.endings({ model: f.need.model }).find((e) => e.is === "set" && e.days_left >= 0 && (e.at === "maker" || e.at === a?.plan)) : undefined, why = !a ? "That route isn't held." : a.no[0]?.say ?? a.unsure.find((u) => u.why !== "condition")?.say ?? a.to_confirm[0]?.ask; return { id: f.id, route: f.route, status: a?.status ?? "gone", ...(a?.status === "ready" ? {} : { because: why }), ...(a?.to_confirm.length ? { to_confirm: a.to_confirm.map((c) => c.code) } : {}), ...(end ? { model_ends: { on: end.on, days_left: end.days_left, at: end.at, source: end.source } } : {}) }; }); let ok = out.every((j) => j.status === "ready");
+      const mine = await withFound(live.routes), more = carried(file).map((j) => { const bad = wrongWith(j), l = bad ? [] : ladder(live.routes, toJob(live.routes, j, mine), fileLedger()), way = l.flatMap((g) => g.ways)[0]; return { id: String(j?.id), route: way?.route ?? "no way open", status: way ? "ready" : "stopped", ...(way ? {} : { because: bad ?? l.flatMap((g) => g.shut)[0]?.why ?? "None of your plans has its models." }), model_ends: undefined }; }); (out as any[]).push(...more); if (more.some((m) => m.status !== "ready")) ok = false;
       if (json) show({ ok, jobs: out }); else for (const j of out) say(`  ${j.status === "ready" ? "ok   " : "STOP "} ${p.bold(j.id)}  ${j.route}${j.because ? `\n         ${wrap(j.because, look.width, "         ")}` : ""}${j.model_ends ? `\n         The model stops on ${day(j.model_ends.on)}, in ${j.model_ends.days_left} days.` : ""}`);
       if (!ok) process.exitCode = 1;
     }
@@ -147,7 +174,7 @@ else if (word === "connect" || word === "disconnect") {
     args[key] = q?.type === "boolean" ? value === "" || value === "true" || value === "yes" : q?.type === "number" ? Number(value) : q?.type === "array" ? value.split(",").filter(Boolean) : value;
   }
   const live = await open(); await live.settle();
-  const r = askWith(live.routes, name, args, name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
+  const r = askWith(live.routes, name, args, name === "whats_left" ? await withLeft(live.routes) : name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
   if (r.error || r.result.found === false) process.exitCode = 1;
 } else {
   const live = await open(); await live.settle(); const mine = readMine(), q = (n: string, a: Record<string, unknown>) => askWith(live.routes, n, a, mine).result as any;

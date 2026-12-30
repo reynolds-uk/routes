@@ -26,9 +26,16 @@ jobs:
         run: |
           git clone --depth 1 --quiet https://github.com/anomalyco/models.dev /tmp/models.dev || true
           node tools/keep.ts /tmp/memory $([ -d /tmp/models.dev/providers ] && echo /tmp/models.dev) --write | tee "$GITHUB_STEP_SUMMARY"
+      - name: Take in what people chose to share
+        id: proof
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh label create proof --color 5b6765 --description "What worked on somebody's machine" 2>/dev/null || true
+          gh issue list --label proof --state all --limit 1000 --json author,body,createdAt > /tmp/proof.json
+          node tools/proof.ts /tmp/proof.json
       - name: Put it out, once the tests pass
-        if: steps.turn.outputs.written != ''
-        env: { WHY: "${{ steps.turn.outputs.written }}" }
+        if: steps.turn.outputs.written != '' || steps.proof.outputs.reports != ''
+        env: { WHY: "${{ steps.turn.outputs.written || steps.proof.outputs.reports }}" }
         run: |
           npm test
           git config user.name "github-actions[bot]"

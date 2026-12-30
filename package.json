@@ -1,6 +1,6 @@
 {
   "name": "@routes-sh/core",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Every route to AI: what plans and models exist, what their rules allow and what has changed, answered on your own machine.",
@@ -19,6 +19,14 @@
     "./alternatives": {
       "types": "./dist/alternatives.d.ts",
       "default": "./dist/alternatives.js"
+    },
+    "./carry": {
+      "types": "./dist/carry.d.ts",
+      "default": "./dist/carry.js"
+    },
+    "./signals": {
+      "types": "./dist/signals.d.ts",
+      "default": "./dist/signals.js"
     },
     "./open": {
       "types": "./dist/open.d.ts",

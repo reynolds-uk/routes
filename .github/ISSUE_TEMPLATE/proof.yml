@@ -1,0 +1,11 @@
+name: What worked here
+description: Filled in by "routes proof --share". Counts of which ways in answered on your machine, and nothing else.
+title: "What worked here"
+labels: [proof]
+body:
+  - type: markdown
+    attributes: { value: "Read the line below before you send it. It should hold only names of routes, counts and days. It becomes public under your GitHub name; on the site only the totals are shown." }
+  - type: textarea
+    id: report
+    attributes: { label: The report, description: "Made by routes proof --share" }
+    validations: { required: true }

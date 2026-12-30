@@ -48,6 +48,9 @@ Each line is a way in. It runs until something stops it. A line that runs right 
 | `routes like "OpenCode Go Plus"` | What else is like a plan |
 | `routes ending` | Which models and offers stop, and when |
 | `routes connect` | Give it to Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. They then ask for themselves |
+| `routes run tidy-tests` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
+| `routes demo` | See that happen, with made-up limits |
+| `routes left` | What is left of your plans |
 | `routes check` | Check the jobs in `routes.json`, and fail if one can't run |
 
 Add `--json` for software. `routes mcp` is what an AI program starts. In your own app:

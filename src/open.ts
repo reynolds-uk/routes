@@ -4,6 +4,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { KeyLike } from "node:crypto";
 import { Cache, type Refresh } from "./cache.ts";
+import { carry, type Carried, type Hand, type Job, type Options, type Way } from "./carry.ts";
+import { fileLedger } from "./ledger.ts";
 import { affected, Routes, type Registry, type Workflow } from "./index.ts";
 
 export const ADDRESS = "https://routes.sh/v2/registry.json";
@@ -27,6 +29,8 @@ export interface Live {
   rollback(): Promise<boolean>;
   /** Keeps an eye on an app's own jobs for as long as the app runs. See `Watch`. */
   watch(o: WatchOptions): Watch;
+  /** Does a job through the caller's own `attempt`, moving to the next allowed way when a plan runs out, and to a bigger model when the caller's check fails. See `Job`. What it learns is kept in state.json, unless another ledger is given. */
+  carry<T>(job: Job, attempt: (w: Way, h: Hand) => Promise<T>, o?: Options<T>): Promise<Carried<T>>;
   /** Starts a refresh if one is due, and waits for it no longer than `ms`. Never throws. */
   settle(ms?: number): Promise<void>;
 }
@@ -85,6 +89,7 @@ export async function open(o: OpenOptions = {}): Promise<Live> {
       timer?.unref();
       return { tick, stop() { stopped = true; if (timer) clearInterval(timer); } };
     },
+    carry(job, attempt, o = {}) { return carry(() => routes, job, attempt, { now: () => now().getTime(), ...o, ledger: o.ledger ?? fileLedger(join(home, "state.json")) }); },
     async settle(ms = 2000) {
       if (!going && Date.now() - tried >= pause) { tried = Date.now(); going = refresh().catch(() => {}).finally(() => { going = undefined; }); }
       if (going) { let t: NodeJS.Timeout; await Promise.race([going, new Promise((r) => { t = setTimeout(r, ms); })]); clearTimeout(t!); }

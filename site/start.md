@@ -44,6 +44,8 @@ If they named plans, save them, so nobody asks again: `~/.local/bin/routes mine 
 
 ## More
 
+- Work that goes on by itself when a plan runs out: `routes run`. [How to write a job](/docs/carry-on.md)
+- How much is left: `routes left`
 - A plan's price, rules and limits: `routes "OpenCode Go"`, or [the plans](/plans.md)
 - What else is like a plan: `routes like "OpenCode Go Plus"`
 - A model that is going away: `routes ending claude-opus-4-5`

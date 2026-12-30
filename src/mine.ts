@@ -6,9 +6,11 @@ import { dirname, join } from "node:path";
 import { add, type Found } from "./found.ts";
 import { runTool, TOOLS } from "./tools.ts";
 import type { Routes } from "./index.ts";
+import type { State } from "./ledger.ts";
+import { leftRows } from "./run.ts";
 import { and, heldPlans } from "./short.ts";
 
-export interface Mine { tiers: string[]; met: string[]; /** The AI programs Routes was put into, by it. */ connected?: string[]; /** Plans the programs here are signed in to, as they say themselves. Never saved. */ found?: Found[] }
+export interface Mine { tiers: string[]; met: string[]; /** The AI programs Routes was put into, by it. */ connected?: string[]; /** Plans the programs here are signed in to, as they say themselves. Never saved. */ found?: Found[]; /** What running jobs has taught this machine. */ state?: State }
 export const mineFile = (home = process.env.ROUTES_HOME ?? join(homedir(), ".routes")) => join(home, "mine.json");
 const words = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 100) : [];
 export function readMine(file = mineFile()): Mine { try { const m = JSON.parse(readFileSync(file, "utf8")); return { tiers: words(m.tiers), met: words(m.met), ...(m.connected ? { connected: words(m.connected) } : {}) }; } catch { return { tiers: [], met: [] }; } }
@@ -16,9 +18,14 @@ export function writeMine(m: Mine, file = mineFile()): void { if (!existsSync(di
 
 /** Asks a question, filling in the plans the owner saved here if the caller named none, and saying so. */
 export function askWith(r: Routes, name: string, args: Record<string, unknown>, mine: Mine) {
+  if (name === "whats_left" && mine.state && args.owned_tiers === undefined) {
+    const rows = leftRows(r, mine, mine.state), out = rows.filter((x) => x.out_until), known = rows.filter((x) => x.left !== undefined && !x.out_until), x = runTool(r, name, args); if (x.error) return x;
+    return { ...x, result: { answer: rows.length ? [...out.map((o) => `${o.name} is shut until ${o.out_until}.`), ...known.map((k) => `${k.name}: ${Math.round(k.left! * 100)}% left of the ${k.window}${k.resets ? `, which starts again at ${k.resets}` : ""}.`), ...(rows.length > out.length + known.length ? [`Not known on this machine: ${and(rows.filter((y) => !out.includes(y) && !known.includes(y)).map((y) => y.name))}.`] : [])].join(" ") : "No plans are known on this machine yet.", plans: rows, next: x.result.next } };
+  }
   if (name === "can_i_use" && (args.owned_tiers === undefined || Array.isArray(args.owned_tiers))) {
     const said = (args.owned_tiers as string[] | undefined) ?? mine.tiers, more = add(r, said, mine.found ?? []), all = [...said, ...more.map((f) => f.tier)], x = runTool(r, name, all.length ? { ...args, owned_tiers: all } : args);
     const saved = args.owned_tiers === undefined ? heldPlans(r, mine.tiers).map((h) => h.name) : [];
+    const shut = mine.state ? leftRows(r, mine, mine.state).filter((o) => o.out_until) : []; if (shut.length && !x.error && x.result.found !== false) x.result = { ...x.result, answer: `${x.result.answer} Shut for now: ${and(shut.map((o) => `${o.name}, until ${o.out_until}`))}.` };
     if (x.error || x.result.found === false || (!more.length && !saved.length)) return x;
     const names = more.map((f) => `${heldPlans(r, [f.tier])[0]!.name} (signed in to in ${f.by})`);
     return { ...x, result: { answer: `Counted as yours: ${and([...saved.map((n) => `${n} (you saved it)`), ...more.map((f) => `${heldPlans(r, [f.tier])[0]!.name} (signed in, in ${f.by})`)])}. ${x.result.answer}`, ...(saved.length ? { plans_from_this_machine: saved } : {}), ...(more.length ? { found_on_this_machine: names } : {}), counted_say: "Theirs: saved by them, or a program here is signed in to it. Pay for another? Ask again with it in owned_tiers. No need to ask first.", ...Object.fromEntries(Object.entries(x.result).filter(([k]) => k !== "answer")) } };
