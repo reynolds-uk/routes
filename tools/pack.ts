@@ -66,9 +66,9 @@ ${fetching("installed")}  mkdir -p "$home" "$bin"
   echo
   echo "  Routes $("$bin/routes" --version) is in. To open it, type:  $r"
   echo
-  echo "    $r glm-5.4      every way to a model, and where each one stops"
-  echo "    $r connect      let your AI ask for itself"
-  echo "    $r demo         see work go on when a plan runs out"
+  echo "    $r connect      let your AIs say when they run out, and ask for themselves"
+  echo "    $r rehearse     try a handover on a small made-up job"
+  echo "    $r glm-5.4      whether a job is allowed, before it begins"
   echo
   [ "$r" = routes ] || echo "  To type only 'routes', add ~/.local/bin to your PATH."
 }
