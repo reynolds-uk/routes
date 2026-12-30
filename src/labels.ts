@@ -13,3 +13,6 @@ export function standing_(r: { status: string; to_confirm?: Settle[]; not_certai
 export function ruledOut(because: Why[]): string {
   const w = because[0]; return !w ? "Ruled out" : w.why === "used_up" ? "Nothing left until it starts again" : w.why === "not_owned" ? "You don't pay for this" : w.why === "ended" ? w.about === "model" ? "Has left this plan" : "This has ended" : w.why === "spends" ? "Goes on to spend more" : `Not for ${list(because.map((b) => ABOUT[b.about] ?? b.about))}`;
 }
+/** The questions a job must pass, in order: the model, the program, nobody there, a business, spending, then what is left to set up. A line runs as far as the first it doesn't pass. */
+const STOP: Record<string, number> = { route: 0, model: 0, plan: 0, tool: 1, own_software: 1, unattended: 2, business: 3, spending: 4, allowance: 4 };
+export const reach = (state: State, why: { about: string }[]) => state === "ready" ? 6 : state === "if" || state === "stopped" ? 5 : Math.min(...why.map((w) => STOP[w.about] ?? 0));

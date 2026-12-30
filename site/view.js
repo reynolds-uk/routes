@@ -20,10 +20,7 @@ import { COLOURS } from "../src/colours.ts";
 export { COLOURS };
 export const colour = (plan) => COLOURS[plan] ?? "#687888";
 
-import { standing_, ruledOut } from "../src/labels.ts";
-/** The questions a job must pass, in order. A line runs as far as the first it doesn't. */
-const STOP = { route: 0, model: 0, plan: 0, tool: 1, own_software: 1, unattended: 2, business: 3, spending: 4, allowance: 4 };
-const reach = (state, why) => state === "ready" ? 6 : state === "if" || state === "stopped" ? 5 : Math.min(...why.map((w) => STOP[w.about] ?? 0));
+import { reach, ruledOut, standing_ } from "../src/labels.ts";
 /** One line on the map for each way in, always in the same order, so a change moves the line and not the page. */
 export function ways(x) {
   const [name, sub] = [(n) => n.split(": ")[0], (n) => n.split(": ").slice(1).join(": ")], plan = (r) => r.route.split("/")[0];

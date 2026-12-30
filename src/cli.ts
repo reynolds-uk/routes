@@ -4,23 +4,27 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
-import { createInterface as talk_ } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
+import { app, type Start } from "./app.ts";
 import { tierName } from "./alternatives.ts";
 import { connect, disconnect, found, type Place, type Step } from "./connect.ts";
 import type { Need, Workflow } from "./index.ts";
 import { session } from "./mcp.ts";
 import { askWith, mineFile, readMine, writeMine } from "./mine.ts";
 import { open } from "./open.ts";
-import { alike, card, day, ending, HOME, map, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
+import { alike, asked, card, day, ending, HOME, map, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
+import { depthOf, onScreen } from "./screen.ts";
 import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
+const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
 const show = (v: unknown) => console.log(JSON.stringify(v, null, 2)), say = (s = "") => console.log(s), stop = (s: string, code = 1) => { console.error(s); process.exitCode = code; };
-const look = { colour: !!process.stdout.isTTY && !process.env.NO_COLOR, width: Math.min(Math.max(process.stdout.columns || 100, 60), 110) }, person = !!process.stdin.isTTY && !!process.stdout.isTTY && !json, p = pen(look);
+const depth = depthOf(process.env, !!process.stdout.isTTY), look = { colour: depth > 0, depth, width: Math.min(Math.max(process.stdout.columns || 100, 60), 110) }, p = pen(look);
+/** Somebody is there, at a terminal that can show a screen. Anything else gets plain lines. */
+const person = !!process.stdin.isTTY && !!process.stdout.isTTY && !json && !flags.has("--plain") && process.env.TERM !== "dumb";
 const HELP = `routes ${version}
 
+  routes                            open it, and move about with the arrow keys
   routes glm-5.4                    every way to reach a model, and where each one stops
   routes glm-5.4 in opencode overnight for work
                                     the same, for one job
@@ -39,6 +43,7 @@ const HELP = `routes ${version}
   routes refresh | rollback         fetch the newest facts now | go back to the ones before
   routes update                     fetch the newest program; your plans are kept
 
+With --plain it only prints, and never opens a screen. It does the same where nobody is there.
 For software, any question by name gives JSON (and so does --json):
 ${wrap(TOOLS.map((t) => t.name).join(", "), 90, "")}
   routes check_use model=glm-5.4 application=opencode unattended=false business=false no_extra_spend=true
@@ -46,10 +51,22 @@ ${wrap(TOOLS.map((t) => t.name).join(", "), 90, "")}
 Everything is answered on this machine. No question, plan or key leaves it.
 Guides: ${HOME}/docs/   Something wrong? ${REPO}/issues`;
 
-/** One key or word from a person. Nothing typed is a no-answer, never a yes. */
-async function ask(q: string): Promise<string> { const t = talk_({ input: process.stdin, output: process.stdout }); try { return (await t.question(`  ${q} `)).trim().toLowerCase(); } finally { t.close(); } }
-const yes = async (q: string) => { const a = await ask(`${q} ${p.dim("[y/n]")}`); return /^y(es)?$/.test(a) ? true : /^n(o)?$/.test(a) ? false : undefined; };
-const nameOf = (live: Awaited<ReturnType<typeof open>>, id: string) => { for (const q of live.routes.registry.plans) for (const t of q.tiers) if (t.id === id) return tierName(q, t); return id; };
+const place = (): Place => ({ home: homedir(), path: process.env.PATH ?? "", run: [process.execPath, realpathSync(fileURLToPath(import.meta.url)), "mcp"] });
+const later = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)) as [number[], number[]]; for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
+/** Opens the screens. The last answer looked at is left on the ordinary screen afterwards, with the words that ask for it again. */
+async function screens(start: Start): Promise<void> {
+  const live = await open(); void live.settle(); const mine = readMine(); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
+  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, version, place: place(), first: !existsSync(mineFile()) }, start, seen));
+  if (after?.update) return update();
+  if (seen.answer) { const { x, job } = seen.answer; say(`\n${map(x, job, look)}\n\n  ${p.dim("The same again:")} ${p.bold(asked(job))}\n`); }
+  process.exit();
+}
+async function update(): Promise<void> {
+  // The same script anybody can read at routes.sh/install. It checks what it fetches before it puts it in.
+  const from = process.env.ROUTES_FROM ?? HOME, u = new URL("/install", from); if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") return stop("  Only an https address is used for this.");
+  const r = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(20_000) }).catch(() => undefined), text = r?.ok ? await r.text() : "";
+  if (!text.startsWith("#!/bin/sh")) stop(`  ${u.host} didn't give the install script, so nothing was changed.`); else process.exitCode = spawnSync("sh", ["-c", text], { stdio: "inherit", env: { ...process.env, ROUTES_FROM: from } }).status ?? 1;
+}
 
 interface FileJob { id: string; route: string; model?: string; application?: string; unattended?: boolean; business?: boolean; no_extra_spend?: boolean; conditions_met?: string[] }
 /** routes.json: { "jobs": [{ "id", "route", and the five parts of the job }] } */
@@ -60,7 +77,7 @@ function jobs(file: string): Workflow[] {
 async function steps(all: Step[], done: string) {
   if (!all.length) return say("  No AI program that Routes knows was found on this machine.\n  It looks for Claude Code, OpenCode, Codex, Gemini CLI and Grok Build.");
   let last = ""; for (const s of all) { if (s.program !== last) say(`\n  ${p.bold(last = s.program)}`); say(`    ${s.say}`); } say();
-  if (!flags.has("--yes")) { if (!person) return stop("  Nothing was changed. Add --yes to go ahead."); if (!await yes("Go ahead?")) return say("  Nothing was changed."); }
+  if (!flags.has("--yes")) return stop("  Nothing was changed. Add --yes to go ahead.");
   let bad = 0; for (const s of all) { const e = s.do(); if (e) { bad++; say(`  ${s.program}: not done. ${e}`); } } say(bad ? `\n  ${all.length - bad} of ${all.length} done.` : `  ${done}`); if (bad) process.exitCode = 1;
 }
 
@@ -79,18 +96,19 @@ if (word === "mcp") {
   if (r.state === "refused") process.exitCode = 1;
 } else if (word === "rollback") {
   const ok = await (await open()).rollback(); show({ rolled_back: ok }); if (!ok) process.exitCode = 1;
-} else if (word === "update") {
-  // The same script anybody can read at routes.sh/install. It checks what it fetches before it puts it in.
-  const from = process.env.ROUTES_FROM ?? HOME, u = new URL("/install", from); if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") stop("  Only an https address is used for this.");
-  else { const r = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(20_000) }).catch(() => undefined), text = r?.ok ? await r.text() : ""; if (!text.startsWith("#!/bin/sh")) stop(`  ${u.host} didn't give the install script, so nothing was changed.`); else process.exitCode = spawnSync("sh", ["-c", text], { stdio: "inherit", env: { ...process.env, ROUTES_FROM: from } }).status ?? 1; }
-} else if (["help", "--help", "-h"].includes(word)) say(HELP);
+} else if (word === "update") await update();
+else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
+else if (person && word === "") await screens({ at: "home" });
+else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
+else if (person && word === "connect" && !flags.has("--yes") && rest.every((r) => found(place()).some((f) => f.id === r))) await screens({ at: "connect", only: rest });
+else if (person && word === "disconnect" && !flags.has("--yes")) await screens({ at: "disconnect" });
 else if (word === "connect" || word === "disconnect") {
-  const self = realpathSync(fileURLToPath(import.meta.url)), place: Place = { home: homedir(), path: process.env.PATH ?? "", run: [process.execPath, self, "mcp"] };
-  if (word === "disconnect") await steps(disconnect(place), "Taken out.");
+  const at = place();
+  if (word === "disconnect") await steps(disconnect(at), "Taken out.");
   else {
-    const odd = rest.filter((r) => !found(place).some((f) => f.id === r)); if (odd.length) stop(`  Not found on this machine: ${odd.join(", ")}`);
-    else { await steps(connect(place, rest), "Done. Start your AI again, and it can ask for itself."); if (!readMine().tiers.length) say(`  Tell Routes what you pay for, so your AI needn't ask: ${p.bold("routes mine")}`); }
+    const odd = rest.filter((r) => !found(at).some((f) => f.id === r)); if (odd.length) stop(`  Not found on this machine: ${odd.join(", ")}`);
+    else { await steps(connect(at, rest), "Done. Start your AI again, and it can ask for itself."); if (!readMine().tiers.length) say(`  Tell Routes what you pay for, so your AI needn't ask: ${p.bold("routes mine")}`); }
   }
 } else if (word === "check" || word === "watch") {
   const file = rest[0] ?? "routes.json"; let list: Workflow[] | undefined;
@@ -115,13 +133,11 @@ else if (word === "connect" || word === "disconnect") {
   if (r.error || r.result.found === false) process.exitCode = 1;
 } else {
   const live = await open(); await live.settle(); const mine = readMine(), q = (n: string, a: Record<string, unknown>) => askWith(live.routes, n, a, mine).result as any;
-  const told = async () => { say("  Which AI plans do you pay for? Type them with commas, such as: Claude Ultra, OpenCode Go Plus"); const a = await ask(">"); return a ? a.split(",").map((s) => s.trim()).filter(Boolean) : []; };
   const add = (names: string[]) => { const x = askWith(live.routes, "start_here", { owned_tiers: names }, { tiers: [], met: [] }).result as any; for (const n of x.not_recognised ?? []) say(`  "${n}" wasn't recognised. See the names: routes list_plans`); return ((x.plans ?? []) as any[]).map((t) => t.tier as string); };
   if (word === "" || word === "mine") {
     let [verb, ...names] = word === "mine" ? rest : []; names = names.join(" ").split(",").map((s) => s.trim()).filter(Boolean);
     if (verb === "add" || verb === "remove") { const ids = add(names); if (ids.length) { mine.tiers = verb === "add" ? [...new Set([...mine.tiers, ...ids])] : mine.tiers.filter((t) => !ids.includes(t)); writeMine(mine); } else if (!names.length) stop(`  Say which: routes mine ${verb} "OpenCode Go Plus"`); if (!ids.length) process.exitCode = 1; }
     else if (verb) stop('  Use: routes mine, routes mine add "OpenCode Go Plus", or routes mine remove "OpenCode Go Plus"');
-    else if (!mine.tiers.length && person) { const ids = add(await told()); if (ids.length) { mine.tiers = ids; writeMine(mine); } }
     if (json) show(mine);
     else if (!mine.tiers.length) say(word === "" ? HELP : `  No plans yet. Add one: routes mine add "OpenCode Go Plus"`);
     else {
@@ -144,18 +160,10 @@ else if (word === "connect" || word === "disconnect") {
         if (models.length) say(`\n  ${p.bold(plans.length ? "Models by that name" : "Models")}, and how many of the plans held carry each\n\n${modelLines(models, look, flags.has("--all") ? models.length : 12)}\n\n  The ways to reach one: ${p.bold(`routes ${models[0]!.model.split("/").pop()}`)}`);
       }
     }
+    else if (person && !lost.length && [job.application, job.unattended, job.business, job.no_extra_spend].includes(undefined)) await screens({ at: "job", job });
     else if (lost.length) stop(`  This part wasn't understood: ${lost.join(" ")}\n  Try: routes ${job.model} in opencode overnight for work`);
     else {
-      if (person) {
-        const ASKED: [keyof Job, string, [string, unknown][]][] = [["application", "Which program will use it?", [["OpenCode", "opencode"], ["Claude Code", "claude-code"], ["Codex", "codex"], ["Grok Build (was Cursor)", "grok-build"], ["My own program or script", "custom"]]], ["unattended", "Will you be there while it runs?", [["Yes", false], ["No, it runs by itself", true]]], ["business", "Who is it for?", [["Myself", false], ["A business, or paid work", true]]], ["no_extra_spend", "If the plan runs out, may it go on and cost you more?", [["No, stop there", true], ["Yes", false]]]];
-        const left = ASKED.filter(([k]) => job[k] === undefined);
-        if (left.length) say(`\n  ${p.bold(`${left.length === 1 ? "One question" : `${left.length} short questions`} about the job,`)} because plans allow some uses and not others.\n  Type a number. Press Enter to skip one. The answers stay on this machine.`);
-        for (const [k, words, choices] of left) {
-          say(`\n  ${p.bold(words)}`); choices.forEach(([w], n) => say(`    ${n + 1}  ${w}`));
-          for (let go = 0; go < 3; go++) { const a = await ask("  Number, or Enter to skip:"), hit = choices[Number(a) - 1] ?? choices.find(([w, v]) => a.length > 1 && (w.toLowerCase().startsWith(a) || v === a.replaceAll(" ", "-"))) ?? (/^cursor$/.test(a) && k === "application" ? choices[3] : undefined); if (!a) break; if (hit) { (job as unknown as Record<string, unknown>)[k] = hit[1]; break; } say(`  Please type a number from 1 to ${choices.length}, or press Enter to skip.`); }
-        }
-      }
-      const go = (x: Job) => q("check_use", { ...x, conditions_met: mine.met }); let x = go(job);
+      const x = q("check_use", { ...job, conditions_met: mine.met });
       if (json) show(x);
       else {
         say(`\n${map(x, job, look, flags.has("--all"))}`);
@@ -164,13 +172,12 @@ else if (word === "connect" || word === "disconnect") {
         const open_ = first ? (first.to_confirm as any[]).filter((c) => !c.code.startsWith("say:")) : [];
         if (open_.length && !x.left_out?.length) {
           say(`\n  ${p.bold(first.name)} needs:`); for (const c of open_) say(`    ${c.ask}${c.set ? `\n      ${p.dim(wrap(`Set ${c.set}, in ${c.where}`, look.width, "      "))}` : ""}`);
-          if (person) { let n = 0; say(); for (const c of open_) if (await yes(c.ask)) { mine.met.push(c.code); n++; } if (n) { writeMine(mine); x = go(job); say(`\n${map(x, job, look)}`); } }
         }
         if (!mine.tiers.length) say(`\n  Say what you pay for, and your own plans come first: ${p.bold("routes mine")}`);
       }
       if (!(x.routes as any[]).some((r) => r.status === "ready") && json) process.exitCode = 0;
     }
   }
-  const newest = live.routes.registry.software, parts = (v: string) => v.split(".").map(Number), later = (a: string, b: string) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
+  const newest = live.routes.registry.software;
   if (person && newest && later(newest, version)) say(p.dim(`\n  Routes ${newest} is out. This is ${version}. To fetch it: routes update`));
 }

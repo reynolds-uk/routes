@@ -2,6 +2,16 @@
 
 Plain words for a person, JSON for software, and the same facts in both. Everything is answered on your machine.
 
+## Open it
+
+```sh
+routes
+```
+
+Type part of a model or a plan to find it, or move through the list with the arrow keys. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
+
+Only a person at a terminal gets screens. In a script, a pipe or a build, and with `--plain` or `--json`, it only prints. Set `ROUTES_STILL=1` for no movement, or `NO_COLOR=1` for no colour.
+
 ## Ask about a model
 
 ```sh
@@ -10,7 +20,7 @@ routes glm-5.4 in opencode with me there for myself never spending extra
 routes glm-5.4 in my own program overnight for work --json
 ```
 
-Say as much of the job as you know. In a terminal it asks for the rest. **With a part left out, nothing is ever ready.**
+Say as much of the job as you know. At a terminal it asks for the rest, with choices to pick from. **With a part left out, nothing is ever ready.**
 
 ## Look up a plan or a family of models
 
@@ -28,12 +38,12 @@ A plan comes on one screen, with what it costs, what it allows, what happens at 
 ## Your own plans
 
 ```sh
-routes mine add "OpenCode Go Plus"
 routes mine
+routes mine add "OpenCode Go Plus"
 routes mine remove "OpenCode Go Plus"
 ```
 
-They are kept in `~/.routes/mine.json`, on your machine only. Your AI gets them too, so it needn't ask.
+The first gives a list to tick. The others are for scripts. They are kept in `~/.routes/mine.json`, on your machine only. Your AI gets them too, so it needn't ask.
 
 ## What else is like it, and what is ending
 

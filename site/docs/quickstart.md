@@ -8,6 +8,8 @@ One line puts Routes on your machine. A second gives it to your AI. After that y
 curl -fsSL https://routes.sh/install | sh
 ```
 
+It opens by itself the first time, and offers to set itself up in two steps: what you pay for, and which of your AIs may ask. Skip either if you like. After that, type `routes`.
+
 It needs Node.js 22.18 or later, on macOS or Linux. It uses no sudo, and puts everything in `~/.routes` with one command in `~/.local/bin`. [Read the script](/install) first if you like: it's short.
 
 ## 2. Ask it something
@@ -16,19 +18,25 @@ It needs Node.js 22.18 or later, on macOS or Linux. It uses no sudo, and puts ev
 routes glm-5.4
 ```
 
-Every way to reach the model is a line. Where the line stops is the answer. It first asks up to four short questions about your job, as plans allow some uses and not others. Type a number, or press Enter to skip. Or say it all at once:
+It asks up to four short questions about the job, because plans allow some uses and not others. Move with the arrow keys and press Enter. The lines below the question move with you:
 
-<terminal run="routes glm-5.4 in opencode with me there for myself never spending extra" mine="opencode-go-plus">
+<screen keys="down down">
+
+Then every way to the model is a line, and where the line stops is the answer. Go up and down to see why. Press Enter on one to settle what's left, and its line runs right across:
+
+<screen keys="enter enter enter enter enter space space esc">
+
+You can also say it all at once, and it only prints: `routes glm-5.4 in opencode with me there for myself never spending extra`.
 
 It also knows plans, and families of models: `routes "OpenCode Go"`, `routes claude`.
 
 ## 3. Say what you pay for
 
 ```sh
-routes mine add "OpenCode Go Plus, Claude Ultra"
+routes mine
 ```
 
-This stays in one file on your machine. Your own plans then come first, and your AI needn't ask you.
+Tick them with the space bar. This stays in one file on your machine. Your own plans then come first, and your AI needn't ask you.
 
 ## 4. Give it to your AI
 
@@ -36,7 +44,7 @@ This stays in one file on your machine. Your own plans then come first, and your
 routes connect
 ```
 
-It finds Claude Code, OpenCode, Codex, Gemini CLI and Grok Build (which was Cursor), shows what it will change, and asks before it does. `routes disconnect` takes it out again.
+It finds Claude Code, OpenCode, Codex, Gemini CLI and Grok Build (which was Cursor), lets you pick, shows every change, and makes none until you say so. `routes disconnect` takes it out again.
 
 Start your AI again. From now on it can ask for itself: before a job, at a limit, and when a model is on its way out.
 

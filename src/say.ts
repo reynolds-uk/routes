@@ -1,13 +1,14 @@
 // Answers drawn for a person at a terminal. The same facts as the JSON; nothing is worked out here.
 import { COLOURS } from "./colours.ts";
 import type { Plan, Routes } from "./index.ts";
-import { standing_, ruledOut } from "./labels.ts";
+import { reach, ruledOut, standing_, type State } from "./labels.ts";
+import { rgb, shade, type Depth } from "./screen.ts";
 
-export interface Look { colour: boolean; width: number }
+export interface Look { colour: boolean; width: number; /** How many colours; all of them unless said. */ depth?: Depth }
 export interface Job { model: string; application?: string; unattended?: boolean; business?: boolean; no_extra_spend?: boolean }
-const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", custom: "my own program" };
+export const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", custom: "my own program" };
 export const HOME = "https://routes.sh", REPO = "https://github.com/reynolds-uk/routes";
-export const pen = (o: Look) => ({ bold: (s: string) => o.colour ? `\x1b[1m${s}\x1b[22m` : s, dim: (s: string) => o.colour ? `\x1b[2m${s}\x1b[22m` : s, of: (plan: string, s: string) => { const h = COLOURS[plan]; return o.colour && h ? `\x1b[38;2;${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(";")}m${s}\x1b[39m` : s; } });
+export const pen = (o: Look) => ({ bold: (s: string) => o.colour ? `\x1b[1m${s}\x1b[22m` : s, dim: (s: string) => o.colour ? `\x1b[2m${s}\x1b[22m` : s, of: (plan: string, s: string) => { const h = COLOURS[plan]; const on = o.colour && h ? shade(rgb(h), o.depth ?? 24) : ""; return on ? `${on}${s}\x1b[39m` : s; } });
 const cut = (s: string, n: number) => s.length > n ? `${s.slice(0, Math.max(1, n - 1)).trimEnd()}…` : s;
 export function wrap(s: string, width: number, indent = ""): string { const out: string[] = []; let l = ""; for (const w of s.split(/\s+/)) { if (l && `${l} ${w}`.length + indent.length > width) { out.push(l); l = w; } else l = l ? `${l} ${w}` : w; } out.push(l); return out.join(`\n${indent}`); }
 const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -32,16 +33,20 @@ export function readJob(r: Routes, words: string[]): { job?: Job; lost: string[]
 export const jobWords = (j: Job) => [j.model, j.application && `in ${APPS[j.application] ?? j.application}`, j.unattended === undefined ? "" : j.unattended ? "with nobody there" : "with you there", j.business === undefined ? "" : j.business ? "for a business" : "for yourself", j.no_extra_spend === undefined ? "" : j.no_extra_spend ? "never spending extra" : "may spend extra"].filter(Boolean).join(", ");
 
 const short = (s: string) => s.replace(", Personal Edition", "").replace(/^Moonshot AI Kimi Code \(Kimi membership\)/, "Kimi Code");
+export interface Way { route: string; plan: string; name: string; mine: boolean; state: State; rank: number; label: string; /** How many of the six questions its line passes. */ stop: number; price: string; r: any }
+/** The ways in an answer to check_use: your own first, then those nearest to ready. The way in is named only where a plan has more than one. */
+export function waysIn(x: any, app?: string): Way[] {
+  const many = new Map<string, number>(); for (const r of [...x.routes ?? [], ...x.ruled_out ?? []]) { const k = r.route.split("/")[0]; many.set(k, (many.get(k) ?? 0) + 1); }
+  const one = (r: any, mine: boolean, state: State, rank: number, label: string, why: { about: string }[]): Way => ({ route: r.route, plan: r.route.split("/")[0], name: many.get(r.route.split("/")[0])! > 1 ? short(r.name) : short(r.name).split(": ")[0]!, mine, state, rank, label: days(label), stop: reach(state, why), price: usd((r.tiers?.find((t: any) => t.owned) ?? r.tiers?.[0])?.price ?? "").replace(/ \(.*/, ""), r });
+  return [...(x.routes ?? []).map((r: any) => { const { state, label } = standing_(r); return one(r, r.tiers.some((t: any) => t.owned), state, state === "ready" ? 0 : state === "maybe" ? 2 : 1, label, r.not_certain ?? []); }), ...(x.ruled_out ?? []).map((r: any) => one(r, !!r.owned, "no", 3, ruledOut(r.because), r.because))]
+    .sort((a, b) => Number(b.mine) - Number(a.mine) || a.rank - b.rank || Number(b.route.endsWith(`/${app}`)) - Number(a.route.endsWith(`/${app}`)) || a.name.localeCompare(b.name));
+}
+/** The words that would ask for this job again. */
+export const asked = (j: Job) => ["routes", j.model, j.application && `in ${{ opencode: "opencode", "claude-code": "claude code", codex: "codex", "grok-build": "grok build", custom: "my own program" }[j.application] ?? j.application}`, j.unattended === undefined ? "" : j.unattended ? "overnight" : "with me there", j.business === undefined ? "" : j.business ? "for work" : "for myself", j.no_extra_spend === undefined ? "" : j.no_extra_spend ? "never spending extra" : "may spend extra"].filter(Boolean).join(" ");
 /** Every way in as a line. Where the line ends is the answer. */
 export function map(x: any, j: Job, o: Look, all = false): string {
   const p = pen(o), rows: { route: string; name: string; mine: boolean; rank: number; mark: string; say: string }[] = [], who = Math.min(42, Math.floor(o.width * 0.42)), run = Math.max(8, Math.min(18, o.width - who - 34)), vague = !!x.left_out?.length;
-  // The way in is named only where a plan has more than one.
-  const many = new Map<string, number>(); for (const r of [...x.routes ?? [], ...x.ruled_out ?? []]) { const k = r.route.split("/")[0]; many.set(k, (many.get(k) ?? 0) + 1); }
-  const named = (r: any) => many.get(r.route.split("/")[0])! > 1 ? short(r.name) : short(r.name).split(": ")[0]!;
-  for (const r of x.routes ?? []) { const { state, label } = standing_(r), mark = state === "ready" ? `${"━".repeat(run)}●` : state === "maybe" ? `${"━".repeat(Math.ceil(run / 3))}┄┄` : `${"━".repeat(run - 4)}${state === "stopped" ? "┫" : "○"}`;
-    rows.push({ route: r.route, name: named(r), mine: r.tiers.some((t: any) => t.owned), rank: state === "ready" ? 0 : state === "maybe" ? 2 : 1, mark, say: vague && state !== "maybe" ? usd(r.tiers.find((t: any) => t.owned)?.price ?? r.tiers[0]?.price ?? "").replace(/ \(.*/, "") : label }); }
-  for (const r of x.ruled_out ?? []) rows.push({ route: r.route, name: named(r), mine: !!r.owned, rank: 3, mark: `${"━".repeat(Math.ceil(run / 3))}┫`, say: ruledOut(r.because) });
-  rows.sort((a, b) => Number(b.mine) - Number(a.mine) || a.rank - b.rank || a.name.localeCompare(b.name));
+  for (const w of waysIn(x, j.application)) rows.push({ route: w.route, name: w.name, mine: w.mine, rank: w.rank, mark: w.state === "ready" ? `${"━".repeat(run)}●` : w.state === "maybe" ? `${"━".repeat(Math.ceil(run / 3))}┄┄` : w.state === "no" ? `${"━".repeat(Math.ceil(run / 3))}┫` : `${"━".repeat(run - 4)}${w.state === "stopped" ? "┫" : "○"}`, say: vague && (w.state === "if" || w.state === "ready" || w.state === "stopped") ? w.price : w.label });
   const shown = all ? rows : rows.filter((r, i) => r.mine || r.rank < 2 || i < 8), body = shown.map((r) => { const plan = r.route.split("/")[0]!, name = cut(r.name, who); return `  ${r.mine ? p.bold(name.padEnd(who)) : name.padEnd(who)} ${p.of(plan, r.mark.padEnd(run + 1))} ${cut(days(r.say), Math.max(12, o.width - who - run - 6))}`; });
   return [`  ${p.bold(jobWords(j))}`, "", ...body, ...(rows.length > shown.length ? [p.dim(`  and ${rows.length - shown.length} more that aren't certain or are ruled out: add --all`)] : []), "", `  ${wrap(vague ? "Say more of the job and it says which of these can be used: in which program, with you there or not, for yourself or for work, and whether it may spend more. Such as:" : days(x.answer.replace(/^For [^:]+: ?/, (m: string) => m.trim() + " ")), o.width, "  ")}`, ...(vague ? [`  ${p.bold(`routes ${j.model} in opencode with me there for myself never spending extra`)}`] : []), ...(x.warning ? ["", `  ${wrap(x.warning, o.width, "  ")}`] : [])].join("\n");
 }

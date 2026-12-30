@@ -43,12 +43,13 @@ main() {
   rm -rf "$home/app"
   mv "$tmp/routes" "$home/app"
   ln -sf "$home/app/dist/cli.js" "$bin/routes"
-  echo
-  echo "  Routes $("$bin/routes" --version) is in. Try:"
-  echo
   case ":$PATH:" in *":$bin:"*) r="routes" ;; *) r="~/.local/bin/routes" ;; esac
-  echo "    $r glm-5.4      every way to reach a model"
-  echo "    $r mine         say what you pay for"
+  # Somebody is there and this is a first install: open it for them. An update, a script or an AI only gets the words below.
+  if [ -z "\${ROUTES_FROM:-}" ] && [ -z "\${CI:-}" ] && [ -z "\${ROUTES_QUIET:-}" ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then "$bin/routes" </dev/tty || true; fi
+  echo
+  echo "  Routes $("$bin/routes" --version) is in. To open it, type:  $r"
+  echo
+  echo "    $r glm-5.4      every way to a model, and where each one stops"
   echo "    $r connect      let your AI ask for itself"
   echo
   [ "$r" = routes ] || echo "  To type only 'routes', add ~/.local/bin to your PATH."

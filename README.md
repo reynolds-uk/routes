@@ -13,8 +13,8 @@ $ routes glm-5.4 in opencode with me there for myself never spending extra
 
   glm-5.4, in OpenCode, with you there, for yourself, never spending extra
 
-  OpenCode Go: Go key, in another coding ag… ━━━━━━━━━━━━━━○     2 things to settle
   OpenCode Go: OpenCode itself               ━━━━━━━━━━━━━━○     2 things to settle
+  OpenCode Go: Go key, in another coding ag… ━━━━━━━━━━━━━━○     2 things to settle
   Alibaba Cloud Token Plan                   ━━━━━━━━━━━━━━○     2 things to settle
   Vercel Token Pass: Key restricted to Toke… ━━━━━━━━━━━━━━○     3 things to settle
   Z.ai GLM Coding Plan                       ━━━━━━━━━━━━━━○     2 things to settle
@@ -25,6 +25,11 @@ $ routes glm-5.4 in opencode with me there for myself never spending extra
 
   For glm-5.4: nothing is ready yet. 5 are allowed once something is confirmed or set. 4 aren't
   certain.
+
+  OpenCode Go: OpenCode itself needs:
+    In the OpenCode Console, is 'Use balance' (or 'Extra Usage') off?
+      Set Use balance (also shown as Extra Usage): off, in OpenCode Console, Go subscription
+    Is this route connected, and has it answered a test?
 ```
 
 Each line is a way in. It runs until something stops it. A line that runs right across is ready to use.
@@ -33,9 +38,10 @@ Each line is a way in. It runs until something stops it. A line that runs right 
 
 | | |
 |---|---|
+| `routes` | Open it. Move with the arrow keys, or type a model or a plan |
 | `routes glm-5.4` | Every way to reach a model, and where each one stops |
 | `routes claude`, `routes "OpenCode Go"` | A family of models, or a plan on one screen, with its sources |
-| `routes mine add "OpenCode Go Plus"` | Say what you pay for. It stays on your machine |
+| `routes mine` | Say what you pay for. It stays on your machine |
 | `routes like "OpenCode Go Plus"` | What else is like a plan |
 | `routes ending` | Which models and offers stop, and when |
 | `routes connect` | Give it to Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. They then ask for themselves |
