@@ -6,6 +6,7 @@ These parts came from others and keep their own terms:
 | From | What | Where | Licence |
 |---|---|---|---|
 | [models.dev](https://models.dev) | Model names, and which provider carries which | `data/upstream.json`, `carriers` and `models` in the registry | MIT, Copyright (c) 2025 models.dev |
+| [models.dev](https://models.dev) | Prices by the token, and who sells each model that way | `data/credits.json` | MIT, Copyright (c) 2025 models.dev |
 | [AETW coding-plans](https://github.com/aetw-labs/coding-plans) | Second-hand prices for Z.ai | Marked `secondhand`, with the source | MIT, Copyright (c) 2026 AETW Labs |
 | [ai-subscription-catalog](https://github.com/asecond001/ai-subscription-catalog) | Some second-hand prices | Marked `secondhand`, with the source | MIT, Copyright (c) 2026 Jiayi Fang |
 
