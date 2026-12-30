@@ -10,7 +10,7 @@ import { COLOURS } from "../src/colours.ts";
 import { connect, disconnect, SKILL } from "../src/connect.ts";
 import { Routes } from "../src/index.ts";
 import { askWith } from "../src/mine.ts";
-import { map, readJob } from "../src/say.ts";
+import { card, map, modelsNamed, plansNamed, readJob } from "../src/say.ts";
 import { runTool } from "../src/tools.ts";
 import { installer, pack } from "../tools/pack.ts";
 
@@ -27,7 +27,7 @@ test("what a person types is read as said, nothing more, and what isn't understo
 test("every choice in the website's command can be typed as it stands", () => {
   const app = readFileSync(new URL("../site/app.js", import.meta.url), "utf8"), said = [...app.matchAll(/pick\("(yes|no)", "([^"]+)"/g)].map((m) => m[2]!), apps = [...app.match(/const APPS = (\[\[.*?\]\]);/)![1]!.matchAll(/\["([\w-]+)", "([^"]+)"\]/g)];
   assert.equal(said.length, 6); for (const w of said) { const x = readJob(R, `glm-5.4 ${w}`.split(" ")); assert.deepEqual(x.lost, [], w); assert.equal(Object.keys(x.job!).length, 2, w); }
-  for (const [, id, w] of apps) assert.equal(readJob(R, `glm-5.4 in ${w}`.split(" ")).job!.application, id, w);
+  for (const [, id, w] of apps) assert.equal(readJob(R, `glm-5.4 in ${w}`.split(" ")).job!.application, id, w); assert.equal(readJob(R, "glm-5.4 in cursor".split(" ")).job!.application, "grok-build");
 });
 test("a line runs right across only when the route is ready", () => {
   const job = { model: "glm-5.4", application: "opencode", unattended: false, business: false, no_extra_spend: true }, draw = (met: string[]) => map(runTool(R, "check_use", { ...job, owned_tiers: ["opencode-go-plus"], conditions_met: met }).result, job, { colour: false, width: 100 });
@@ -40,18 +40,31 @@ test("from the shell: words for people, JSON for software, and errors only where
   writeFileSync(f, JSON.stringify({ jobs: [{ ...job, conditions_met: ["set:opencode-use-balance-off", "connected:opencode-go/opencode"] }] })); const ok = go(h, "check", f, "--json"); assert.equal(ok.code, 0, ok.out); assert.equal(JSON.parse(ok.out).ok, true); assert.equal(go(h, "check", join(h, "none.json")).code, 2);
   go(h, "mine", "remove", "OpenCode Go Plus"); assert.equal(go(h, "check", f).code, 1, "a plan no longer paid for stops its job");
 });
+test("a plan or a family of models is found by what a person calls it", () => {
+  const plan = (s: string) => plansNamed(R, s).map((p) => p.id); assert.deepEqual(plan("OpenCode Go"), ["opencode-go"]); assert.deepEqual(plan("claude ultra"), ["anthropic-claude"]); assert.deepEqual(plan("Cursor"), ["x-subscription"]); assert.deepEqual(plan("supergrok"), ["x-subscription"]); assert.deepEqual(plan("nothing at all"), []); assert.deepEqual(plan(""), []);
+  const opus = modelsNamed(R, "opus").map((m) => m.model); assert.ok(opus.indexOf("anthropic/claude-opus-5-6") < opus.indexOf("anthropic/claude-opus-4-5")); assert.ok(!opus.includes("anthropic/claude-opus-4-1"), "one its maker has stopped isn't offered"); assert.ok(modelsNamed(R, "gpt").findIndex((m) => m.model.includes("6.3")) < modelsNamed(R, "gpt").findIndex((m) => m.model.includes("120b")), "a size isn't a version");
+  for (const p of R.registry.plans) { const c = card(R, p, { colour: false, width: 84 }); assert.doesNotMatch(c, /undefined|\[object|not_said|not_checked/, p.id); assert.ok(c.split("\n").every((l) => l.length <= 84 || /https:/.test(l)), p.id); assert.match(c, /https:\/\//); }
+  const h = home(); assert.match(go(h, "opus").out, /claude-opus-5-6 +\d plan/); assert.match(go(h, "OpenCode", "Go").out, /At the limit/); assert.match(go(h, "plans").out, /Grok/); assert.match(go(h, "models", "kimi").out, /kimi/); const no = go(h, "zzz"); assert.equal(no.code, 1); assert.match(no.err, /routes plans/); assert.equal(go(h, "opus", "--json").code, 0);
+});
+test("the program fetches its own newer self only by the checked install file", () => {
+  const h = home(), bad = spawnSync(process.execPath, [cli, "update"], { env: { ...process.env, HOME: h, ROUTES_FROM: "http://example.test" }, encoding: "utf8" }); assert.equal(bad.status, 1); assert.match(bad.stderr, /Only an https address/); assert.ok(!existsSync(join(h, ".routes/app")));
+});
 test("saved plans are used only when the caller names none, and it is said", () => {
   const m = { tiers: ["opencode-go-plus"], met: ["set:opencode-use-balance-off"] }; assert.deepEqual((askWith(R, "start_here", {}, m).result as any).plans_from_this_machine, ["opencode-go-plus"]); assert.equal((askWith(R, "start_here", { owned_tiers: ["ollama-pro"] }, m).result as any).plans_from_this_machine, undefined);
   assert.ok(!JSON.stringify(askWith(R, "check_use", { model: "glm-5.4" }, m).result).includes('"ready"' + ',"connection"'));
 });
 test("connecting shows every step first, touches only its own entry, and can be undone", () => {
   const h = home(), bin = join(h, "bin"), log = join(h, "log"); mkdirSync(bin); mkdirSync(join(h, ".cursor")); writeFileSync(join(h, ".cursor/mcp.json"), '{"mcpServers":{"other":{"command":"x"}},"keep":1}');
-  for (const c of ["claude", "opencode", "codex", "gemini"]) { writeFileSync(join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n`); chmodSync(join(bin, c), 0o755); }
+  for (const c of ["claude", "opencode", "codex", "gemini", "grok"]) { writeFileSync(join(bin, c), `#!/bin/sh\necho "${c} $*" >> "${log}"\n`); chmodSync(join(bin, c), 0o755); }
   const place = { home: h, path: `${bin}:/usr/bin:/bin`, run: ["/n/node", "/r/cli.js", "mcp"] }, steps = connect(place); assert.ok(!existsSync(log), "nothing happens until it is said"); assert.ok(steps.every((s) => s.do() === undefined));
   const said = readFileSync(log, "utf8"); for (const l of ["claude mcp add --scope user routes -- /n/node /r/cli.js mcp", "opencode mcp add routes --global -- /n/node", "codex mcp add routes -- /n/node", "gemini mcp add --scope user routes /n/node"]) assert.ok(said.includes(l), l);
   const c = () => JSON.parse(readFileSync(join(h, ".cursor/mcp.json"), "utf8")); assert.equal(c().keep, 1); assert.equal(c().mcpServers.other.command, "x"); assert.equal(c().mcpServers.routes.command, "/n/node"); for (const d of [".claude", ".agents"]) assert.equal(readFileSync(join(h, d, "skills/routes/SKILL.md"), "utf8"), SKILL);
   for (const s of disconnect(place)) s.do(); assert.equal(c().mcpServers.routes, undefined); assert.equal(c().mcpServers.other.command, "x"); assert.ok(!existsSync(join(h, ".claude/skills/routes")));
-  writeFileSync(join(h, ".cursor/mcp.json"), "// notes\n{}"); assert.match(connect(place, ["cursor"])[0]!.do()!, /left alone/); assert.equal(readFileSync(join(h, ".cursor/mcp.json"), "utf8"), "// notes\n{}");
+  writeFileSync(join(h, ".cursor/mcp.json"), "// notes\n{}"); assert.match(connect(place, ["cursor"]).find((s) => s.say.includes("mcp.json"))!.do()!, /left alone/); assert.ok(connect({ ...place, home: home() }, ["grok"]).some((s) => s.say.includes("grok mcp add routes -- /n/node"))); assert.equal(readFileSync(join(h, ".cursor/mcp.json"), "utf8"), "// notes\n{}");
+});
+test("an old entry that points at something gone is put right", () => {
+  const h = home(), bin = join(h, "bin"), log = join(h, "log"); mkdirSync(bin); writeFileSync(join(bin, "claude"), `#!/bin/sh\necho "$*" >> "${log}"\ncase "$*" in *"mcp add"*) [ -f "${h}/gone" ] || { echo "MCP server routes already exists in user config" >&2; exit 1; } ;; *"mcp remove"*) touch "${h}/gone" ;; esac\n`); chmodSync(join(bin, "claude"), 0o755);
+  const s = connect({ home: h, path: `${bin}:/usr/bin:/bin`, run: ["/n/node", "/r/cli.js", "mcp"] }, ["claude"])[0]!; assert.equal(s.do(), undefined); assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map((l) => l.split(" ")[1]), ["add", "remove", "add"]);
 });
 test("the install file is the same each time, and what doesn't match its fingerprint is refused", () => {
   const a = pack(reg); assert.equal(a.sha256, pack(reg).sha256); assert.ok(a.tgz.length < 200_000, String(a.tgz.length)); const h = home(), sh = join(h, "bin"); mkdirSync(sh); mkdirSync(join(h, "get")); writeFileSync(join(h, "get/routes.tgz"), a.tgz);

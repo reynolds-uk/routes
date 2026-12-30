@@ -31,3 +31,11 @@ The answer says so in `not_recognised`. Use the name as the company writes it, w
 ## Nothing is ready
 
 That is often right. Look at `to_confirm` in each route: it says what is missing and who can settle it. If `left_out` is there, the job wasn't fully described. If all are `uncertain`, the pages don't say, or need reading again.
+
+## It's wrong
+
+Prices and rules change, and we make mistakes. Every page has **Report a mistake** at the foot. [Put something right](/docs/contribute/) says what helps.
+
+## Still stuck
+
+Ask at [github.com/reynolds-uk/routes](https://github.com/reynolds-uk/routes/issues). Say what you typed and what came back. Never paste a key.

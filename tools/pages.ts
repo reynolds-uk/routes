@@ -122,9 +122,9 @@ export async function look(plans: any[], before: State, day: string, get: typeof
 }
 
 /** Facts that have passed, or in three days will pass, the day they should be read again. */
-export function due(plans: any[], days: Record<string, number>, today: string) {
+export function due(plans: any[], days: Record<string, number>, today: string, seen: ReturnType<typeof looks> = {}) {
   const per: Partial<Record<Change["kind"], string>> = { price: "price", allowance: "allowance", models: "models", spending: "spending", connect: "connect", rules: "rules" };
-  return [...cited(plans).pages].flatMap(([url, f]) => f.map((x) => ({ url, ...x, until: new Date(Date.parse(x.read) + days[x.path === "data" ? "data" : per[x.kind] ?? "rules"]! * DAYS).toISOString().slice(0, 10) }))).filter((x) => Date.parse(x.until) <= Date.parse(today) + 3 * DAYS);
+  return [...cited(plans).pages].flatMap(([url, f]) => f.map((x) => { const same = seen[url]?.same, from = same && same > x.read ? same : x.read, last = Math.min(Date.parse(from) + days[x.path === "data" ? "data" : per[x.kind] ?? "rules"]! * DAYS, Date.parse(x.read) + 90 * DAYS); return { url, ...x, until: new Date(last).toISOString().slice(0, 10) }; })).filter((x) => Date.parse(x.until) <= Date.parse(today) + 3 * DAYS);
 }
 
 export function report(findings: Finding[], late: ReturnType<typeof due>, models: string[], day: string): { title: string; body: string; act: boolean } {

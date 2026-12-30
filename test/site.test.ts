@@ -40,13 +40,18 @@ test("each question the engine answers has a page with all its arguments, and no
   assert.deepEqual(Object.keys(TRAIT).sort(), Object.keys(TRAITS).sort()); assert.deepEqual(Object.keys(STATUS), ["ready", "requires_configuration", "uncertain", "incompatible"]); assert.equal(Object.keys(SPEND).length, 4);
   const reg = guides.find(([f]) => f === "registry.md")![1]; for (const n of [registry.review_days.price, registry.review_days.rules, registry.review_days.data]) assert.ok(reg.includes(`| ${n} days |`));
 });
-test("private until told otherwise; nothing from elsewhere; no slogans we can't stand behind", () => {
+test("open to all, but a copy on one machine keeps out of search; nothing from elsewhere; no slogans we can't stand behind", () => {
   const open = text(build(registry, true, now)); for (const [p, b] of html) { assert.match(b, /noindex/, p); assert.doesNotMatch(b, /(?:src|href)="(?:http:|\/\/)|<script(?![^>]*(?:src|application\/json))|\son\w+="|undefined|\[object/, p); assert.doesNotMatch(open.get(p)!, /noindex/); }
-  assert.match(files.get("robots.txt")!, /Disallow: \/$/m); assert.match(files.get("llms.txt")!, /Not published yet/);
-  for (const [p, b] of open) assert.doesNotMatch(b, /not published|private preview|once published|localhost:41/i, p); assert.match(open.get("robots.txt")!, /Allow: \/\nSitemap/); assert.equal(open.get("sitemap.xml")!.match(/<loc>/g)!.length, html.length - 2); assert.match(open.get("install")!, /from="\$\{ROUTES_FROM:-https:\/\/routes\.sh\}"/);
+  assert.match(files.get("robots.txt")!, /Disallow: \/$/m);
+  for (const [p, b] of open) assert.doesNotMatch(b, /not published|private preview|once published|no public package|localhost:41/i, p); assert.match(open.get("robots.txt")!, /Allow: \/\nSitemap/); const map = open.get("sitemap.xml")!; for (const u of ["/", "/models/", "/models/glm-5.4/", "/plans/opencode-go/", "/docs/about/"]) assert.ok(map.includes(`<loc>https://routes.sh${u}</loc>`), u); for (const [, u] of map.matchAll(/<loc>https:\/\/routes\.sh\/([^<]*)</g)) assert.ok(open.has(`${u}index.html`), u); assert.match(open.get("install")!, /from="\$\{ROUTES_FROM:-https:\/\/routes\.sh\}"/);
   for (const [f, b] of guides) { assert.doesNotMatch(b, /\b(seamless|effortless|powerful|cutting-edge|guaranteed|100%|the best plan for)\b/i, f); assert.doesNotMatch(b, /by hand(?!')/i, f); }
   if (!registry.plans.some((p) => p.routes.some((x) => x.proof.state === "tested"))) assert.match(files.get("docs/intro.md")!, /No route has yet been tried/);
 });
+test("every model a held plan carries has its page, and every page says how to report a mistake", () => {
+  const carried = new Set(registry.plans.flatMap((p) => p.routes.flatMap((x) => Object.keys(x.models)))); for (const m of carried) { const p = files.get(`models/${m.split("/").pop()!.toLowerCase()}/index.html`); assert.ok(p, m); for (const q of registry.plans.filter((q) => q.routes.some((x) => Object.hasOwn(x.models, m)))) assert.ok(p!.includes(`/plans/${q.id}/`), `${m} ${q.id}`); }
+  for (const [p, b] of html) assert.match(b, /issues\/new\?template=mistake\.yml/, p);
+});
+test("what the guides show a command printing is what it prints", () => { const q = files.get("docs/quickstart.md")!; assert.match(q, /\$ routes glm-5\.4 in opencode[\s\S]*things to settle/); assert.doesNotMatch(files.get("docs/quickstart/index.html")!, /\x1b|\u0001/); assert.match(files.get("docs/quickstart/index.html")!, /class="ink p-opencode-go"/); });
 test("what a registry or an answer holds can't become part of the page", () => {
   const bad = structuredClone(registry), p = bad.plans.find((x) => x.id === "opencode-go")!; p.price.text = 'x <img src=x onerror=1> [y](javascript:alert(1))'; p.routes[0]!.name = '"><script>alert(1)</script>';
   for (const [f, b] of text(build(bad, false, now))) if (f.endsWith(".html")) { assert.doesNotMatch(b, /<img src=x|<script>alert|href="javascript/, f); }

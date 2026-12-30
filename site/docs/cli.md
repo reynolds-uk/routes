@@ -12,6 +12,19 @@ routes glm-5.4 in my own program overnight for work --json
 
 Say as much of the job as you know. In a terminal it asks for the rest. **With a part left out, nothing is ever ready.**
 
+## Look up a plan or a family of models
+
+```sh
+routes "OpenCode Go"
+routes claude
+routes plans
+routes models gemini
+```
+
+A plan comes on one screen, with what it costs, what it allows, what happens at the limit, and where that was read:
+
+<terminal run="routes opencode go">
+
 ## Your own plans
 
 ```sh
@@ -70,7 +83,9 @@ A question ends with an error only when it was wrong, or nothing by that name is
 
 ## Keep it fresh
 
-It looks for newer facts by itself, at most once a day. `routes refresh` looks now, and `routes rollback` goes back one. Only the facts are fetched that way. For a newer program, run the install line again: your plans are kept.
+It looks for newer facts by itself, at most once a day. `routes refresh` looks now, and `routes rollback` goes back one. Only the facts are fetched that way.
+
+For a newer program, run `routes update`. It fetches the same [install script](/install), checks the download against its fingerprint, and keeps your plans.
 
 ## Take it all away
 

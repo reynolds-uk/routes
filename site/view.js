@@ -20,8 +20,7 @@ import { COLOURS } from "../src/colours.ts";
 export { COLOURS };
 export const colour = (plan) => COLOURS[plan] ?? "#687888";
 
-const ABOUT = { own_software: "your own software", unattended: "unattended use", business: "business use", spending: "spending past the limit", model: "this model", tool: "this program" };
-const list = (a) => [...new Set(a)].join(", ").replace(/, ([^,]*)$/, " and $1");
+import { standing_, ruledOut } from "../src/labels.ts";
 /** The questions a job must pass, in order. A line runs as far as the first it doesn't. */
 const STOP = { route: 0, model: 0, plan: 0, tool: 1, own_software: 1, unattended: 2, business: 3, spending: 4, allowance: 4 };
 const reach = (state, why) => state === "ready" ? 6 : state === "if" || state === "stopped" ? 5 : Math.min(...why.map((w) => STOP[w.about] ?? 0));
@@ -29,18 +28,16 @@ const reach = (state, why) => state === "ready" ? 6 : state === "if" || state ==
 export function ways(x) {
   const [name, sub] = [(n) => n.split(": ")[0], (n) => n.split(": ").slice(1).join(": ")], plan = (r) => r.route.split("/")[0];
   const live = (x.routes ?? []).map((r) => {
-    const wrong = (r.to_confirm ?? []).filter((c) => c.known_to_be_wrong), n = (r.to_confirm ?? []).length, why = r.not_certain?.[0]?.why, about = list((r.not_certain ?? []).map((u) => ABOUT[u.about] ?? u.about));
-    const state = r.status === "ready" ? "ready" : r.status === "uncertain" ? "maybe" : wrong.length ? "stopped" : "if";
-    const label = state === "ready" ? "Ready" : state === "stopped" ? wrong[0].code.startsWith("allowance:") ? "Nothing left until it starts again" : wrong[0].set ? `Set ${wrong[0].set.replace(/ \(.*?\)/, "")}` : wrong[0].code.startsWith("own:") ? "You don't pay for this" : "Not connected yet" : state === "if" ? `${n} thing${n > 1 ? "s" : ""} to settle` : { ending: "Leaving: ", page_changed: "Page changed: ", not_said: "Silent on ", not_checked: "Not checked: ", old: "Due to be read again: ", conflict: "Sources disagree on ", secondhand: "Only second-hand on " }[why] + about;
+    const { state, label } = standing_(r);
     return { id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state, label, stop: reach(state, r.not_certain ?? []), owned: r.tiers.some((t) => t.owned), r };
   });
-  const out = (x.ruled_out ?? []).map((r) => { const w = r.because[0]; return { id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state: "no", stop: reach("no", r.because), owned: !!r.owned, r, label: w.why === "used_up" ? "Nothing left until it starts again" : w.why === "not_owned" ? "You don't pay for this" : w.why === "ended" ? w.about === "model" ? "Has left this plan" : "This has ended" : w.why === "spends" ? "Goes on to spend more" : `Not for ${list(r.because.map((b) => ABOUT[b.about] ?? b.about))}` }; });
+  const out = (x.ruled_out ?? []).map((r) => ({ id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state: "no", stop: reach("no", r.because), owned: !!r.owned, r, label: ruledOut(r.because) }));
   return [...live, ...out].sort((a, b) => a.name.localeCompare(b.name) || a.sub.localeCompare(b.sub));
 }
-const CAPS = { glm: "GLM", gpt: "GPT", oss: "OSS", deepseek: "DeepSeek", minimax: "MiniMax", mimo: "MiMo", longcat: "LongCat" };
+const CAPS = { glm: "GLM", gpt: "GPT", oss: "OSS", deepseek: "DeepSeek", minimax: "MiniMax", mimo: "MiMo", longcat: "LongCat", ai21: "AI21", codex: "Codex", moe: "MoE", vl: "VL", tts: "TTS", asr: "ASR" };
 /** glm-5.4 -> GLM 5.4 */
-export const modelName = (m) => m.split("-").map((w) => CAPS[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-const APP = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", custom: "Your own program" };
+export const modelName = (m) => m.replace(/-(\d{1,2})-(\d{1,2})(?=-|$)/, "-$1.$2").split("-").map((w) => CAPS[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+const APP = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", custom: "Your own program" };
 /** The map: every way in is a line that starts at the left edge and runs until something stops it. A list of buttons underneath. */
 export function mapHtml(x, model, chosen, job = {}) {
   const rows = ways(x); if (!rows.length) return "";

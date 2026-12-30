@@ -7,8 +7,10 @@
     "kimi-code-plan-global"
   ],
   "price": {
-    "is": "not_checked",
-    "text": "The membership page did not show its prices to our reader. The tier prices are from the open dataset named beside them."
+    "is": "stated",
+    "text": "Paid by the year: Plus $180, Pro $372, Max $948, Ultra $1,908.",
+    "source": "https://www.kimi.com/membership/pricing",
+    "read": "2026-12-30"
   },
   "tiers": [
     {
@@ -18,11 +20,7 @@
         "amount": 19,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said",
-        "secondhand": {
-          "source": "https://github.com/asecond001/ai-subscription-catalog",
-          "read": "2026-12-30"
-        }
+        "tax": "not_said"
       }
     },
     {
@@ -32,11 +30,7 @@
         "amount": 39,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said",
-        "secondhand": {
-          "source": "https://github.com/asecond001/ai-subscription-catalog",
-          "read": "2026-12-30"
-        }
+        "tax": "not_said"
       }
     },
     {
@@ -46,11 +40,7 @@
         "amount": 99,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said",
-        "secondhand": {
-          "source": "https://github.com/asecond001/ai-subscription-catalog",
-          "read": "2026-12-30"
-        }
+        "tax": "not_said"
       }
     },
     {
@@ -60,11 +50,7 @@
         "amount": 199,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said",
-        "secondhand": {
-          "source": "https://github.com/asecond001/ai-subscription-catalog",
-          "read": "2026-12-30"
-        }
+        "tax": "not_said"
       }
     }
   ],

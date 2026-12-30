@@ -1,0 +1,3 @@
+blank_issues_enabled: true
+contact_links:
+  - { name: How Routes is kept, url: "https://routes.sh/docs/about/", about: Who keeps it, how a fact gets in, and what hasn't been proved. }

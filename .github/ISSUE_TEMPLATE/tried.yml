@@ -1,0 +1,17 @@
+name: I tried a route
+description: What happened with a real account. No route here has been tried yet, so this is worth a great deal.
+labels: [tried]
+body:
+  - type: input
+    id: route
+    attributes: { label: The plan and the way in, placeholder: "OpenCode Go Plus, with its key in Claude Code" }
+    validations: { required: true }
+  - type: textarea
+    id: happened
+    attributes: { label: What happened, description: "Did it answer? What did you have to set? What happened at the limit? Was anything charged on top?" }
+    validations: { required: true }
+  - type: input
+    id: day
+    attributes: { label: The day }
+  - type: markdown
+    attributes: { value: "Please don't paste a key, or anything private." }

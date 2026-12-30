@@ -1,19 +1,51 @@
 # Routes
 
-Every route to AI, answered on your own machine. `routes.sh`.
+**Which AI your software may use, on the plans you already pay for.** For people, for software and for AI agents. It answers on your own machine, costs nothing, and never sees a key or a question.
 
-```
+[routes.sh](https://routes.sh) · [Quickstart](https://routes.sh/docs/quickstart/) · [Plans](https://routes.sh/plans/) · [Models](https://routes.sh/models/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
+
+```sh
 curl -fsSL https://routes.sh/install | sh     # macOS or Linux, Node.js 22.18 or later
-routes glm-5.4                                # every way to reach a model, and where each one stops
-routes mine add "OpenCode Go Plus"            # say what you pay for
-routes connect                                # give it to the AIs on this machine: they then ask for themselves
-routes check                                  # check the jobs in routes.json; fails if one can't run
 ```
 
-One registry, one engine, three ways in: the command line (words for people, `--json` for software), `routes mcp` for an AI program, and `import { open } from "@routes-sh/core/open"` for your own software.
+```
+$ routes glm-5.4 in opencode with me there for myself never spending extra
+
+  glm-5.4, in OpenCode, with you there, for yourself, never spending extra
+
+  OpenCode Go: Go key, in another coding ag… ━━━━━━━━━━━━━━○     2 things to settle
+  OpenCode Go: OpenCode itself               ━━━━━━━━━━━━━━○     2 things to settle
+  Alibaba Cloud Token Plan                   ━━━━━━━━━━━━━━○     2 things to settle
+  Vercel Token Pass: Key restricted to Toke… ━━━━━━━━━━━━━━○     3 things to settle
+  Z.ai GLM Coding Plan                       ━━━━━━━━━━━━━━○     2 things to settle
+  Kilo Pass                                  ━━━━━━┄┄            Silent on spending past the limit
+  NanoGPT Pro                                ━━━━━━┄┄            Not checked: this program
+  Ollama: Ollama key                         ━━━━━━┄┄            Silent on spending past the limit
+  and 2 more that aren't certain or are ruled out: add --all
+
+  For glm-5.4: nothing is ready yet. 5 are allowed once something is confirmed or set. 4 aren't
+  certain.
+```
+
+Each line is a way in. It runs until something stops it. A line that runs right across is ready to use.
+
+## What you can type
+
+| | |
+|---|---|
+| `routes glm-5.4` | Every way to reach a model, and where each one stops |
+| `routes claude`, `routes "OpenCode Go"` | A family of models, or a plan on one screen, with its sources |
+| `routes mine add "OpenCode Go Plus"` | Say what you pay for. It stays on your machine |
+| `routes like "OpenCode Go Plus"` | What else is like a plan |
+| `routes ending` | Which models and offers stop, and when |
+| `routes connect` | Give it to Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. They then ask for themselves |
+| `routes check` | Check the jobs in `routes.json`, and fail if one can't run |
+
+Add `--json` for software. `routes mcp` is what an AI program starts. In your own app:
 
 ```ts
-const live = await open();          // the registry that came with the package, or the newer copy on this machine
+import { open } from "@routes-sh/core/open";   // not on npm yet: use ~/.routes/app/dist/open.js
+const live = await open();          // the registry that came with it, or the newer copy on this machine
 const a = live.routes.one("opencode-go/key", { model: "glm-5.4", application: "custom", unattended: true, business: false, noExtraSpend: true, mine: [{ tier: "opencode-go-plus" }] });
 if (a.status !== "ready") settle(a.to_confirm);   // each with a code, a question, and who can answer: "app" or "person"
 live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for weeks
@@ -35,7 +67,7 @@ live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for we
 - Every answer carries its source, the day it was read, how far to trust it, and what to do next. What nobody has said, checked or read lately is never a yes.
 - It never picks for you, never ranks, never sees a key or a question, and never sits between you and a model.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 15 plans, not the whole market, and no evidence on how well any model performs. **No route has yet been tried with a real account.**
+- It holds 16 plans, not the whole market, and no evidence on how well any model performs. **No route has yet been tried with a real account.**
 
 ## The software and the registry change separately
 
@@ -45,30 +77,12 @@ live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for we
 - `ROUTES_ADDRESS` changes where it comes from (`off` for never), `ROUTES_REFRESH_HOURS` how often at most (24), `ROUTES_HOME` where the copy is kept.
 - `watch` tells an app only about its own jobs, when the market changes or when a fact grows old. It begins from the registry held when it starts: after a restart, ask `since(day)` for what happened in between.
 
-## Keeping it true
+## How it stays true
 
-`node tools/keep.ts <folder> [a copy of models.dev]` is one turn of the service, once a day. It needs Node, the internet and a folder to remember things in, so it can run anywhere. `ops/README.md` says where, and what happens if nobody is there.
+Every page a fact came from is looked at once a day, [in the open](https://github.com/reynolds-uk/routes/actions/workflows/keep.yml). If its lines about money, terms or access have changed, the facts resting on it turn `uncertain` until somebody reads it again. A price, a rule or an address is never changed by itself. [How it runs](ops/README.md), and [how it's kept](https://routes.sh/docs/about/).
 
-| | Who | What happens |
-|---|---|---|
-| A page is as it was, in every line about money, terms or access | The daily turn | Its facts stay good for longer, up to 90 days from the day they were read |
-| Such lines have changed, two looks running | The daily turn | Everything resting on that page turns `uncertain`. No fact is changed |
-| A maker's table gives an end date, or moves one | The daily turn | The date goes in, with its source |
-| A plan we don't hold | The daily turn | A lead for somebody to read. `data/leads.json` keeps what was decided |
-| A proposed change of fact | `npm run review -- propose ...` | Kept apart, with words that must be on the page now |
-| A checked change | `npm run review -- accept ...` | Applied, dated and written to `data/history.jsonl`. Rules, prices, spending, sign-in, addresses and privacy need a second name |
+**What waits to be read is [listed here](https://github.com/reynolds-uk/routes/issues?q=is%3Aopen+label%3Ato-read).** Reading one page and saying what it says now is the most useful thing anybody can do. [How to put something right](CONTRIBUTING.md).
 
-The day a fact was read moves only through `review`, with a quote from the page. The names are what people type: this is a record, not a lock.
+## Licence
 
-## The website
-
-`npm run site` builds it into `site-out/` and shows it at `http://localhost:4180`, on this machine only. It reads without scripts, every page has a plain twin (`.md`), and the live examples run this engine in the browser. The guides are in `site/docs/`; the reference pages and plan pages are written from the code and the registry. `npm test` runs every request and every command in them.
-It also holds `/v2/registry.json`: **the website is where installed copies get their updates.** `PUBLIC=yes` lets search engines in; `vercel.json` uses it. Only what is pushed to `main` goes out.
-
-## Working on it
-
-`data/plans/` is kept by hand, one file for each plan. `data/upstream.json` is made from [models.dev](https://models.dev) (MIT) by `tools/import-models.mjs`.
-`npm run data` checks and joins them. `npm test`. `npm run dist` needs TypeScript. `npm run e2e` runs the whole journey on this machine.
-Node 22.18 or later; nothing else to run it.
-
-Software: Apache 2.0. The registry's data: see [THIRD-PARTY.md](THIRD-PARTY.md).
+The software is [Apache 2.0](LICENSE). The registry's facts are apart: see [THIRD-PARTY.md](THIRD-PARTY.md). No company listed has approved or paid for this.

@@ -1,0 +1,235 @@
+{
+  "id": "x-subscription",
+  "name": "Grok (The X Subscription)",
+  "company": "SpaceXSI",
+  "kind": "allowance",
+  "models_dev": [
+    "xai"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Grok, Grok Build (which was Cursor until November 2026) and X on one plan. Older Cursor, SuperGrok and X Premium plans carry on, but are no longer sold.",
+    "source": "https://docs.grok.com/x-subscription/pricing",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "x-plus",
+      "name": "Plus",
+      "price": {
+        "amount": 8,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra",
+        "note": "$80 a year"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 1,
+        "amount_is": "relative",
+        "note": "The base the others are measured against.",
+        "windows": [
+          {
+            "name": "week"
+          }
+        ]
+      }
+    },
+    {
+      "id": "x-premium",
+      "name": "Premium",
+      "price": {
+        "amount": 30,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra",
+        "note": "$300 a year"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 4,
+        "amount_is": "relative",
+        "note": "4 times Plus.",
+        "windows": [
+          {
+            "name": "week"
+          }
+        ]
+      }
+    },
+    {
+      "id": "x-super",
+      "name": "Super",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra",
+        "note": "$1,000 a year"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 15,
+        "amount_is": "relative",
+        "note": "15 times Plus.",
+        "windows": [
+          {
+            "name": "week"
+          }
+        ]
+      }
+    },
+    {
+      "id": "x-ultra",
+      "name": "Ultra",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra",
+        "note": "$2,000 a year"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 50,
+        "amount_is": "relative",
+        "note": "50 times Plus.",
+        "windows": [
+          {
+            "name": "week"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "One weekly amount shared by Grok, Grok Build and Grok Bot. Its size is given only as a multiple of Plus. It covers SpaceXSI's own models. Claude, GPT and Gemini are always paid for on top.",
+    "source": "https://docs.grok.com/x-subscription/usage-limits",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Weekly. The usage page shows the day.",
+    "source": "https://docs.grok.com/x-subscription/usage-limits",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Grok 4.7, 4.6 and 4.5, and Composer 2.5. On Plus, at fixed settings.",
+    "source": "https://docs.grok.com/build/agents-window/models-and-pricing",
+    "read": "2026-12-30",
+    "complete": false,
+    "makers": [
+      "xai",
+      "spacexsi"
+    ],
+    "ids": {
+      "xai/grok-4.7": null,
+      "xai/grok-4.6": null,
+      "xai/grok-4.5": null
+    }
+  },
+  "rules": {
+    "business": {
+      "is": "not_said",
+      "text": "The consumer terms speak of personal and commercial use, but give no rule. There are team seats.",
+      "source": "https://spacexsi.com/legal/terms-of-service",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "no",
+      "text": "An account may not be shared or made available to anybody else. Teams pay for each seat.",
+      "source": "https://spacexsi.com/legal/terms-of-service",
+      "read": "2026-12-30"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "With Privacy Mode on, code is never used for training. For one person's plan, turn it on in Grok Build's settings.",
+    "source": "https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy",
+    "read": "2026-12-30"
+  },
+  "privacy": {
+    "trains_on_it": "can_turn_off",
+    "keeps_it": "not_held"
+  },
+  "routes": [
+    {
+      "id": "x-subscription/grok-build",
+      "name": "Grok Build itself",
+      "tools": {
+        "is": "limited",
+        "text": "Grok Build: desktop, command line and web.",
+        "source": "https://docs.grok.com/build/agents-window/models-and-pricing",
+        "read": "2026-12-30",
+        "names": [
+          "grok-build"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "rules": {
+        "own_software": {
+          "is": "yes",
+          "text": "Your program can run Grok Build for you, from a script or over the Agent Client Protocol. It uses the sign-in Grok Build already has.",
+          "source": "https://docs.grok.com/build/cli/headless-scripting",
+          "read": "2026-12-30"
+        },
+        "unattended": {
+          "is": "yes",
+          "text": "A mode for scripts, bots and builds is documented ('grok -p'). It needs Grok Build signed in on that machine.",
+          "source": "https://docs.grok.com/build/cli/headless-scripting",
+          "read": "2026-12-30"
+        }
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "stated",
+          "text": "Run 'grok login' once. With an XAI_API_KEY set instead, use is paid for by the token and not from the plan.",
+          "source": "https://docs.grok.com/build/cli/headless-scripting",
+          "read": "2026-12-30"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "At the weekly limit it goes on only with bought credit. Automatic top-up is off until you turn it on. Models from other companies spend credit from the first request.",
+          "source": "https://docs.grok.com/build/agents-window/help/account-and-billing/overages",
+          "read": "2026-12-30"
+        },
+        "needs": [
+          "no-credits-held"
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "The usage page shows the week so far and the credit left. No address for programs was found.",
+        "source": "https://docs.grok.com/x-subscription/usage-limits",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Install Grok Build from SpaceXSI and run 'grok login'."
+        },
+        {
+          "who": "person",
+          "do": "At grok.com/dashboard/billing, leave Auto Top-up off and buy no credit."
+        },
+        {
+          "who": "agent",
+          "do": "Choose a Grok model by name, and leave XAI_API_KEY unset, or the plan isn't used."
+        },
+        {
+          "who": "agent",
+          "do": "Run one short test: grok -p \"Say hello\"."
+        }
+      ]
+    }
+  ]
+}

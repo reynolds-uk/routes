@@ -1,0 +1,32 @@
+# How it's kept
+
+Routes is an open project, kept by [one person](https://github.com/reynolds-uk) in the open. Much of the reading and the writing of code is done with AI, under that person's direction. It isn't a company, and nothing here is for sale.
+
+## Who pays
+
+Nobody. There are no adverts, no referral links and no sponsors, and no company listed has approved or paid for anything. The build refuses a link that carries a referral. Plans are in order of name, so there is no place to buy.
+
+## How a fact gets in
+
+- It is read on the company's own page, and kept with the address and the day.
+- When the page doesn't say, that is what is kept: **not said**. When nobody has looked, **not checked**. Neither counts as a yes.
+- What came from somebody else's list is marked **second-hand**. A rule known only that way never counts as a yes.
+- Words of praise are refused. So is anything that looks like a key.
+
+## How it stays true
+
+A program looks at every page once a day, on GitHub's machines and not on anybody's own. If the lines about money, terms or access have changed, the facts resting on that page turn uncertain until somebody reads it again. [Registry and updates](/docs/registry/) has the whole of it.
+
+**The honest limit:** a program can see that a page has changed. It can't be trusted to say what the change means. That takes a reader, and there aren't many. If nobody reads, answers turn uncertain. They don't go on as if all were well.
+
+## What it can see of you
+
+Nothing but a request for a file. Your plans, your questions and your keys stay on your machine. This site sets no cookies and counts nobody.
+
+## What you may do with it
+
+The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/routes/blob/main/LICENSE). Some of the facts came from other open projects, and [keep their own terms](https://github.com/reynolds-uk/routes/blob/main/THIRD-PARTY.md).
+
+## What hasn't been proved
+
+No route has been tried with a real paid account. The commands for OpenCode, Codex, Gemini CLI and Grok Build come from their makers' pages, and haven't been run by us. When that changes, these pages will say so.

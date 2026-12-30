@@ -7,25 +7,68 @@
     "google-ai-plan"
   ],
   "price": {
-    "is": "not_checked"
+    "is": "stated",
+    "text": "Two sizes, 5x and 20x. In the UK they are £79.99 and £189.99 a month. Billed monthly only.",
+    "source": "https://one.google.com/about/google-ai-plans/",
+    "read": "2026-12-30"
   },
   "tiers": [
     {
       "id": "google-ai-ultra",
-      "name": "Ultra",
+      "name": "Ultra 5x",
+      "price": {
+        "amount": 99.99,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "£79.99 in the UK"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 5,
+        "amount_is": "relative",
+        "note": "5 times Google AI Pro in Gemini itself. The allowance for other apps is separate, and its size isn't given.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "google-ai-ultra-20x",
+      "name": "Ultra 20x",
       "price": {
         "amount": null,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "note": "£189.99 in the UK"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 20,
+        "amount_is": "relative",
+        "note": "20 times Google AI Pro in Gemini itself. The allowance for other apps is separate, and its size isn't given.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
       }
     }
   ],
   "allowance": {
-    "is": "not_checked"
+    "is": "secondhand",
+    "text": "In other apps: one monthly allowance shared by all the Gemini models, separate from the limits in Google's own apps. Said by OpenCode, which offers it.",
+    "source": "https://opencode.ai/docs/providers/",
+    "read": "2026-12-30"
   },
   "resets": {
-    "is": "not_checked"
+    "is": "secondhand",
+    "text": "Monthly. Said by OpenCode, which offers it.",
+    "source": "https://opencode.ai/docs/providers/",
+    "read": "2026-12-30"
   },
   "models": {
     "is": "secondhand",
@@ -45,7 +88,10 @@
     }
   },
   "data": {
-    "is": "not_checked"
+    "is": "secondhand",
+    "text": "In other apps Google logs prompts, code, tool calls and answers to improve its models, and people may read them. Said by OpenCode, which offers it. A paid Gemini key has other terms.",
+    "source": "https://opencode.ai/docs/providers/",
+    "read": "2026-12-30"
   },
   "models_from": "google-ai-plan",
   "routes": [
@@ -67,7 +113,16 @@
         }
       },
       "tools": {
-        "is": "not_checked"
+        "is": "limited",
+        "text": "Apps Google counts as eligible for the pilot. OpenCode offers it.",
+        "source": "https://opencode.ai/docs/providers/",
+        "read": "2026-12-30",
+        "names": [
+          "opencode"
+        ],
+        "needs": [
+          "app:google-eligible"
+        ]
       },
       "connect": {
         "sign_in": "oauth",
@@ -96,17 +151,21 @@
       "steps": [
         {
           "who": "agent",
-          "do": "Say plainly that this is a trial that ends on the 9th of January 2027 and that the facts here are second-hand."
+          "do": "Say plainly that this is a trial that ends on the 9th of January 2027, and that Google uses what is sent to improve its models."
         },
         {
           "who": "person",
-          "do": "Read https://aistudio.google.com/docs/google-ai-plan-in-other-apps while signed in to Google before relying on it."
+          "do": "In OpenCode, run /connect, pick Google AI Ultra plan and sign in with the Google account that has the plan. Don't use it for private work."
+        },
+        {
+          "who": "person",
+          "do": "Read https://aistudio.google.com/docs/google-ai-plan-in-other-apps while signed in to Google. That page doesn't open without it, so we haven't read it."
         }
       ]
     }
   ],
   "privacy": {
-    "trains_on_it": "not_held",
+    "trains_on_it": "yes",
     "keeps_it": "not_held"
   }
 }

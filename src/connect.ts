@@ -37,16 +37,19 @@ const entry = (p: Place, program: string, file: string, value: unknown | undefin
   o.mcpServers = { ...o.mcpServers }; if (value) o.mcpServers.routes = value; else delete o.mcpServers.routes; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, `${JSON.stringify(o, null, 2)}\n`); return undefined; } });
 
 export function found(p: Place) {
-  return [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Cursor"]].filter(([cmd]) => has(p, cmd!) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
+  return [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Grok Build (Cursor)"], ["grok", "Grok Build"]].filter(([cmd]) => has(p, cmd!) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
 }
 export function connect(p: Place, only?: string[]): Step[] {
-  const on = found(p).filter((f) => !only?.length || only.includes(f.id)), is = (id: string) => on.some((f) => f.id === id), run = (program: string, cmd: string[]): Step => ({ program, say: `Run: ${cmd.join(" ").replaceAll(p.home, "~")}`, do: () => call(p, cmd) }), out: Step[] = [];
-  if (is("claude")) out.push(run("Claude Code", ["claude", "mcp", "add", "--scope", "user", "routes", "--", ...p.run]), skill(p, "Claude Code", ".claude"));
+  const on = found(p).filter((f) => !only?.length || only.includes(f.id)), is = (id: string) => on.some((f) => f.id === id), // An older entry by the same name is put right, not left pointing at something that has gone.
+    run = (program: string, cmd: string[], out?: string[]): Step => ({ program, say: `Run: ${cmd.join(" ").replaceAll(p.home, "~")}`, do: () => { const e = call(p, cmd); return e && out && /exist/i.test(e) && !call(p, out) ? call(p, cmd) : e; } }), out: Step[] = [];
+  if (is("claude")) out.push(run("Claude Code", ["claude", "mcp", "add", "--scope", "user", "routes", "--", ...p.run], ["claude", "mcp", "remove", "--scope", "user", "routes"]), skill(p, "Claude Code", ".claude"));
   if (is("opencode")) out.push(run("OpenCode", ["opencode", "mcp", "add", "routes", "--global", "--", ...p.run]));
-  if (is("codex")) out.push(run("Codex", ["codex", "mcp", "add", "routes", "--", ...p.run]));
-  if (is("opencode") || is("codex")) out.push(skill(p, [is("opencode") && "OpenCode", is("codex") && "Codex"].filter(Boolean).join(" and "), ".agents"));
+  if (is("codex")) out.push(run("Codex", ["codex", "mcp", "add", "routes", "--", ...p.run], ["codex", "mcp", "remove", "routes"]));
+  const shared = [is("opencode") && "OpenCode", is("codex") && "Codex", (is("cursor") || is("grok")) && "Grok Build"].filter((x): x is string => !!x); if (shared.length) out.push(skill(p, shared.join(", ").replace(/, ([^,]+)$/, " and $1"), ".agents"));
   if (is("gemini")) out.push(run("Gemini CLI", ["gemini", "mcp", "add", "--scope", "user", "routes", ...p.run]));
-  if (is("cursor")) out.push(entry(p, "Cursor", ".cursor/mcp.json", { command: p.run[0], args: p.run.slice(1) }));
+  // Grok Build was Cursor until November 2026. Its window keeps Cursor's file, and its terminal reads that file too.
+  if (is("cursor")) out.push(entry(p, "Grok Build (Cursor)", ".cursor/mcp.json", { command: p.run[0], args: p.run.slice(1) }));
+  else if (is("grok")) out.push(run("Grok Build", ["grok", "mcp", "add", "routes", "--", ...p.run], ["grok", "mcp", "remove", "routes"]));
   return out;
 }
 export function disconnect(p: Place): Step[] {
@@ -54,7 +57,8 @@ export function disconnect(p: Place): Step[] {
   if (is("claude")) out.push({ program: "Claude Code", say: "Run: claude mcp remove --scope user routes", do: () => call(p, ["claude", "mcp", "remove", "--scope", "user", "routes"]) });
   if (is("codex")) out.push({ program: "Codex", say: "Run: codex mcp remove routes", do: () => call(p, ["codex", "mcp", "remove", "routes"]) });
   if (is("gemini")) out.push({ program: "Gemini CLI", say: "Run: gemini mcp remove --scope user routes", do: () => call(p, ["gemini", "mcp", "remove", "--scope", "user", "routes"]) });
-  if (is("cursor") && existsSync(join(p.home, ".cursor/mcp.json"))) out.push(entry(p, "Cursor", ".cursor/mcp.json", undefined));
+  if (is("cursor") && existsSync(join(p.home, ".cursor/mcp.json"))) out.push(entry(p, "Grok Build (Cursor)", ".cursor/mcp.json", undefined));
+  else if (is("grok")) out.push({ program: "Grok Build", say: "Run: grok mcp remove routes", do: () => call(p, ["grok", "mcp", "remove", "routes"]) });
   if (is("opencode")) out.push({ program: "OpenCode", say: "Its pages give no command for this", do: () => "take the routes entry out of ~/.config/opencode/opencode.json yourself" });
   for (const d of [".claude", ".agents"]) if (existsSync(join(p.home, d, "skills/routes/SKILL.md"))) out.push({ program: "Skill", say: `Delete ~/${d}/skills/routes`, do: () => { rmSync(join(p.home, d, "skills/routes"), { recursive: true }); return undefined; } });
   return out;

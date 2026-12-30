@@ -7,7 +7,7 @@ const copy = (s) => navigator.clipboard.writeText(s).then(() => say("Copied"), (
 const json = (v) => JSON.stringify(v, null, 2);
 const data = (name, args, out) => `<details class="data"><summary>See the request and the answer as data</summary><p class="cap">Request <button type="button" class="copy" data-text="${esc(json({ name, arguments: args }))}">Copy</button></p><pre tabindex="0">${esc(json({ name, arguments: args }))}</pre><p class="cap">Answer</p><pre tabindex="0">${esc(json(out))}</pre></details>`;
 const query = new URLSearchParams(location.search), pick = (v, w, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(w)}</option>`;
-const APPS = [["custom", "my own program"], ["opencode", "OpenCode"], ["claude-code", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"]];
+const APPS = [["custom", "my own program"], ["opencode", "OpenCode"], ["claude-code", "Claude Code"], ["codex", "Codex"], ["grok-build", "Grok Build"]];
 /** A select as wide as the words it shows, so the sentence reads as one. */
 const fit = (s) => { const c = fit.c ??= document.createElement("canvas").getContext("2d"), t = s.tagName === "SELECT" ? s.selectedOptions[0]?.text ?? "" : s.value || s.placeholder; { const g = getComputedStyle(s); c.font = `${g.fontWeight} ${g.fontSize} ${g.fontFamily}`; } s.style.width = `${Math.ceil(c.measureText(t).width) + (s.tagName === "SELECT" ? 6 : 8)}px`; };
 
@@ -85,6 +85,9 @@ $$("[data-run]").forEach((b) => { b.onclick = async () => { const { name, argume
 // Facts that should have been read again by now say so, however old the page is
 $$("[data-until]").forEach((e) => { if (e.dataset.until < new Date().toISOString().slice(0, 10)) e.insertAdjacentHTML("beforeend", ' <b class="old">Due to be read again</b>'); });
 const filter = $("#filter"); if (filter) filter.oninput = () => { const q = filter.value.trim().toLowerCase(), q2 = q.replace(/^(glm|kimi|gpt|claude) /, "$1-"); let n = 0; $$(".plan").forEach((e) => { const hit = e.dataset.find.includes(q) || e.dataset.find.includes(q2); e.hidden = !hit; n += hit; }); $("#count").textContent = `${n} plan${n === 1 ? "" : "s"}`; $("#none").hidden = n > 0; };
+
+// The list of models: only those with the words typed, and only the makers that still have one
+const pickModel = $("#models-filter"); if (pickModel) { const draw = () => { const w = pickModel.value.trim().toLowerCase().split(/[\s-]+/).filter(Boolean); let n = 0; $$(".maker").forEach((g) => { let here = 0; $$("li", g).forEach((l) => { const hit = w.every((x) => l.dataset.find.includes(x)); l.hidden = !hit; here += hit; }); g.hidden = !here; n += here; }); $("#count").textContent = `${n} model${n === 1 ? "" : "s"}`; $("#none").hidden = n > 0; }; pickModel.oninput = draw; draw(); }
 
 // Search
 const box = $("#popup"); let index;

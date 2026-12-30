@@ -1,5 +1,6 @@
 // One turn of the service that keeps Routes true. Run it once a day, anywhere: it needs Node, the internet and one folder to remember things in.
-//   node tools/keep.ts <state folder> [a copy of models.dev]
+//   node tools/keep.ts <state folder> [a copy of models.dev] [--write]
+// With --write it also puts what it found into data/ and v2/, when a reader would see a difference or a week has gone by.
 // It looks at every page our facts rest on, reads the makers' end-date tables, looks for plans we don't hold, and builds the
 // registry and the site. Nobody has to be there. What it may do alone only ever makes an answer more careful, or adds a
 // company's own dated row. A price, a rule or an address is never changed here: that takes somebody reading the page.
@@ -28,7 +29,7 @@ export async function turn(m: Memory, day: string, o: { get?: typeof fetch; mode
   const { registry, problems } = assemble(plans, upstream, json(new URL("needs.json", data)), blank, day, before, { endings: ends.endings, looks: looks(plans, seen.state) });
   if (problems.length) throw new Error(`The registry was not built: ${problems.slice(0, 3).join("; ")}`);
   const found: Lead[] = o.models ? discover(o.models, plans, json(new URL("leads.json", data))) : [], fresh = found.filter((l) => !m.leads?.[l.id]);
-  const late = due(plans, REVIEW, day), news = o.models && m.upstream ? modelChanges(m.upstream, upstream) : [], r = report(seen.findings, late, news, day), doubts = Object.entries(registry.looks ?? {}).filter(([, l]) => l.doubt).map(([u]) => u);
+  const late = due(plans, REVIEW, day, registry.looks), news = o.models || o.upstream ? modelChanges(m.upstream ?? held, upstream) : [], r = report(seen.findings, late, news, day), doubts = Object.entries(registry.looks ?? {}).filter(([, l]) => l.doubt).map(([u]) => u);
   if (ends.say.length) notes.push("", "## End dates", ...ends.say.map((s) => `- ${s}`));
   if (fresh.length) notes.push("", "## Plans we don't hold", ...fresh.map((l) => `- ${l.name} (\`${l.id}\`)${l.page ? `: ${l.page}` : ""}. ${l.why}`), "", "To settle one, write it in `data/leads.json`.");
   if (doubts.length) notes.push("", "## Answers held back until these are read", ...doubts.map((u) => `- ${u}`));
@@ -37,14 +38,26 @@ export async function turn(m: Memory, day: string, o: { get?: typeof fetch; mode
     memory: { pages: { ...seen.state, told: m.pages.told }, endings: ends.endings, rows: ends.rows, leads: { ...m.leads, ...Object.fromEntries(found.map((l) => [l.id, m.leads?.[l.id] ?? day])) }, registry, upstream } };
 }
 
+/** Why a new registry is worth putting out: what a reader would see differ, or a week since the last. Otherwise undefined. */
+export function worth(old: Registry, next: Registry): string | undefined {
+  const seen = (r: Registry) => JSON.stringify([r.plans, r.endings?.map(({ read: _r, ...e }) => e), Object.entries(r.looks ?? {}).filter(([, l]) => l.doubt).map(([u]) => u).sort()]);
+  return seen(old) !== seen(next) ? "something changed" : Date.parse(next.built) - Date.parse(old.built) >= 7 * 864e5 ? "looked at again, and as it was" : undefined;
+}
+/** One end date to a line, so a change reads as one line in the history. */
+export const listed = (e: any[]) => `[\n${e.map((x) => ` ${JSON.stringify(x)}`).join(",\n")}\n]\n`;
+
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const [home, models] = process.argv.slice(2); if (!home) { console.error("Say where to remember things: node tools/keep.ts <folder> [models.dev copy]"); process.exit(2); }
+  const write = process.argv.includes("--write"), [home, models] = process.argv.slice(2).filter((a) => a !== "--write"); if (!home) { console.error("Say where to remember things: node tools/keep.ts <folder> [models.dev copy]"); process.exit(2); }
   mkdirSync(home, { recursive: true }); const file = join(home, "memory.json"), day = new Date().toISOString().slice(0, 10), m: Memory = existsSync(file) ? json(file) : { pages: { pages: {} } };
   let upstream; if (models) try { const to = join(home, "upstream.json"); execFileSync(process.execPath, [fileURLToPath(new URL("import-models.mjs", import.meta.url)), models, day, to]); upstream = json(to); } catch (e) { console.error(`models.dev wasn't read: ${(e as Error).message.split("\n")[0]}`); }
   const t = await turn(m, day, { ...(models ? { models } : {}), ...(upstream ? { upstream } : {}) });
   writeFileSync(join(home, "report.md"), `${t.title}\n${t.body}\n`); console.log(`${t.title}\n\n${t.body}`);
   // A day with no way out to the internet teaches nothing: nothing is remembered and nothing goes out.
   if (!t.ok) process.exit(1);
-  writeFileSync(join(home, "registry.json"), `${JSON.stringify(t.registry)}\n`); writeFileSync(file, `${JSON.stringify(t.memory)}\n`);
-  if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `act=${t.act}\n`, { flag: "a" });
+  // Only what the files here don't hold is remembered: the marks of each page, not its words.
+  const { registry: _r, upstream: _u, endings: _e, ...rest } = t.memory; writeFileSync(join(home, "registry.json"), `${JSON.stringify(t.registry)}\n`); writeFileSync(file, `${JSON.stringify(write ? rest : t.memory)}\n`);
+  const now = json(new URL("../v2/registry.json", import.meta.url)) as Registry, out = write && worth(now, t.registry);
+  if (out) { writeFileSync(new URL("../v2/registry.json", import.meta.url), `${JSON.stringify(t.registry)}\n`); writeFileSync(new URL("endings.json", data), listed(t.memory.endings!)); if (upstream) writeFileSync(new URL("upstream.json", data), `${JSON.stringify(upstream, null, 1)}\n`); }
+  console.log(out ? `\nWritten: ${out}` : "\nNothing written.");
+  if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `act=${t.act}\nwritten=${out ?? ""}\n`, { flag: "a" });
 }

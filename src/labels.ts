@@ -1,0 +1,15 @@
+// The few words at the end of a line, the same in the terminal and on the site.
+const ABOUT: Record<string, string> = { own_software: "your own software", unattended: "unattended use", business: "business use", spending: "spending past the limit", model: "this model", tool: "this program" };
+const list = (a: string[]) => [...new Set(a)].join(", ").replace(/, ([^,]*)$/, " and $1");
+type Why = { about: string; why: string }; type Settle = { code: string; set?: string; known_to_be_wrong?: boolean };
+export type State = "ready" | "if" | "stopped" | "maybe" | "no";
+/** A route in an answer to check_use: how it stands, and why its line ends where it does. */
+export function standing_(r: { status: string; to_confirm?: Settle[]; not_certain?: Why[] }): { state: State; label: string } {
+  const wrong = (r.to_confirm ?? []).filter((c) => c.known_to_be_wrong), w = wrong[0], n = (r.to_confirm ?? []).length, why = r.not_certain?.[0]?.why ?? "", state: State = r.status === "ready" ? "ready" : r.status === "uncertain" ? "maybe" : w ? "stopped" : "if";
+  const START: Record<string, string> = { ending: "Leaving: ", page_changed: "Page changed: ", not_said: "Silent on ", not_checked: "Not checked: ", old: "Due to be read again: ", conflict: "Sources disagree on ", secondhand: "Only second-hand on " };
+  return { state, label: state === "ready" ? "Ready" : state === "stopped" ? w!.code.startsWith("allowance:") ? "Nothing left until it starts again" : w!.set ? `Set ${w!.set.replace(/ \(.*?\)/, "")}` : w!.code.startsWith("own:") ? "You don't pay for this" : "Not connected yet" : state === "if" ? `${n} thing${n > 1 ? "s" : ""} to settle` : (START[why] ?? "Not certain: ") + list((r.not_certain ?? []).map((u) => ABOUT[u.about] ?? u.about)) };
+}
+/** Why a route is ruled out. */
+export function ruledOut(because: Why[]): string {
+  const w = because[0]; return !w ? "Ruled out" : w.why === "used_up" ? "Nothing left until it starts again" : w.why === "not_owned" ? "You don't pay for this" : w.why === "ended" ? w.about === "model" ? "Has left this plan" : "This has ended" : w.why === "spends" ? "Goes on to spend more" : `Not for ${list(because.map((b) => ABOUT[b.about] ?? b.about))}`;
+}

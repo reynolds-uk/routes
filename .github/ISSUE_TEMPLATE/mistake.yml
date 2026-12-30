@@ -1,0 +1,16 @@
+name: Something is wrong
+description: A price, a rule, a limit, a date, or anything else that isn't so.
+labels: [mistake]
+body:
+  - type: input
+    id: where
+    attributes: { label: Which page, description: The page on routes.sh, or what you typed. }
+  - type: textarea
+    id: what
+    attributes: { label: What is wrong, and what should it say }
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: Where the company says so, description: "The address of its own page, the words that settle it, and the day you saw them." }
+  - type: markdown
+    attributes: { value: "Please don't paste a key, or anything private." }

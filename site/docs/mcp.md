@@ -4,7 +4,7 @@ Routes speaks the Model Context Protocol (MCP), over the program's own input and
 
 ## The quick way
 
-`routes connect` adds it to Claude Code, OpenCode, Codex, Gemini CLI and Cursor when it finds them. For any other, use the settings below.
+`routes connect` adds it to Claude Code, OpenCode, Codex, Gemini CLI and Grok Build when it finds them. For any other, use the settings below.
 
 ## The settings
 
@@ -20,7 +20,6 @@ Most take this. Use the full path.
 
 | Program | Where it goes | Tried by us |
 |---|---|---|
-| Cursor | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project | No |
 | GitHub Copilot in VS Code | `.mcp.json` in the project | No |
 | Gemini CLI | `~/.gemini/settings.json` | No |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | No |

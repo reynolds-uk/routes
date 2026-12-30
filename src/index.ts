@@ -15,7 +15,7 @@ export interface Offer { id: string; text: string; from?: string; until: string;
 export interface Plan { id: string; name: string; company: string; kind: string; price: Fact; tiers: Tier[]; allowance: Fact; resets: Fact; models: Fact & { complete?: boolean; makers?: string[] }; rules: Partial<Record<RuleName, Fact>>; data: Fact; privacy: { trains_on_it: string; keeps_it: string }; offers?: Offer[]; routes: Route[]; by_model_source?: Fact }
 /** The day a model stops: at its maker, or on one plan. "set": the company gave the day. "not_before": it says no sooner than this. */
 export interface Ending { model: string; at: string; on: string; is: "set" | "not_before"; instead?: string[]; but?: string; source: string; read: string }
-export interface Registry { version: 2; endings?: Ending[]; looks?: Record<string, { same?: string; doubt?: string }>; built: string; review_days: Record<string, number>; needs: Record<string, { say: string; ask: string; who: "app" | "person" }>; carriers: Record<string, number>; upstream: { source: string; licence: string; read: string }; plans: Plan[]; changes: (Change & { day: string })[] }
+export interface Registry { version: 2; software?: string; endings?: Ending[]; looks?: Record<string, { same?: string; doubt?: string }>; built: string; review_days: Record<string, number>; needs: Record<string, { say: string; ask: string; who: "app" | "person" }>; carriers: Record<string, number>; upstream: { source: string; licence: string; read: string }; plans: Plan[]; changes: (Change & { day: string })[] }
 export type RuleName = "own_software" | "unattended" | "business" | "sharing";
 
 export interface Need {
@@ -64,6 +64,8 @@ const UNSAID: Record<string, string> = { own_software: "whether your own softwar
 const end = (d: string) => Date.parse(d.length === 10 ? `${d}T23:59:59.999Z` : d);
 const start = (d: string) => Date.parse(d);
 const snapshot = /-\d{4}$/;
+/** Cursor became Grok Build in November 2026. Both names mean the one program. */
+const program = (n: string) => n === "cursor" ? "grok-build" : n;
 const hosts = (r: Route) => [...new Set([...r.connect.endpoints.map((e) => e.base), r.connect.list_models, r.connect.usage_url].filter((u): u is string => !!u).map((u) => new URL(u).host))];
 
 export class Routes {
@@ -174,7 +176,7 @@ export class Routes {
     if (need.application === "custom") rule("own_software", route.rules?.own_software ?? plan.rules.own_software);
     else if (need.application) {
       const t = route.tools;
-      if (t.names?.includes(need.application)) weigh("tool", t, "rules");
+      if (t.names?.some((n) => program(n) === program(need.application!))) weigh("tool", t, "rules");
       else if (t.names_complete) no.push({ about: "tool", why: "refused", say: t.text ?? "Not one of its tools.", ...cite(t) });
       else if (t.is === "limited") unsure.push({ about: "tool", why: "condition", code: "tool:on-list", say: this.registry.needs["tool:on-list"]!.say, ...cite(t) });
       else rule("tool", t);

@@ -1,10 +1,12 @@
 // Answers drawn for a person at a terminal. The same facts as the JSON; nothing is worked out here.
 import { COLOURS } from "./colours.ts";
-import type { Routes } from "./index.ts";
+import type { Plan, Routes } from "./index.ts";
+import { standing_, ruledOut } from "./labels.ts";
 
 export interface Look { colour: boolean; width: number }
 export interface Job { model: string; application?: string; unattended?: boolean; business?: boolean; no_extra_spend?: boolean }
-const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", custom: "my own program" };
+const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", custom: "my own program" };
+export const HOME = "https://routes.sh", REPO = "https://github.com/reynolds-uk/routes";
 export const pen = (o: Look) => ({ bold: (s: string) => o.colour ? `\x1b[1m${s}\x1b[22m` : s, dim: (s: string) => o.colour ? `\x1b[2m${s}\x1b[22m` : s, of: (plan: string, s: string) => { const h = COLOURS[plan]; return o.colour && h ? `\x1b[38;2;${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(";")}m${s}\x1b[39m` : s; } });
 const cut = (s: string, n: number) => s.length > n ? `${s.slice(0, Math.max(1, n - 1)).trimEnd()}…` : s;
 export function wrap(s: string, width: number, indent = ""): string { const out: string[] = []; let l = ""; for (const w of s.split(/\s+/)) { if (l && `${l} ${w}`.length + indent.length > width) { out.push(l); l = w; } else l = l ? `${l} ${w}` : w; } out.push(l); return out.join(`\n${indent}`); }
@@ -14,7 +16,7 @@ const usd = (s: string) => s.replace(/USD (?=\d)/g, "$");
 const days = (s: string) => s.replace(/\b20\d\d-\d\d-\d\d\b/g, (d) => day(d));
 
 const PLAIN: [RegExp, Partial<Job>][] = [[/\b(?:un-?attended|overnight|at night|alone|with nobody there)\b/, { unattended: true }], [/\b(?:attended|with me(?: there)?)\b/, { unattended: false }], [/\b(?:for )?(?:a |my |our )?(?:business|work|company)\b/, { business: true }], [/\b(?:for )?(?:myself|personal(?: use)?|me)\b/, { business: false }], [/\b(?:may|can) spend(?: extra| more)?\b/, { no_extra_spend: false }], [/\b(?:no|never|without)(?: spending| spend)?(?: extra| more)(?: spending| spend)?\b/, { no_extra_spend: true }]];
-const TOOL: [RegExp, string][] = [[/\bmy own (?:program|software|app|code)\b|\bcustom\b|\bmy app\b/, "custom"], [/\bopen ?code\b/, "opencode"], [/\bclaude[ -]code\b/, "claude-code"], [/\bcodex\b/, "codex"], [/\bcursor\b/, "cursor"]];
+const TOOL: [RegExp, string][] = [[/\bmy own (?:program|software|app|code)\b|\bcustom\b|\bmy app\b/, "custom"], [/\bopen ?code\b/, "opencode"], [/\bclaude[ -]code\b/, "claude-code"], [/\bcodex\b/, "codex"], [/\bgrok[ -]build\b|\bcursor\b/, "grok-build"]];
 /** "glm-5.4 in opencode overnight for work" -> a job. Only what was really said is filled in; what wasn't understood is given back. */
 export function readJob(r: Routes, words: string[]): { job?: Job; lost: string[] } {
   let s = ` ${words.join(" ").toLowerCase()} `; let model: string | undefined, named = "";
@@ -32,13 +34,16 @@ export const jobWords = (j: Job) => [j.model, j.application && `in ${APPS[j.appl
 const short = (s: string) => s.replace(", Personal Edition", "").replace(/^Moonshot AI Kimi Code \(Kimi membership\)/, "Kimi Code");
 /** Every way in as a line. Where the line ends is the answer. */
 export function map(x: any, j: Job, o: Look, all = false): string {
-  const p = pen(o), rows: { route: string; name: string; mine: boolean; rank: number; mark: string; say: string }[] = [], who = Math.min(42, Math.floor(o.width * 0.42)), run = Math.max(8, Math.min(22, o.width - who - 34)), vague = !!x.left_out?.length;
-  for (const r of x.routes ?? []) { const t = (r.to_confirm ?? []).filter((c: any) => !c.code.startsWith("say:")), bad = t.find((c: any) => c.known_to_be_wrong);
-    rows.push({ route: r.route, name: short(r.name), mine: r.tiers.some((t: any) => t.owned), rank: r.status === "ready" ? 0 : r.status === "requires_configuration" ? 1 : 2, mark: r.status === "ready" ? `${"━".repeat(run)}●` : r.status === "requires_configuration" ? `${"━".repeat(run - 4)}○   ` + " " : `${"━".repeat(Math.ceil(run / 3))}┄┄`, say: vague ? usd(r.tiers.find((t: any) => t.owned)?.price ?? r.tiers[0]?.price ?? "").replace(/ \(.*/, "") : r.status === "ready" ? "ready" : bad?.set ? `set ${bad.set}` : r.status === "requires_configuration" ? `${t.length} thing${t.length === 1 ? "" : "s"} to settle` : r.not_certain?.[0]?.say ?? "not certain" }); }
-  for (const r of x.ruled_out ?? []) rows.push({ route: r.route, name: short(r.name), mine: !!r.owned, rank: 3, mark: `${"━".repeat(Math.ceil(run / 3))}┫`, say: r.because[0]?.say ?? "ruled out" });
+  const p = pen(o), rows: { route: string; name: string; mine: boolean; rank: number; mark: string; say: string }[] = [], who = Math.min(42, Math.floor(o.width * 0.42)), run = Math.max(8, Math.min(18, o.width - who - 34)), vague = !!x.left_out?.length;
+  // The way in is named only where a plan has more than one.
+  const many = new Map<string, number>(); for (const r of [...x.routes ?? [], ...x.ruled_out ?? []]) { const k = r.route.split("/")[0]; many.set(k, (many.get(k) ?? 0) + 1); }
+  const named = (r: any) => many.get(r.route.split("/")[0])! > 1 ? short(r.name) : short(r.name).split(": ")[0]!;
+  for (const r of x.routes ?? []) { const { state, label } = standing_(r), mark = state === "ready" ? `${"━".repeat(run)}●` : state === "maybe" ? `${"━".repeat(Math.ceil(run / 3))}┄┄` : `${"━".repeat(run - 4)}${state === "stopped" ? "┫" : "○"}`;
+    rows.push({ route: r.route, name: named(r), mine: r.tiers.some((t: any) => t.owned), rank: state === "ready" ? 0 : state === "maybe" ? 2 : 1, mark, say: vague && state !== "maybe" ? usd(r.tiers.find((t: any) => t.owned)?.price ?? r.tiers[0]?.price ?? "").replace(/ \(.*/, "") : label }); }
+  for (const r of x.ruled_out ?? []) rows.push({ route: r.route, name: named(r), mine: !!r.owned, rank: 3, mark: `${"━".repeat(Math.ceil(run / 3))}┫`, say: ruledOut(r.because) });
   rows.sort((a, b) => Number(b.mine) - Number(a.mine) || a.rank - b.rank || a.name.localeCompare(b.name));
   const shown = all ? rows : rows.filter((r, i) => r.mine || r.rank < 2 || i < 8), body = shown.map((r) => { const plan = r.route.split("/")[0]!, name = cut(r.name, who); return `  ${r.mine ? p.bold(name.padEnd(who)) : name.padEnd(who)} ${p.of(plan, r.mark.padEnd(run + 1))} ${cut(days(r.say), Math.max(12, o.width - who - run - 6))}`; });
-  return [`  ${p.bold(jobWords(j))}`, "", ...body, ...(rows.length > shown.length ? [p.dim(`  and ${rows.length - shown.length} more that aren't certain or are ruled out: add --all`)] : []), "", `  ${wrap(days(x.answer.replace(/^For [^:]+: ?/, (m: string) => m.trim() + " ")), o.width, "  ")}`, ...(x.warning ? ["", `  ${wrap(x.warning, o.width, "  ")}`] : [])].join("\n");
+  return [`  ${p.bold(jobWords(j))}`, "", ...body, ...(rows.length > shown.length ? [p.dim(`  and ${rows.length - shown.length} more that aren't certain or are ruled out: add --all`)] : []), "", `  ${wrap(vague ? "Say more of the job and it says which of these can be used: in which program, with you there or not, for yourself or for work, and whether it may spend more. Such as:" : days(x.answer.replace(/^For [^:]+: ?/, (m: string) => m.trim() + " ")), o.width, "  ")}`, ...(vague ? [`  ${p.bold(`routes ${j.model} in opencode with me there for myself never spending extra`)}`] : []), ...(x.warning ? ["", `  ${wrap(x.warning, o.width, "  ")}`] : [])].join("\n");
 }
 export function ending(x: any, o: Look): string {
   const p = pen(o), rows = (l: any[]) => l.map((e) => `  ${day(e.on).padEnd(20)} ${p.bold(cut(e.name.split("/").pop()!, 44))}\n  ${"".padEnd(20)} ${wrap([`${e.what === "model" ? "stops at" : `${e.what} on`} ${e.stops_at}`, e.days_left >= 0 ? `${e.days_left} day${e.days_left === 1 ? "" : "s"} left` : "", e.company_suggests ? `they suggest ${e.company_suggests.map((m: string) => m.split("/").pop()).join(" or ")}` : "", e.but ?? ""].filter(Boolean).join(". "), o.width, " ".repeat(23))}`);
@@ -48,3 +53,30 @@ export function ending(x: any, o: Look): string {
 export function alike(x: any, o: Look, all = false): string {
   const p = pen(o), list = (x.alternatives ?? []) as any[], shown = all ? list : list.slice(0, 6); return [`  ${wrap(usd(x.answer), o.width, "  ")}`, "", ...shown.flatMap((a: any) => [`  ${p.of(a.plan, "━━━")} ${p.bold(short(a.name))}`, ...a.tiers.map((t: any) => `      ${short(t.name)}: ${usd(t.price)}${t.owned ? ", yours" : ""}${t.allowance_against_reference ? `. Less of ${t.allowance_against_reference.smaller} models, the same of ${t.allowance_against_reference.same}, more of ${t.allowance_against_reference.larger}` : ""}`), `      ${wrap(`${a.models.shared} models in common${a.models.lost !== undefined ? `, ${a.models.lost} lost` : ""}, ${a.models.gained} gained`, o.width, "      ")}`, ""]), ...(list.length > shown.length ? [p.dim(`  and ${list.length - shown.length} more with fewer models in common: add --all`), ""] : []), `  ${p.dim("In no order of merit. Which gives more isn't said unless both companies publish it by model.")}`].join("\n");
 }
+
+export const planName = (p: Plan) => p.name.includes(p.company) ? p.name : `${p.company} ${p.name}`;
+const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** Plans by what a person calls them: "opencode go", "cursor", "Claude Ultra". Only whole words count. */
+export function plansNamed(r: Routes, said: string): Plan[] {
+  const q = clean(said); if (!q) return [];
+  const all = r.registry.plans, names = (p: Plan) => [p.id, p.name, p.company, planName(p), ...p.tiers.flatMap((t) => [t.id, `${p.name} ${t.name}`, `${p.company} ${t.name}`, ...(t.name.includes(p.name) ? [t.name] : [])])].map(clean);
+  const same = all.filter((p) => names(p).includes(q)); return same.length ? same : all.filter((p) => q.split(" ").every((w) => ` ${names(p).join(" ")} ${clean(p.price.text ?? "").includes(w) && w.length > 4 ? w : ""} `.includes(` ${w} `)));
+}
+/** Models by part of a name, newest first by the number in the name. Those whose maker has stopped them are left out. */
+export function modelsNamed(r: Routes, said: string): { model: string; plans: number }[] {
+  const words = clean(said).split(" ").filter(Boolean), gone = new Set(r.endings().filter((e) => e.at === "maker" && e.is === "set" && e.days_left < 0).map((e) => e.model)), held = new Map<string, Set<string>>();
+  for (const { plan, route } of r.all()) for (const m of Object.keys(route.models)) held.set(m, (held.get(m) ?? new Set()).add(plan.id));
+  const number = (m: string) => (m.split("/").pop()!.replace(/(20\d\d-?\d\d-?\d\d|-\d{4})$/, "").replace(/\d+(\.\d+)?b\b/g, "").match(/\d+/g) ?? []).slice(0, 2).map(Number), later = (a: string, b: string) => { const x = number(a), y = number(b); return (y[0] ?? -1) - (x[0] ?? -1) || (y[1] ?? -1) - (x[1] ?? -1) || a.localeCompare(b); };
+  return [...held].filter(([m]) => !gone.has(m) && !/(20\d\d-?\d\d-?\d\d|-\d{4})$/.test(m) && words.every((w) => ` ${clean(m)} `.includes(` ${w} `) || (w.length > 2 && clean(m).includes(w)))).map(([model, p]) => ({ model, plans: p.size })).sort((a, b) => later(a.model, b.model));
+}
+/** One plan on one screen: what it costs, what it allows, what happens at the limit, and where that was read. */
+export function card(r: Routes, p: Plan, o: Look): string {
+  const c = pen(o), row = (k: string, s: string) => `      ${k.padEnd(17)} ${wrap(days(usd(s)), o.width, " ".repeat(24))}`, SAY: Record<string, string> = { yes: "Yes", no: "No", limited: "Only if", not_said: "The company doesn't say", not_checked: "Not checked yet" };
+  const rule = (f: { is: string; text?: string } | undefined) => !f ? SAY.not_checked! : f.is === "limited" || f.is === "no" || f.is === "yes" ? `${SAY[f.is]}${f.text ? `${f.is === "limited" ? ": " : ". "}${f.text}` : ""}` : SAY[f.is] ?? f.text ?? "";
+  const own = new Set(p.routes.flatMap((x) => Object.keys(x.models))), models = [...own].length ? [...new Set([...modelsNamed(r, "").map((m) => m.model).filter((m) => own.has(m)), ...own])] : [], s = r.standing(p.id)!, src = [...new Set([p.price.source, p.allowance.source, ...p.routes.map((x) => x.spending.fact.source)].filter((u): u is string => !!u))];
+  return [`  ${c.of(p.id, "━━━")} ${c.bold(planName(p))}`, "", ...p.tiers.map((t) => row(t.name, `${t.price.amount === null ? "price not held in dollars" : `$${t.price.amount} a ${t.price.per}`}${t.price.note ? `, ${t.price.note}` : ""}${t.price.secondhand ? " (second-hand)" : ""}`)), "", row("What you get", p.allowance.text ?? "Not held"), row("Starts again", p.resets.text ?? "Not held"), row("Models", models.length ? `${models.length}${p.models.complete === false ? " held, not the full list" : ""}: ${models.slice(0, 4).map((m) => m.split("/").pop()).join(", ")}${models.length > 4 ? " and more" : ""}` : p.models.text ?? "Not held"),
+    ...p.routes.flatMap((x) => ["", `    ${c.bold(x.name)}`, row("In your program", rule(x.rules?.own_software ?? p.rules.own_software)), row("Nobody there", rule(x.rules?.unattended ?? p.rules.unattended)), row("For a business", rule(x.rules?.business ?? p.rules.business)), row("At the limit", x.spending.fact.text ?? "Not checked yet")]),
+    "", `  ${c.dim(`Read ${s.oldest_read ? day(s.oldest_read) : "never"}${s.freshness === "old" ? ", and due to be read again" : ""}, at:`)}`, ...src.map((u) => `  ${c.dim(u)}`), "", `  All of it, with a source for each line: ${HOME}/plans/${p.id}/`, `  Something wrong? ${REPO}/issues`].join("\n");
+}
+export const planLine = (p: Plan, o: Look) => { const c = pen(o), a = p.tiers.map((t) => t.price.amount).filter((n): n is number => n !== null); return `  ${c.of(p.id, "━━━")} ${planName(p).padEnd(44)} ${a.length ? `$${Math.min(...a)}${a.length > 1 ? ` to $${Math.max(...a)}` : ""} a month` : "price not held"}`; };
+export const modelLines = (l: { model: string; plans: number }[], o: Look, most = 12) => { const c = pen(o); return [...l.slice(0, most).map((m) => `  ${m.model.split("/").pop()!.padEnd(40)} ${m.plans} plan${m.plans === 1 ? "" : "s"}`), ...(l.length > most ? [c.dim(`  and ${l.length - most} more: add --all`)] : [])].join("\n"); };

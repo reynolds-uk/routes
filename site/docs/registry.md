@@ -38,4 +38,6 @@ If no line about money, terms or access has changed on a page since we read it, 
 | Reads the tables of end dates that Anthropic, OpenAI and Google publish | Puts the dates in, with their source. A page that has lost most of its rows isn't believed |
 | Looks in [models.dev](https://models.dev) for models that came or went, and for plans we don't hold | Lists them for somebody to read |
 
-What it does alone can make an answer more careful, or add a company's own date. **Anything else takes somebody reading the page:** a change is proposed with words that are on it now, and rules, prices, spending, sign-in, addresses and privacy need a second name. Each step is kept.
+What it does alone can make an answer more careful, or add a company's own date. **Anything else takes somebody reading the page:** a change comes with the address and words that are on the page now, and every change is kept in the open history.
+
+The work it does each day is public: [see it run](https://github.com/reynolds-uk/routes/actions). What waits for a reader is [listed there too](https://github.com/reynolds-uk/routes/issues?q=label%3Ato-read).

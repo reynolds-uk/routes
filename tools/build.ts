@@ -8,7 +8,7 @@ const KEEP_DAYS = 90;
 const at = (p: string) => new URL(`../${p}`, import.meta.url), json = (p: string) => JSON.parse(readFileSync(at(p), "utf8"));
 export const REVIEW = { price: 14, allowance: 14, models: 14, spending: 14, rules: 30, connect: 30, data: 90 };
 
-export function assemble(plans: any[], upstream: any, needs: Registry["needs"], proof: Record<string, any>, today: string, before?: Registry, more: { endings?: Ending[]; looks?: Registry["looks"] } = {}): { registry: Registry; problems: string[] } {
+export function assemble(plans: any[], upstream: any, needs: Registry["needs"], proof: Record<string, any>, today: string, before?: Registry, more: { endings?: Ending[]; looks?: Registry["looks"]; ours?: boolean } = {}): { registry: Registry; problems: string[] } {
   const problems: string[] = [], bad = (s: string) => problems.push(s), ids = new Set<string>(), used = new Set<string>();
   plans = structuredClone(plans).sort((a, b) => a.id.localeCompare(b.id));
   const once = (id: string) => { if (ids.has(id)) bad(`${id}: used twice`); ids.add(id); };
@@ -54,18 +54,23 @@ export function assemble(plans: any[], upstream: any, needs: Registry["needs"], 
   for (const p of plans) walk(p, p.id);
   for (const n of Object.keys(needs)) if (!used.has(n)) bad(`needs.json: "${n}" is not used`);
   const strip = plans.map((p) => { const { ids: _i, ...models } = p.models; return { ...p, models, models_from: undefined, routes: p.routes.map((r: any) => ({ ...r, models_from: undefined })) }; });
-  const registry = JSON.parse(JSON.stringify({ version: 2, built: today, note: "In order of id, not of merit. Read the company's page before paying.", review_days: REVIEW, needs, carriers: upstream.carriers, upstream: { source: upstream.source, licence: upstream.licence, read: upstream.read }, plans: strip, ...(more.endings ? { endings: more.endings.filter((e) => e.model in upstream.carriers) } : {}), ...(more.looks ? { looks: more.looks } : {}), changes: [] })) as Registry;
+  const registry = JSON.parse(JSON.stringify({ version: 2, software: json("package.json").version, built: today, note: "In order of id, not of merit. Read the company's page before paying.", review_days: REVIEW, needs, carriers: upstream.carriers, upstream: { source: upstream.source, licence: upstream.licence, read: upstream.read }, plans: strip, ...(more.endings ? { endings: more.endings.filter((e) => e.model in upstream.carriers) } : {}), ...(more.looks ? { looks: more.looks } : {}), changes: [] })) as Registry;
   if (before) {
     const from = new Date(Date.parse(today) - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
-    registry.changes = [...before.changes, ...diff(before, registry).map((c) => ({ day: today, ...c }))].filter((c) => c.day >= from);
+    // "ours": we filled in or mended what we hold. Nothing in the market moved, so nothing is told as if it had.
+    registry.changes = [...before.changes, ...(more.ours ? [] : diff(before, registry)).map((c) => ({ day: today, ...c }))].filter((c) => c.day >= from);
   }
   problems.push(...check(registry, json("schema/registry.schema.json")));
   return { registry, problems };
 }
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const today = process.argv[2] ?? new Date().toISOString().slice(0, 10);
+  const ours = process.argv.includes("--ours"), today = process.argv.slice(2).find((a) => a !== "--ours") ?? new Date().toISOString().slice(0, 10);
   const plans = readdirSync(at("data/plans/")).filter((f) => f.endsWith(".json")).map((f) => json(`data/plans/${f}`));
-  const { registry, problems } = assemble(plans, json("data/upstream.json"), json("data/needs.json"), existsSync(at("data/proof.json")) ? json("data/proof.json") : {}, today, existsSync(at("v2/registry.json")) ? json("v2/registry.json") : undefined, { endings: json("data/endings.json") });
+  // What the daily turn saw stays, unless a page has been read again since: then only its next look can say.
+  const before: Registry | undefined = existsSync(at("v2/registry.json")) ? json("v2/registry.json") : undefined, read = new Map<string, string>();
+  const newest = (v: any): void => { if (!v || typeof v !== "object") return; if (typeof v.source === "string" && v.read && v.read > (read.get(v.source) ?? "")) read.set(v.source, v.read); Object.values(v).forEach(newest); }; newest(plans);
+  const kept = Object.fromEntries(Object.entries(before?.looks ?? {}).filter(([u, l]) => read.has(u) && (l.same ?? l.doubt)! > read.get(u)!));
+  const { registry, problems } = assemble(plans, json("data/upstream.json"), json("data/needs.json"), existsSync(at("data/proof.json")) ? json("data/proof.json") : {}, today, before, { endings: json("data/endings.json"), ours, ...(Object.keys(kept).length ? { looks: kept } : {}) });
   if (problems.length) { problems.forEach((p) => console.error("WRONG", p)); process.exit(1); }
   mkdirSync(at("v2/"), { recursive: true });
   writeFileSync(at("v2/registry.json"), JSON.stringify(registry) + "\n");
