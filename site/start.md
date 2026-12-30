@@ -12,7 +12,7 @@ Ask with only the words they used. **Ask them nothing before this: no form, no l
 curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight
 ```
 
-The first paragraph that comes back is the answer. Pass it on in a few lines, with the page it rests on. `--json` puts the same under `short`, with each page and the day it was read. More words can be added when they were really said: the program (`in opencode`, `in claude code`, `in codex`, `in my own program`), `with me there`, `for work` or `for myself`, `never spending extra`. It needs Node.js 22.18 or later, and leaves nothing behind.
+The first paragraph that comes back is the whole answer. Pass it on in a few lines, with the page it rests on. `--json` puts the same under `short`, with each page and the day it was read. More words can be added when they were really said: the program (`in opencode`, `in claude code`, `in codex`, `in my own program`), `with me there`, `for work` or `for myself`, `never spending extra`. It needs Node.js 22.18 or later, and leaves nothing behind.
 
 They pay for a plan it didn't find? Name it, once Routes is installed: `routes can_i_use model=glm-5.4 unattended=true owned_tiers="OpenCode Go Plus"`.
 
@@ -31,9 +31,9 @@ The second line only shows what it would change in Claude Code, OpenCode, Codex,
 
 If they named plans, save them, so nobody asks again: `~/.local/bin/routes mine add "OpenCode Go Plus, Claude Ultra"`
 
-## 3. Before you really run something
+## 3. Later, and only if they ask you to run the job itself
 
-The answer above is for a person. Before a job is started, give the whole of it: the model, the program, whether anybody is there, for work or not, and whether it may spend more.
+**Asked a question? You finished at step 1. Asked to set it up too? You finished at step 2.** This part is for the moment before a job is really started. Then give the whole of it: the model, the program, whether anybody is there, for work or not, and whether it may spend more.
 
 <terminal run="routes glm-5.4 in my own program overnight for work never spending extra" mine="vercel-token-pass-plus">
 
