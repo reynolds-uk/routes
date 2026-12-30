@@ -1,0 +1,77 @@
+{
+ "plan:vercel-pro": {
+  "say": "The Vercel team is on the paid Pro plan.",
+  "ask": "Is this Vercel team on the paid Pro plan?",
+  "who": "person"
+ },
+ "tool:on-list": {
+  "say": "The tool is one the company names as supported.",
+  "ask": "Is the tool on the company's supported list?",
+  "who": "app"
+ },
+ "app:open-source": {
+  "say": "Your app is open source.",
+  "ask": "Is the app open source?",
+  "who": "app"
+ },
+ "app:runs-locally": {
+  "say": "Your app runs on its owner's own machine, not on your servers.",
+  "ask": "Does the app run on its owner's own machine?",
+  "who": "app"
+ },
+ "app:coding-agent-traffic": {
+  "say": "Your app works like a coding agent and sends the same kind of requests.",
+  "ask": "Does the app work like a coding agent?",
+  "who": "app"
+ },
+ "app:sends-session-id": {
+  "say": "Your app names itself and sends one steady session number for each conversation.",
+  "ask": "Does the app name itself and send a steady session number?",
+  "who": "app"
+ },
+ "app:uses-copilot-sdk": {
+  "say": "Your app is built on GitHub's Copilot SDK.",
+  "ask": "Is the app built on GitHub's Copilot SDK?",
+  "who": "app"
+ },
+ "app:google-eligible": {
+  "say": "Google counts your app as eligible for its trial.",
+  "ask": "Does Google count the app as eligible?",
+  "who": "app"
+ },
+ "use:personal": {
+  "say": "The work is personal, not for a business.",
+  "ask": "Is this for personal use, not for a business?",
+  "who": "person"
+ },
+ "use:ordinary-individual": {
+  "say": "The use is what one person would ordinarily do.",
+  "ask": "Is this no more than one person would ordinarily do?",
+  "who": "person"
+ },
+ "person:present": {
+  "say": "A person is there while it runs.",
+  "ask": "Is a person there while it runs?",
+  "who": "app"
+ },
+ "terms:kilo-end-users": {
+  "say": "Your use of Kilo's API keeps to its terms for bringing it to your own users.",
+  "ask": "Have you checked that this keeps to Kilo's terms?",
+  "who": "person"
+ },
+ "no-credits-held": {
+  "say": "The account holds no bought credits, and no automatic top-up is on.",
+  "ask": "Is it true that the account holds no bought credits, and that no automatic top-up is on?",
+  "who": "person"
+ },
+ "no-auto-top-up": {
+  "say": "Automatic top-up is off.",
+  "ask": "Is automatic top-up off?",
+  "who": "person"
+ },
+ "share:inside-one-team": {
+  "say": "Only people in the same team share it.",
+  "ask": "Is it only for people in the same team?",
+  "who": "person"
+ }
+}

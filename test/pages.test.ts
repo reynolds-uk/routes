@@ -1,3 +1,4 @@
+import "./held/use.ts";
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +9,7 @@ import { REVIEW } from "../tools/build.ts";
 import { cited, due, look, mayRead, plain, report, weigh, words, type PageState } from "../tools/pages.ts";
 import { factAt, material, review } from "../tools/review.ts";
 
-const load = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8")), P = ["opencode-go", "vercel-token-pass", "synthetic"].map((n) => load(`data/plans/${n}.json`)), U = "https://example.test/";
+const load = (p: string) => JSON.parse(readFileSync(new URL(/^(v2|data)\//.test(p) ? `./held/${p}` : `../${p}`, import.meta.url), "utf8")), P = ["opencode-go", "vercel-token-pass", "synthetic"].map((n) => load(`data/plans/${n}.json`)), U = "https://example.test/";
 const F = [{ plan: "x", path: "price", kind: "price" as const, material: true, read: "2026-12-30" }], page = ["Plans", "Go costs $10 a month", "Go Plus costs $40 a month", "Hello there everyone", "Something about nothing", "Lots of models to choose from"];
 const see = (days: string[][], marks = ["$10", "$40"]) => { let s: PageState | undefined, f; for (const [i, l] of days.entries()) ({ finding: f, state: s } = weigh(U, l, s, F, marks, `2027-01-0${i + 1}`)); return { f: f!, s: s! }; };
 
@@ -46,7 +47,7 @@ test("every fact with a page is watched, and what matters most is marked", () =>
   assert.equal(factAt(P[0], "tiers>opencode-go>price>amount")!.path, "price");
 });
 test("a fact is confirmed or changed only with words that are on the page, and by two people if it is material", async () => {
-  const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "desk-"))}/`); cpSync(new URL("../data/plans", import.meta.url), new URL("plans", dir), { recursive: true });
+  const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "desk-"))}/`); cpSync(new URL("./held/data/plans", import.meta.url), new URL("plans", dir), { recursive: true });
   const get = (async (u: string) => u.endsWith("robots.txt") ? new Response("") : new Response(`<p>${["Go costs $12 a month", ...page].join("</p><p>")}</p>`, { headers: { "content-type": "text/html" } })) as unknown as typeof fetch, d = { dir, day: "2027-01-05", get }, plan = () => JSON.parse(readFileSync(new URL("plans/opencode-go.json", dir), "utf8"));
   await assert.rejects(review(d, ["confirm", "opencode-go", "price"], { by: "a" }), /--quote/); await assert.rejects(review(d, ["confirm", "opencode-go", "price"], { by: "a", quote: "Go costs $99 a month" }), /aren't on/); assert.equal(plan().price.read, "2026-12-30");
   await review(d, ["confirm", "opencode-go", "price"], { by: "a", quote: "Go Plus costs $40 a month" }); assert.equal(plan().price.read, "2027-01-05");

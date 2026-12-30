@@ -1,4 +1,5 @@
 // What the strategy review of the 30th December found, and what it asked for.
+import "./held/use.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -8,7 +9,7 @@ import { answer, session } from "../src/mcp.ts";
 import { open } from "../src/open.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 
-const registry = JSON.parse(readFileSync(new URL("../v2/registry.json", import.meta.url), "utf8")) as Registry;
+const registry = JSON.parse(readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8")) as Registry;
 const R = (d = "2026-12-30") => new Routes(registry, new Date(`${d}T12:00:00Z`)), run = (n: string, a: object, d?: string) => runTool(R(d), n, a).result as any;
 const live = async () => open({ home: "/nonexistent-routes", address: false, now: () => new Date("2026-12-30T12:00:00Z") });
 const go = { model: "glm-5.4", application: "opencode", unattended: false, business: false, noExtraSpend: true, mine: [{ tier: "opencode-go-plus" }] }, OC = "opencode-go/opencode";
@@ -119,7 +120,7 @@ test("news an app fails to take is told again; a job that didn't change is left 
   await assert.rejects(w.tick()); await w.tick(); await w.tick(); assert.equal(tries, 2); w.stop();
 });
 test("our own words match the code: tools, statuses and the plans we say we hold", () => {
-  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8"), readme = read("README.md");
+  const read = (p: string) => readFileSync(new URL(/^(v2|data)\//.test(p) ? `./held/${p}` : `../${p}`, import.meta.url), "utf8"), readme = read("README.md");
   for (const s of ["ready", "requires_configuration", "uncertain", "incompatible"]) assert.match(readme, new RegExp(`\\| \`${s}\` \\|`));
   assert.match(readme, new RegExp(`holds ${registry.plans.length} plans`)); assert.equal(registry.plans.some((p) => p.routes.some((r) => r.proof.state === "tested")), !/No route has yet been tried/.test(readme));
 });

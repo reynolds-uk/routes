@@ -1,0 +1,187 @@
+{
+  "id": "kimi-code",
+  "name": "Kimi Code (Kimi membership)",
+  "company": "Moonshot AI",
+  "kind": "allowance",
+  "models_dev": [
+    "kimi-code-plan-global"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Paid by the year: Plus $180, Pro $372, Max $948, Ultra $1,908.",
+    "source": "https://www.kimi.com/membership/pricing",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "kimi-plus",
+      "name": "Plus",
+      "price": {
+        "amount": 19,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "kimi-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 39,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "kimi-max",
+      "name": "Max",
+      "price": {
+        "amount": 99,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "kimi-ultra",
+      "name": "Ultra",
+      "price": {
+        "amount": 199,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "One monthly amount shared with Kimi on the web, and a rolling 5-hour limit. The weekly limit has been removed. The size is not given on the pages read.",
+    "source": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Rolling 5 hours, and monthly.",
+    "source": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "K3.2 Flash, K3.1 Pro and K3 on Plus and above; the faster ones on Pro and above. Two older names stop on the 12th of January 2027.",
+    "source": "https://www.kimi.com/code/docs/en/",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://www.kimi.com/code/docs/en/",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://www.kimi.com/code/docs/en/",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "models_from": "kimi-code-plan-global",
+  "routes": [
+    {
+      "id": "kimi-code/key",
+      "name": "Kimi Code key, in another coding tool",
+      "tools": {
+        "is": "yes",
+        "text": "Coding tools that keep their true name. Kimi has guides for these.",
+        "source": "https://www.kimi.com/code/docs/en/",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code",
+          "opencode",
+          "codex"
+        ]
+      },
+      "rules": {
+        "own_software": {
+          "is": "no",
+          "text": "For your own product Kimi says to use its paid platform instead.",
+          "source": "https://www.kimi.com/code/docs/en/",
+          "read": "2026-12-30"
+        }
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "Both common styles, with separate addresses for China.",
+          "source": "https://www.kimi.com/code/docs/en/",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://api.kimi.ai/coding/v1"
+          },
+          {
+            "style": "anthropic",
+            "base": "https://api.kimi.ai/coding/"
+          }
+        ],
+        "headers": [
+          {
+            "name": "user-agent",
+            "value": "the tool's true name; changing it can end the membership"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Stops, unless 'Extra Usage' is on. Without a monthly cap there is no limit to what it spends.",
+          "source": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "Kimi, Subscription",
+            "setting": "Extra Usage",
+            "value": "off, or a monthly cap",
+            "code": "set:kimi-extra-usage-off",
+            "ask": "Is Kimi's 'Extra Usage' off?"
+          }
+        ]
+      },
+      "usage": {
+        "is": "not_said",
+        "source": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
+        "read": "2026-12-30",
+        "text": "Shown in the console and by /usage in Kimi's own tool."
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Subscribe, and leave 'Extra Usage' off."
+        },
+        {
+          "who": "person",
+          "do": "Create a key in the Kimi Code Console (it is shown once) and put it straight into the tool."
+        },
+        {
+          "who": "agent",
+          "do": "Set https://api.kimi.ai/coding/v1 and leave the tool's own name unchanged."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

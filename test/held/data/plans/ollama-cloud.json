@@ -1,0 +1,241 @@
+{
+  "id": "ollama-cloud",
+  "name": "Ollama",
+  "company": "Ollama",
+  "kind": "allowance",
+  "models_dev": [
+    "ollama-cloud"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Pro is $200 when paid by the year.",
+    "source": "https://ollama.com/pricing",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "ollama-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "monthly billing; $200 a year"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 60,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ollama-max",
+      "name": "Max",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 300,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Credits at Ollama's listed price for each model. DeepSeek V4.1 Flash and V4 Pro cost half outside 12:00 to 18:00 UTC on weekdays. Pro runs 3 requests at once, Max 10.",
+    "source": "https://ollama.com/pricing",
+    "read": "2026-12-30",
+    "quiet_hours": {
+      "multiplier": 0.5,
+      "peak_utc": "Mon-Fri 12:00-18:00",
+      "only": [
+        "deepseek-v4.1-flash",
+        "deepseek-v4-pro"
+      ]
+    }
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Monthly, on the day the subscription began. Nothing carries over.",
+    "source": "https://ollama.com/pricing",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Listed with prices on the pricing page.",
+    "source": "https://ollama.com/pricing",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "own_software": {
+      "is": "yes",
+      "text": "A key is offered for programs that call the service directly.",
+      "source": "https://docs.ollama.com/api/authentication",
+      "read": "2026-12-30"
+    },
+    "unattended": {
+      "is": "not_said",
+      "source": "https://docs.ollama.com/api/authentication",
+      "read": "2026-12-30",
+      "text": "The terms forbid automated access without permission, in general words; the API is itself for programs."
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://ollama.com/terms",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "no",
+      "text": "One account for each person. A Team plan exists.",
+      "source": "https://ollama.com/pricing",
+      "read": "2026-12-30"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "Not kept and never trained on. Hosted mainly in the United States, sometimes Europe.",
+    "source": "https://docs.ollama.com/cloud/faq",
+    "read": "2026-12-30"
+  },
+  "models_from": "ollama-cloud",
+  "routes": [
+    {
+      "id": "ollama-cloud/key",
+      "name": "Ollama key",
+      "tools": {
+        "is": "yes",
+        "text": "Direct calls from any program.",
+        "source": "https://docs.ollama.com/api/authentication",
+        "read": "2026-12-30"
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "The same style as Ollama on your own machine, and both common styles.",
+          "source": "https://docs.ollama.com/api/authentication",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://ollama.com/v1"
+          },
+          {
+            "style": "ollama",
+            "base": "https://ollama.com/api"
+          }
+        ],
+        "usage_url": "https://ollama.com/api/balance"
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "Bought credits are spent after the included ones. Whether Pro or Max can buy more by itself is not said.",
+          "source": "https://ollama.com/pricing",
+          "read": "2026-12-30"
+        },
+        "needs": [
+          "no-credits-held"
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "What is left of included and bought credits.",
+        "source": "https://docs.ollama.com/cloud/usage",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Subscribe on Ollama's pricing page. Buy no extra credits."
+        },
+        {
+          "who": "person",
+          "do": "Create a key at https://ollama.com/settings/keys and put it straight into the app's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set https://ollama.com/v1 and choose a model."
+        },
+        {
+          "who": "agent",
+          "do": "Read the balance address, send one short test, read it again."
+        }
+      ]
+    },
+    {
+      "id": "ollama-cloud/local-sign-in",
+      "name": "Through Ollama on your own machine",
+      "tools": {
+        "is": "yes",
+        "text": "Any program that uses the Ollama on your machine, by choosing a model whose name ends in :cloud.",
+        "source": "https://docs.ollama.com/api/authentication",
+        "read": "2026-12-30"
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "stated",
+          "text": "Sign in to Ollama once; it adds the sign-in to cloud requests. No key.",
+          "source": "https://docs.ollama.com/api/authentication",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "ollama",
+            "base": "http://localhost:11434"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "Bought credits are spent after the included ones. Whether Pro or Max can buy more by itself is not said.",
+          "source": "https://ollama.com/pricing",
+          "read": "2026-12-30"
+        },
+        "needs": [
+          "no-credits-held"
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "What is left of included and bought credits.",
+        "source": "https://docs.ollama.com/cloud/usage",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Run 'ollama signin' on the machine."
+        },
+        {
+          "who": "agent",
+          "do": "Use a model name ending in :cloud on the local address. Such a request leaves the machine."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "no",
+    "keeps_it": "none"
+  }
+}

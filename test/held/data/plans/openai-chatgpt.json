@@ -1,0 +1,286 @@
+{
+  "id": "openai-chatgpt",
+  "name": "ChatGPT",
+  "company": "OpenAI",
+  "kind": "allowance",
+  "models_dev": [
+    "openai-chatgpt",
+    "openai-codex"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Pro is sold at $100, $200 and $500. Business costs less when billed by the year.",
+    "source": "https://learn.chatgpt.com/docs/pricing",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "openai-chatgpt-go",
+      "name": "Go",
+      "price": {
+        "amount": 8,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "openai-chatgpt-plus",
+      "name": "Plus",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "messages",
+        "amount": null,
+        "amount_is": "estimate",
+        "note": "For Codex, by model, per 5 hours: GPT-6.3 Astra 18-150, GPT-6.2 Sol 17-180, GPT-6 Luna 350-3,000.",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5
+          },
+          {
+            "name": "week",
+            "note": "May also apply; no number given."
+          }
+        ]
+      }
+    },
+    {
+      "id": "openai-chatgpt-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "from; also $200 and $500"
+      },
+      "allowance": {
+        "unit": "messages",
+        "amount": null,
+        "amount_is": "not_said",
+        "note": "No 5-hour limit at present.",
+        "windows": [
+          {
+            "name": "week",
+            "note": "May also apply; no number given."
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "OpenAI gives ranges, not promises. An app using the plan can also have a limit of its own, set by the person in ChatGPT.",
+    "source": "https://learn.chatgpt.com/docs/pricing",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "The usage page shows when.",
+    "source": "https://learn.chatgpt.com/docs/pricing",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Differs by plan and by route. Ask the models address after signing in.",
+    "source": "https://developers.openai.com/siwc/token-sharing-open-source",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://developers.openai.com/siwc/token-sharing-open-source",
+      "read": "2026-12-30",
+      "text": "Running on a self-hosted machine is documented, and the token renews itself there. Nothing says whether work with no person present is allowed."
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://developers.openai.com/siwc/token-sharing-open-source",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "openai-chatgpt/codex",
+      "name": "OpenAI's own Codex",
+      "tools": {
+        "is": "limited",
+        "text": "Codex itself: command line, editor, web and phone.",
+        "source": "https://learn.chatgpt.com/docs/pricing",
+        "read": "2026-12-30",
+        "names": [
+          "codex"
+        ],
+        "needs": [
+          "tool:on-list"
+        ],
+        "names_complete": true
+      },
+      "models_from": "openai-codex",
+      "rules": {
+        "own_software": {
+          "is": "no",
+          "text": "This route is OpenAI's own program. For another program use the sign-in route, or a key.",
+          "source": "https://learn.chatgpt.com/docs/pricing",
+          "read": "2026-12-30"
+        },
+        "unattended": {
+          "is": "yes",
+          "text": "Codex SDK, 'codex exec' and scripted workflows are listed for Plus and Pro. Access tokens for trusted automation are for Business and up.",
+          "source": "https://learn.chatgpt.com/docs/pricing",
+          "read": "2026-12-30"
+        }
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "stated",
+          "text": "Sign in inside Codex.",
+          "source": "https://learn.chatgpt.com/docs/pricing",
+          "read": "2026-12-30"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "Plus and Pro can automatically use ChatGPT credits the person already holds. Whether credits can top themselves up was not found.",
+          "source": "https://learn.chatgpt.com/docs/pricing",
+          "read": "2026-12-30"
+        },
+        "needs": [
+          "no-credits-held"
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "The usage page, or /status inside Codex.",
+        "source": "https://learn.chatgpt.com/docs/pricing",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Install Codex from OpenAI and sign in there with ChatGPT."
+        }
+      ]
+    },
+    {
+      "id": "openai-chatgpt/sign-in-with-chatgpt",
+      "name": "Sign in with ChatGPT, inside another app",
+      "status": "preview",
+      "tools": {
+        "is": "yes",
+        "text": "Any app that has built it in.",
+        "source": "https://developers.openai.com/siwc/token-sharing-open-source",
+        "read": "2026-12-30"
+      },
+      "models_from": "openai-chatgpt",
+      "rules": {
+        "own_software": {
+          "is": "limited",
+          "text": "Official route in preview, 'Sign in with ChatGPT', for open-source and locally hosted apps. Paid or remotely hosted apps must ask OpenAI. The person can see and limit each app.",
+          "source": "https://developers.openai.com/siwc/token-sharing-open-source",
+          "read": "2026-12-30",
+          "needs": [
+            "app:open-source",
+            "app:runs-locally"
+          ]
+        }
+      },
+      "connect": {
+        "sign_in": "oauth",
+        "fact": {
+          "is": "stated",
+          "text": "Sign-in only; no key. Requests must be streamed and not stored. No temperature, output cap or background mode.",
+          "source": "https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-responses",
+            "base": "https://api.openai.com/v1"
+          }
+        ],
+        "scopes": [
+          "chatgpt.tokens.use.direct"
+        ],
+        "list_models": "https://api.openai.com/v1/models",
+        "must_send": {
+          "store": false,
+          "stream": true
+        },
+        "must_not_send": [
+          "background",
+          "conversation",
+          "max_output_tokens",
+          "max_tool_calls",
+          "metadata",
+          "moderation",
+          "multi_agent",
+          "prompt",
+          "prompt_cache_retention",
+          "safety_identifier",
+          "temperature",
+          "top_logprobs",
+          "top_p",
+          "truncation",
+          "user"
+        ]
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Through Sign in with ChatGPT the request stops with an error and is never moved to another way of paying. Separately, Plus and Pro can use ChatGPT credits the person already holds.",
+          "source": "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery",
+          "read": "2026-12-30"
+        },
+        "needs": [
+          "no-credits-held"
+        ]
+      },
+      "usage": {
+        "is": "not_said",
+        "source": "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery",
+        "read": "2026-12-30",
+        "text": "A limit error doesn't say when it resets. The person looks in ChatGPT, Settings, Usage."
+      },
+      "steps": [
+        {
+          "who": "agent",
+          "do": "Check the app offers 'Sign in with ChatGPT' with plan use. A program without it needs an ordinary OpenAI key, which is paid for separately."
+        },
+        {
+          "who": "person",
+          "do": "Press Continue with ChatGPT in the app, sign in on OpenAI's page, and allow the use of the plan."
+        },
+        {
+          "who": "person",
+          "do": "In ChatGPT's usage settings, set a limit for the app."
+        },
+        {
+          "who": "agent",
+          "do": "Ask the models address which models this account has, then send one short test request."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

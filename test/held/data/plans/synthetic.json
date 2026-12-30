@@ -1,0 +1,211 @@
+{
+  "id": "synthetic",
+  "name": "Synthetic",
+  "company": "Synthetic",
+  "kind": "allowance",
+  "models_dev": [
+    "synthetic"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Monthly.",
+    "source": "https://synthetic.new/pricing",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "synthetic-go",
+      "name": "Go",
+      "price": {
+        "amount": 9,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": null,
+        "amount_is": "not_said",
+        "windows": [
+          {
+            "name": "week",
+            "resets": "2% back every 202 minutes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "synthetic-standard",
+      "name": "Standard",
+      "price": {
+        "amount": 30,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": null,
+        "amount_is": "not_said",
+        "windows": [
+          {
+            "name": "week",
+            "resets": "2% back every 202 minutes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "synthetic-big",
+      "name": "Big",
+      "price": {
+        "amount": 90,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": null,
+        "amount_is": "not_said",
+        "windows": [
+          {
+            "name": "week",
+            "resets": "2% back every 202 minutes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "synthetic-bigger",
+      "name": "Bigger",
+      "price": {
+        "amount": 300,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": null,
+        "amount_is": "not_said",
+        "windows": [
+          {
+            "name": "week",
+            "resets": "2% back every 202 minutes"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "A weekly amount of credits. The size is not given as a number; the pricing page estimates tokens by model instead. No 5-hour or monthly limit.",
+    "source": "https://synthetic.new/rate-limits",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "2% comes back every 202 minutes. The company's pages disagree about the free full reset: the rate-limits text gives it to Standard and above, the plan lists give it to Go too.",
+    "source": "https://synthetic.new/rate-limits",
+    "read": "2026-12-30",
+    "conflict": true
+  },
+  "models": {
+    "is": "stated",
+    "text": "Read the list from the models address.",
+    "source": "https://dev.synthetic.new/docs/api/overview",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "own_software": {
+      "is": "not_said",
+      "source": "https://dev.synthetic.new/docs/api/overview",
+      "read": "2026-12-30",
+      "text": "An API is offered and documented for building with. No page read states a rule for the plans."
+    },
+    "unattended": {
+      "is": "not_said",
+      "source": "https://dev.synthetic.new/docs/api/overview",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_checked",
+      "text": "The terms page was not found."
+    },
+    "sharing": {
+      "is": "not_checked",
+      "text": "The terms page was not found."
+    }
+  },
+  "data": {
+    "is": "not_checked",
+    "text": "Its pages say it is private; the policy itself was not read."
+  },
+  "models_from": "synthetic",
+  "routes": [
+    {
+      "id": "synthetic/key",
+      "name": "Synthetic key",
+      "tools": {
+        "is": "not_said",
+        "source": "https://dev.synthetic.new/docs/api/overview",
+        "read": "2026-12-30"
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "Both common styles.",
+          "source": "https://dev.synthetic.new/docs/api/overview",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://api.synthetic.new/v1"
+          }
+        ],
+        "list_models": "https://api.synthetic.new/v1/models",
+        "usage_url": "https://api.synthetic.new/v2/quotas"
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "Every plan allows extra use at API prices. Whether that is on from the start, or can be turned off, is not said.",
+          "source": "https://synthetic.new/pricing",
+          "read": "2026-12-30"
+        }
+      },
+      "usage": {
+        "is": "stated",
+        "text": "Limit, use so far and when it renews. Asking does not count against the plan.",
+        "source": "https://dev.synthetic.new/docs/synthetic/quotas",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Before paying, ask Synthetic whether extra use can be turned off. Nothing published says."
+        },
+        {
+          "who": "person",
+          "do": "Choose a plan and pay."
+        },
+        {
+          "who": "person",
+          "do": "Create a key and put it straight into the app's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set https://api.synthetic.new/v1 and send one short test request."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

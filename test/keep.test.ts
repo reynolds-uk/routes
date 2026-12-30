@@ -1,4 +1,5 @@
 // The service that runs with nobody there, on a made-up internet and a made-up calendar.
+import "./held/use.ts";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import { discover } from "../tools/discover.ts";
 import { dayIn, lookEndings, parse, type Maker } from "../tools/endings.ts";
 import { listed, turn, worth, type Memory } from "../tools/keep.ts";
 
-const load = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8")), carriers = load("data/upstream.json").carriers, registry = load("v2/registry.json") as Registry;
+const load = (p: string) => JSON.parse(readFileSync(new URL(/^(v2|data)\//.test(p) ? `./held/${p}` : `../${p}`, import.meta.url), "utf8")), carriers = load("data/upstream.json").carriers, registry = load("v2/registry.json") as Registry;
 const M: Maker = { maker: "anthropic", url: "https://ends.test/a.md", source: "https://ends.test/a" }, TABLE = (day: string) => `| API model name | State | Tentative retirement date |\n|:--|:--|:--|\n| claude-opus-4-5-20251101 | Deprecated | ${day} |\n| claude-opus-4-6 | Active | Not sooner than February 5, 2027 |\n| claude-opus-4-7 | Active | Not sooner than April 16, 2027 |\n| claude-sonnet-4-6 | Active | Not sooner than February 17, 2027 |\n| claude-haiku-4-5-20251001 | Active | Not sooner than October 15, 2026 |\n| claude-x | Active | To be announced |\n`;
 const page = (extra = "") => `<html><body>${["Plans and prices", "$10 a month", "$20 a month", "$40 a month", "You may use it in your own software", "Limits start again each month", "A line about nothing", extra].map((l) => `<p>${l}</p>`).join("")}</body></html>`;
 const web = (o: { price?: string; ends?: string; down?: boolean }) => (async (u: string | URL) => { const s = String(u); if (o.down) throw new Error("no way out"); if (s.endsWith("robots.txt")) return new Response("", { status: 404 }); if (s.startsWith("https://ends.test")) return new Response(TABLE(o.ends ?? "January 22, 2027")); return new Response(page(s.includes("synthetic.new/pricing") ? o.price : ""), { headers: { "content-type": "text/html" } }); }) as typeof fetch;
@@ -47,7 +48,7 @@ test("days go by with nobody there: unchanged pages hold their facts, a changed 
 });
 test("plans we don't hold are found, told once, and never added", () => {
   const d = mkdtempSync(join(tmpdir(), "routes-md-")), put = (p: string, name: string, cost: string) => { mkdirSync(join(d, "providers", p, "models"), { recursive: true }); writeFileSync(join(d, "providers", p, "provider.toml"), `name = "${name}"\ndoc = "https://${p}.test"\n`); for (const n of ["a", "b"]) writeFileSync(join(d, "providers", p, "models", `${n}.toml`), `name = "${n}"\n[cost]\ninput = ${cost}\noutput = ${cost}\n`); };
-  put("new-pass", "New Pass", "1.5"); put("quiet", "Quiet", "0"); put("by-the-token", "Tokens", "2"); put("zai-coding-plan", "Z.ai", "0"); const plans = readdirSync(new URL("../data/plans/", import.meta.url)).map((f) => load(`data/plans/${f}`));
+  put("new-pass", "New Pass", "1.5"); put("quiet", "Quiet", "0"); put("by-the-token", "Tokens", "2"); put("zai-coding-plan", "Z.ai", "0"); const plans = readdirSync(new URL("./held/data/plans/", import.meta.url)).map((f) => load(`data/plans/${f}`));
   assert.deepEqual(discover(d, plans, {}).map((l) => l.id), ["plan:new-pass", "plan:quiet"]); assert.deepEqual(discover(d, plans, { "plan:quiet": { is: "no", day: "2027-01-01", why: "Free models only." } }).map((l) => l.id), ["plan:new-pass"]);
 });
 test("a new registry goes out only for something a reader would see, or once a week", () => {

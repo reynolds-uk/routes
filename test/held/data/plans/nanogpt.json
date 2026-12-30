@@ -1,0 +1,171 @@
+{
+  "id": "nanogpt",
+  "name": "NanoGPT Pro",
+  "company": "NanoGPT",
+  "kind": "allowance",
+  "models_dev": [
+    "nano-gpt"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Monthly.",
+    "source": "https://nano-gpt.com/pricing",
+    "read": "2026-12-29"
+  },
+  "tiers": [
+    {
+      "id": "nanogpt-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 12,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "input_tokens",
+        "amount": 60000000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "week",
+            "resets": "Monday 00:00 UTC"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "60 million tokens sent a week. Tokens received are free on included models. Twenty models count double, GLM 5.4 and MiniMax M4 among them. Repeated (cached) text counts in full. 100 images a day.",
+    "source": "https://nano-gpt.com/pricing",
+    "read": "2026-12-29"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Monday 00:00 UTC, whatever day you subscribed.",
+    "source": "https://nano-gpt.com/legal/terms-of-service",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Changes without notice. Models outside the plan are charged to the balance.",
+    "source": "https://nano-gpt.com/pricing",
+    "read": "2026-12-29",
+    "ids": {
+      "zhipuai/glm-5.4": null,
+      "minimax/MiniMax-M4": null
+    },
+    "complete": false
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://nano-gpt.com/legal/terms-of-service",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "no",
+      "text": "Subscriptions are personal, non-commercial use only. NanoGPT's permission for commercial use, on the same page, covers pay-as-you-go.",
+      "source": "https://nano-gpt.com/legal/terms-of-service",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "no",
+      "text": "One person, one subscription.",
+      "source": "https://nano-gpt.com/legal/terms-of-service",
+      "read": "2026-12-30"
+    }
+  },
+  "data": {
+    "is": "not_checked",
+    "text": "Depends on the company behind each model; NanoGPT lists them in its terms."
+  },
+  "routes": [
+    {
+      "id": "nanogpt/subscription-key",
+      "name": "Key limited to the subscription",
+      "tools": {
+        "is": "not_checked"
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "secondhand",
+          "text": "The subscription has its own address.",
+          "source": "claude/models-brief-2026-12-30.md",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://api.nano-gpt.com/api/subscription/v1"
+          }
+        ]
+      },
+      "rules": {
+        "own_software": {
+          "is": "limited",
+          "text": "The API may be used, but a subscription may not be used to build commercial products.",
+          "source": "https://nano-gpt.com/legal/terms-of-service",
+          "read": "2026-12-30",
+          "needs": [
+            "use:personal"
+          ]
+        }
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Stops until the reset, unless the overage option has been turned on. Models outside the plan are always charged to the balance.",
+          "source": "https://nano-gpt.com/legal/terms-of-service",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "NanoGPT, the key's settings",
+            "setting": "Subscription only",
+            "value": "on",
+            "code": "set:nanogpt-subscription-only",
+            "ask": "Is your NanoGPT key set to 'Subscription only'?"
+          },
+          {
+            "by": "person",
+            "where": "NanoGPT, subscription",
+            "setting": "Overage",
+            "value": "off",
+            "code": "set:nanogpt-overage-off",
+            "ask": "Is overage off on your NanoGPT subscription?"
+          }
+        ]
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "agent",
+          "do": "Ask whether any of the work is for a business. If it is, stop: this plan doesn't allow it."
+        },
+        {
+          "who": "person",
+          "do": "Subscribe, and leave the overage option off."
+        },
+        {
+          "who": "person",
+          "do": "Create a key limited to the subscription and put it straight into the app's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set the subscription address and send one short test request."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

@@ -52,7 +52,8 @@ export async function open(o: OpenOptions = {}): Promise<Live> {
   const wanted = o.address ?? process.env.ROUTES_ADDRESS ?? ADDRESS, address = wanted === false || wanted === "off" ? undefined : wanted;
   const cache = new Cache({ file: join(home, "registry.json"), schema: here("schema/registry.schema.json"), ...(address ? { address } : {}), ...(o.publicKey ? { publicKey: o.publicKey } : {}), ...(o.get ? { get: o.get } : {}) });
   const envHours = Number(process.env.ROUTES_REFRESH_HOURS ?? ""), hours = o.hours ?? (process.env.ROUTES_REFRESH_HOURS && envHours >= 0 ? envHours : 24), pause = Math.min(36e5, hours * 36e5);
-  const seed = here("v2/registry.json") as Registry, held = await cache.read();
+  // ROUTES_SEED: a registry file to begin from, in place of the one that came with the program.
+  const seed = (process.env.ROUTES_SEED ? JSON.parse(readFileSync(process.env.ROUTES_SEED, "utf8")) : here("v2/registry.json")) as Registry, held = await cache.read();
   let routes = new Routes(held && (held.registry.built >= seed.built || held.skip) ? held.registry : seed, now), tried = 0, going: Promise<unknown> | undefined;
   const refresh = async (force = false) => {
     const r = await cache.refresh(force ? 0 : hours, now());

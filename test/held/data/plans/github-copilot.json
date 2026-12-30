@@ -1,0 +1,199 @@
+{
+  "id": "github-copilot",
+  "name": "GitHub Copilot",
+  "company": "GitHub",
+  "kind": "allowance",
+  "models_dev": [
+    "github-copilot"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Individual plans.",
+    "source": "https://docs.github.com/en/copilot/get-started/plans",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "github-copilot-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 10,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 1500,
+        "amount_is": "exact",
+        "note": "1 credit is $0.01. 1,000 are fixed; the rest may change.",
+        "windows": [
+          {
+            "name": "month",
+            "resets": "1st of the month, 00:00 UTC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "github-copilot-pro-plus",
+      "name": "Pro+",
+      "price": {
+        "amount": 39,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 7000,
+        "amount_is": "exact",
+        "note": "1 credit is $0.01. 3,900 are fixed; the rest may change.",
+        "windows": [
+          {
+            "name": "month",
+            "resets": "1st of the month, 00:00 UTC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "github-copilot-max",
+      "name": "Max",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 20000,
+        "amount_is": "exact",
+        "note": "1 credit is $0.01. 10,000 are fixed; the rest may change.",
+        "windows": [
+          {
+            "name": "month",
+            "resets": "1st of the month, 00:00 UTC"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Credits are spent at each model's price for tokens. Part of the amount is fixed and part GitHub may change.",
+    "source": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "The 1st of each calendar month, 00:00 UTC, whatever the billing day. Nothing carries over.",
+    "source": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Differs by plan.",
+    "source": "https://docs.github.com/en/copilot/get-started/plans",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "unattended": {
+      "is": "yes",
+      "text": "The SDK's sign-in table lists automation as a use that needs a subscription.",
+      "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_checked",
+      "text": "Business and Enterprise plans exist."
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "models_from": "github-copilot",
+  "routes": [
+    {
+      "id": "github-copilot/sdk",
+      "name": "Copilot SDK or command line",
+      "tools": {
+        "is": "limited",
+        "text": "GitHub's own programs and apps built on its SDK.",
+        "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate",
+        "read": "2026-12-30",
+        "names": [
+          "copilot-cli"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "rules": {
+        "own_software": {
+          "is": "limited",
+          "text": "Through GitHub's Copilot SDK, including apps where each person signs in with GitHub and uses their own subscription.",
+          "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate",
+          "read": "2026-12-30",
+          "needs": [
+            "app:uses-copilot-sdk"
+          ]
+        }
+      },
+      "connect": {
+        "sign_in": "oauth",
+        "fact": {
+          "is": "stated",
+          "text": "Through the Copilot SDK or command line.",
+          "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate",
+          "read": "2026-12-30"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Carrying on needs a budget the person sets. Use beyond the plan is billed afterwards, even after cancelling.",
+          "source": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "GitHub, billing, budgets",
+            "setting": "Additional usage budget",
+            "value": "$0",
+            "code": "set:copilot-extra-budget-zero",
+            "ask": "Is GitHub Copilot's additional usage budget $0?"
+          }
+        ]
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Subscribe on GitHub and leave the additional-usage budget at $0."
+        },
+        {
+          "who": "person",
+          "do": "Sign in to the Copilot command line, or press the app's GitHub sign-in."
+        },
+        {
+          "who": "agent",
+          "do": "Use the Copilot SDK; do not call the service in any other way."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

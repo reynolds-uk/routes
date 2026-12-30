@@ -1,0 +1,137 @@
+{
+  "id": "mistral-vibe",
+  "name": "Mistral Vibe",
+  "company": "Mistral",
+  "kind": "allowance",
+  "models_dev": [
+    "mistral"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Excludes tax.",
+    "source": "https://mistral.ai/pricing/",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "mistral-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 14.99,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra"
+      }
+    },
+    {
+      "id": "mistral-max",
+      "name": "Max",
+      "price": {
+        "amount": 74.99,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 5,
+        "amount_is": "relative",
+        "note": "5 times Pro in Vibe.",
+        "windows": []
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "No number is given for coding. Max is 5 times Pro.",
+    "source": "https://mistral.ai/pricing/",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "not_said",
+    "source": "https://mistral.ai/pricing/",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Mistral 5 Flash and Nano are named.",
+    "source": "https://mistral.ai/pricing/",
+    "read": "2026-12-30",
+    "complete": false,
+    "makers": [
+      "mistral"
+    ]
+  },
+  "rules": {
+    "own_software": {
+      "is": "not_said",
+      "source": "https://mistral.ai/pricing/",
+      "read": "2026-12-30",
+      "text": "Vibe's own command line, editor add-on, web and phone apps are listed. Nothing about other programs."
+    },
+    "unattended": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "Training can be turned off.",
+    "source": "https://mistral.ai/pricing/",
+    "read": "2026-12-30"
+  },
+  "routes": [
+    {
+      "id": "mistral-vibe/vibe",
+      "name": "Mistral's own Vibe",
+      "tools": {
+        "is": "limited",
+        "text": "Vibe's own command line, editor add-on, web and phone apps.",
+        "source": "https://mistral.ai/pricing/",
+        "read": "2026-12-30",
+        "names": [
+          "vibe"
+        ],
+        "needs": [
+          "tool:on-list"
+        ],
+        "names_complete": true
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked",
+          "text": "The Mistral API is separate and paid by use."
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "Use can be extended with pay-as-you-go credits.",
+          "source": "https://mistral.ai/pricing/",
+          "read": "2026-12-30"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Use Vibe's own apps. For another program, make a Mistral API key, which is paid for separately."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "can_turn_off",
+    "keeps_it": "not_held"
+  }
+}

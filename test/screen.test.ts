@@ -1,4 +1,5 @@
 // The screens a person moves about in: what keys mean, what is drawn, and that nothing anybody presses can break it.
+import "./held/use.ts";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import { Routes } from "../src/index.ts";
 import { asked, readJob } from "../src/say.ts";
 import { bare, clip, depthOf, Left, mark, near, readKeys, view, wide, wordmark, type Depth, type Key, type Screen } from "../src/screen.ts";
 
-const R = new Routes(JSON.parse(readFileSync(new URL("../v2/registry.json", import.meta.url), "utf8")), new Date("2026-12-30T12:00:00Z"));
+const R = new Routes(JSON.parse(readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8")), new Date("2026-12-30T12:00:00Z"));
 const NAMED: Record<string, Key> = Object.fromEntries((["up", "down", "left", "right", "enter", "esc", "tab", "back", "home", "end", "pageup", "pagedown", "clear", "resize"] as const).map((name) => [name, { name }]));
 /** A screen with no terminal: it takes keys from a list, keeps what was drawn, and leaves when the keys run out. */
 function pretend(keys: Iterator<string>, cols = 100, rows = 30, depth: Depth = 0) {

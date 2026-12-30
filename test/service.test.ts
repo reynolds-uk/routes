@@ -1,3 +1,4 @@
+import "./held/use.ts";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import { open } from "../src/open.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 import { assemble } from "../tools/build.ts";
 
-const load = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
+const load = (p: string) => JSON.parse(readFileSync(new URL(/^(v2|data)\//.test(p) ? `./held/${p}` : `../${p}`, import.meta.url), "utf8"));
 const registry = load("v2/registry.json") as Registry, now = () => new Date("2026-12-30T12:00:00Z");
 const home = () => mkdtemp(join(tmpdir(), "routes-"));
 const next = (f: (r: Registry) => void, built = "2026-12-31") => { const r = structuredClone(registry); r.built = built; f(r); return JSON.stringify(r); };

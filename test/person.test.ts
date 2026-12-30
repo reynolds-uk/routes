@@ -1,4 +1,5 @@
 // The command line for a person, connecting an AI, and the install file.
+import "./held/use.ts";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -6,7 +7,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { COLOURS } from "../src/colours.ts";
 import { connect, disconnect, SKILL } from "../src/connect.ts";
 import { Routes } from "../src/index.ts";
 import { askWith } from "../src/mine.ts";
@@ -14,7 +14,7 @@ import { card, map, modelsNamed, plansNamed, readJob } from "../src/say.ts";
 import { runTool } from "../src/tools.ts";
 import { installer, pack, trying } from "../tools/pack.ts";
 
-const reg = readFileSync(new URL("../v2/registry.json", import.meta.url), "utf8"), R = new Routes(JSON.parse(reg), new Date("2026-12-30T12:00:00Z")), cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+const reg = readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8"), R = new Routes(JSON.parse(reg), new Date("2026-12-30T12:00:00Z")), cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const home = () => mkdtempSync(join(tmpdir(), "routes-person-")), go = (h: string, ...a: string[]) => { const r = spawnSync(process.execPath, [cli, ...a], { env: { ...process.env, HOME: h, ROUTES_HOME: join(h, ".routes"), ROUTES_ADDRESS: "off" }, encoding: "utf8" }); return { out: r.stdout, err: r.stderr, code: r.status }; };
 
 test("what a person types is read as said, nothing more, and what isn't understood is given back", () => {
@@ -71,7 +71,6 @@ test("the install file is the same each time, and what doesn't match its fingerp
   const run = (sum: string) => spawnSync("sh", ["-c", installer(`file://${h}`, sum)], { env: { ...process.env, HOME: h, ROUTES_HOME: join(h, ".routes") }, encoding: "utf8" });
   const bad = run("0".repeat(64)); assert.equal(bad.status, 1); assert.ok(!existsSync(join(h, ".routes/app"))); const ok = run(a.sha256); assert.equal(ok.status, 0, ok.stderr); assert.match(execFileSync(join(h, ".local/bin/routes"), ["--version"], { encoding: "utf8" }), /^\d/); assert.equal(run(a.sha256).status, 0, "again, over itself");
 });
-test("one colour for each plan held", () => assert.deepEqual(Object.keys(COLOURS).sort(), R.registry.plans.map((p) => p.id).sort()));
 
 test("it can be run once with nothing installed: it answers the whole question, leaves nothing, and won't pretend to have been kept", () => {
   const a = pack(reg), h = home(), tmp = join(h, "tmp"); mkdirSync(tmp); mkdirSync(join(h, "get")); writeFileSync(join(h, "get/routes.tgz"), a.tgz); const run = (sum: string, ...w: string[]) => spawnSync("sh", ["-s", "--", ...w], { input: trying(`file://${h}`, sum), env: { PATH: process.env.PATH, HOME: h, TMPDIR: tmp }, encoding: "utf8" });

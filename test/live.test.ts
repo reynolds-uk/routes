@@ -1,0 +1,21 @@
+// The facts as they stand today. The other tests use a frozen copy (test/held), so that what they say of the program stays true
+// whatever the market does. These and the site's run on the live facts, and are what the daily turn must pass before it puts anything out.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { COLOURS } from "../src/colours.ts";
+import { Routes, type Registry } from "../src/index.ts";
+import { check } from "../src/schema.ts";
+import { runTool, TOOLS } from "../src/tools.ts";
+import { assemble } from "../tools/build.ts";
+
+const load = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8")), registry = load("v2/registry.json") as Registry;
+test("the registry on disk is what the data builds, and passes the schema", () => {
+  const plans = readdirSync(new URL("../data/plans/", import.meta.url)).map((f) => load(`data/plans/${f}`)), x = assemble(plans, load("data/upstream.json"), load("data/needs.json"), {}, registry.built, undefined, { endings: load("data/endings.json"), ...(registry.looks ? { looks: registry.looks } : {}) });
+  assert.deepEqual(x.problems, []); assert.deepEqual({ ...x.registry, changes: registry.changes }, registry); assert.deepEqual(check(registry, load("schema/registry.schema.json")), []);
+});
+test("every plan held has its own colour", () => assert.deepEqual(Object.keys(COLOURS).sort(), registry.plans.map((p) => p.id).sort()));
+test("every model and plan held can be asked about on the day it was built, and three months on", () => {
+  for (const days of [0, 90]) { const r = new Routes(registry, new Date(Date.parse(registry.built) + days * 86400000)); for (const m of new Set(r.all().flatMap((x) => Object.keys(x.route.models)))) { const x = runTool(r, "check_use", { model: m, application: "opencode", unattended: false, business: false, no_extra_spend: true }); assert.equal(x.error, false, m); } for (const p of registry.plans) for (const t of p.tiers) assert.equal(runTool(r, "find_alternatives", { to: t.id }).error, false, t.id); }
+  assert.ok(TOOLS.length > 9);
+});

@@ -1,0 +1,379 @@
+{
+  "id": "vercel-token-pass",
+  "name": "Token Pass",
+  "company": "Vercel",
+  "kind": "allowance",
+  "models_dev": [
+    "vercel"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Per team, monthly. Excludes tax.",
+    "source": "https://vercel.com/docs/ai-gateway/token-pass",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "vercel-token-pass",
+      "name": "Token Pass",
+      "price": {
+        "amount": 5,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 100,
+        "amount_is": "up_to",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "share_of_period": 0.2,
+            "starts": "first request"
+          },
+          {
+            "name": "month"
+          }
+        ]
+      },
+      "by_model": {
+        "zhipuai/glm-5.3": {
+          "unit": "usd_at_list_price",
+          "amount": 100,
+          "per": "month"
+        },
+        "zhipuai/glm-5.4": {
+          "unit": "usd_at_list_price",
+          "amount": 75,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 25,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3": {
+          "unit": "usd_at_list_price",
+          "amount": 25,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.1-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 25,
+          "per": "month"
+        },
+        "amazon/ergo-1.0": {
+          "unit": "usd_at_list_price",
+          "amount": 25,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4.1-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 50,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4.1-flash-1017": {
+          "unit": "usd_at_list_price",
+          "amount": 50,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "unit": "usd_at_list_price",
+          "amount": 50,
+          "per": "month"
+        }
+      }
+    },
+    {
+      "id": "vercel-token-pass-plus",
+      "name": "Token Pass Plus",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 200,
+        "amount_is": "up_to",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      },
+      "by_model": {
+        "zhipuai/glm-5.3": {
+          "unit": "usd_at_list_price",
+          "amount": 200,
+          "per": "month"
+        },
+        "zhipuai/glm-5.4": {
+          "unit": "usd_at_list_price",
+          "amount": 150,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 50,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3": {
+          "unit": "usd_at_list_price",
+          "amount": 50,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.1-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 50,
+          "per": "month"
+        },
+        "amazon/ergo-1.0": {
+          "unit": "usd_at_list_price",
+          "amount": 50,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4.1-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 100,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4.1-flash-1017": {
+          "unit": "usd_at_list_price",
+          "amount": 100,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "unit": "usd_at_list_price",
+          "amount": 100,
+          "per": "month"
+        }
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "One allowance shared by the whole team. What it covers depends on the model: on the $5 tier, $100 of GLM 5.3, $75 of GLM 5.4, $50 of DeepSeek V4.1 Flash, $25 of the others. Plus is twice each. Nothing carries over.",
+    "source": "https://vercel.com/docs/ai-gateway/token-pass",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "At the start of each billing period.",
+    "source": "https://vercel.com/docs/ai-gateway/token-pass",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Nine open-weight model names. The list may change at the next billing period.",
+    "source": "https://vercel.com/docs/ai-gateway/token-pass",
+    "read": "2026-12-30",
+    "ids": {
+      "zhipuai/glm-5.3": "zai/glm-5.3",
+      "zhipuai/glm-5.4": "zai/glm-5.4",
+      "zhipuai/glm-5.3-flash": "zai/glm-5.3-flash",
+      "moonshotai/kimi-k3": "moonshotai/kimi-k3",
+      "moonshotai/kimi-k3.1-pro": "moonshotai/kimi-k3.1-pro",
+      "amazon/ergo-1.0": "amazon/ergo-1.0",
+      "deepseek/deepseek-v4.1-flash": "deepseek/deepseek-v4.1-flash",
+      "deepseek/deepseek-v4.1-flash-1017": "deepseek/deepseek-v4.1-flash-1017",
+      "deepseek/deepseek-v4.1-flash-1214": "deepseek/deepseek-v4.1-flash-1214"
+    }
+  },
+  "rules": {
+    "own_software": {
+      "is": "yes",
+      "text": "Any application connected to AI Gateway, including ones you build.",
+      "source": "https://vercel.com/docs/ai-gateway/token-pass",
+      "read": "2026-12-30"
+    },
+    "unattended": {
+      "is": "yes",
+      "text": "Vercel gives scheduled summaries and high-volume automation as uses.",
+      "source": "https://vercel.com/i/token-pass-use-cases",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "limited",
+      "text": "Shared inside one team. Reselling, pooling or proxying it to others can end it without refund.",
+      "source": "https://vercel.com/docs/ai-gateway/token-pass",
+      "read": "2026-12-30",
+      "needs": [
+        "share:inside-one-team"
+      ]
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "Not kept and not used for training while Token Pass serves the request. An ordinary key can fall back to another provider, where the team's own settings apply.",
+    "source": "https://vercel.com/docs/ai-gateway/token-pass",
+    "read": "2026-12-30"
+  },
+  "by_model_source": {
+    "is": "stated",
+    "text": "Vercel's table of what the allowance covers. DeepSeek is at quiet-hour prices.",
+    "source": "https://vercel.com/docs/ai-gateway/token-pass",
+    "read": "2026-12-30"
+  },
+  "routes": [
+    {
+      "id": "vercel-token-pass/restricted-key",
+      "name": "Key restricted to Token Pass",
+      "tools": {
+        "is": "yes",
+        "text": "Any agent that connects to AI Gateway.",
+        "source": "https://vercel.com/docs/ai-gateway/token-pass",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code",
+          "codex",
+          "opencode",
+          "cline"
+        ]
+      },
+      "rules": {
+        "business": {
+          "is": "limited",
+          "text": "The free Hobby plan is for personal or non-commercial use, so business use needs a paid Pro plan as well.",
+          "source": "https://vercel.com/legal/terms",
+          "read": "2026-12-30",
+          "needs": [
+            "plan:vercel-pro"
+          ]
+        }
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Have a Vercel team: Pro if the work is for a business."
+        },
+        {
+          "who": "person",
+          "do": "In AI Gateway, open the Token Pass tab, choose a tier, read the terms and pay."
+        },
+        {
+          "who": "person",
+          "do": "Create an API key with 'Restrict to Token Pass only' turned on, and put it straight into the app's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set the address to https://ai-gateway.vercel.sh/v1 and choose one of the listed models. Never ask to see the key."
+        },
+        {
+          "who": "agent",
+          "do": "Send one short test request, then ask the person to confirm the Token Pass tab moved."
+        }
+      ],
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "OpenAI-style; the Anthropic style is also supported.",
+          "source": "https://vercel.com/docs/ai-gateway/token-pass/getting-started",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://ai-gateway.vercel.sh/v1"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "An ordinary key carries on and spends AI Gateway credits. A key restricted to Token Pass stops with an error instead.",
+          "source": "https://vercel.com/docs/ai-gateway/token-pass",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "AI Gateway, create an API key, Advanced Configuration",
+            "setting": "Restrict to Token Pass only",
+            "value": "on",
+            "code": "set:vercel-token-pass-only",
+            "ask": "Was your Vercel key made with 'Restrict to Token Pass only' turned on?"
+          }
+        ]
+      },
+      "usage": {
+        "is": "not_said",
+        "source": "https://vercel.com/docs/ai-gateway/token-pass",
+        "read": "2026-12-30",
+        "text": "Shown as a percentage in the Token Pass tab. No address for software was found on the pages read."
+      }
+    },
+    {
+      "id": "vercel-token-pass/ordinary-key",
+      "name": "Ordinary AI Gateway key",
+      "tools": {
+        "is": "yes",
+        "text": "Any agent that connects to AI Gateway.",
+        "source": "https://vercel.com/docs/ai-gateway/token-pass",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code",
+          "codex",
+          "opencode",
+          "cline"
+        ]
+      },
+      "rules": {
+        "business": {
+          "is": "limited",
+          "text": "The free Hobby plan is for personal or non-commercial use, so business use needs a paid Pro plan as well.",
+          "source": "https://vercel.com/legal/terms",
+          "read": "2026-12-30",
+          "needs": [
+            "plan:vercel-pro"
+          ]
+        }
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "OpenAI-style; the Anthropic style is also supported.",
+          "source": "https://vercel.com/docs/ai-gateway/token-pass/getting-started",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://ai-gateway.vercel.sh/v1"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "spends",
+        "fact": {
+          "is": "stated",
+          "text": "An ordinary key carries on and spends AI Gateway credits. A key restricted to Token Pass stops with an error instead.",
+          "source": "https://vercel.com/docs/ai-gateway/token-pass",
+          "read": "2026-12-30"
+        }
+      },
+      "usage": {
+        "is": "not_said",
+        "source": "https://vercel.com/docs/ai-gateway/token-pass",
+        "read": "2026-12-30",
+        "text": "Shown as a percentage in the Token Pass tab. No address for software was found on the pages read."
+      },
+      "steps": [
+        {
+          "who": "agent",
+          "do": "Offer the restricted key first: this one can spend beyond the plan."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "no",
+    "keeps_it": "none"
+  }
+}

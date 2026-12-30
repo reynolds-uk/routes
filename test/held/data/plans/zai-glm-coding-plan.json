@@ -1,0 +1,283 @@
+{
+  "id": "zai-glm-coding-plan",
+  "name": "GLM Coding Plan",
+  "company": "Z.ai",
+  "kind": "allowance",
+  "models_dev": [
+    "zai-coding-plan"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Lite starts at $18 a month. The pages read do not give Pro or Max; those two prices are from the open dataset named beside them.",
+    "source": "https://docs.z.ai/devpack/overview",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "zai-glm-coding-lite",
+      "name": "Lite",
+      "price": {
+        "amount": 18,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "starting at"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 10000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "amount": 2000,
+            "starts": "use"
+          },
+          {
+            "name": "week",
+            "amount": 10000,
+            "starts": "subscription"
+          }
+        ]
+      }
+    },
+    {
+      "id": "zai-glm-coding-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 80,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-30"
+        }
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 60000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "amount": 12000,
+            "starts": "use"
+          },
+          {
+            "name": "week",
+            "amount": 60000,
+            "starts": "subscription"
+          }
+        ]
+      }
+    },
+    {
+      "id": "zai-glm-coding-max",
+      "name": "Max",
+      "price": {
+        "amount": 168,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-30"
+        }
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 140000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "amount": 28000,
+            "starts": "use"
+          },
+          {
+            "name": "week",
+            "amount": 140000,
+            "starts": "subscription"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Credits are worked out from tokens and a multiplier for each model: GLM 5.4 costs less per token than GLM 5.3. Outside peak hours, use costs half. Peak is 06:00 to 10:00 UTC, Monday to Friday.",
+    "source": "https://docs.z.ai/devpack/overview",
+    "read": "2026-12-30",
+    "quiet_hours": {
+      "multiplier": 0.5,
+      "peak_utc": "Mon-Fri 06:00-10:00"
+    }
+  },
+  "resets": {
+    "is": "stated",
+    "text": "5-hour credits come back 5 hours after use; weekly credits every 7 days from the day of subscribing.",
+    "source": "https://docs.z.ai/devpack/overview",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "All tiers have the same three.",
+    "source": "https://docs.z.ai/devpack/overview",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "own_software": {
+      "is": "no",
+      "text": "Only inside the tools Z.ai officially supports.",
+      "source": "https://docs.z.ai/devpack/usage-policy",
+      "read": "2026-12-30"
+    },
+    "unattended": {
+      "is": "not_said",
+      "source": "https://docs.z.ai/devpack/usage-policy",
+      "read": "2026-12-30",
+      "text": "Only the tool is restricted; nothing is said about running without a person there."
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://docs.z.ai/devpack/usage-policy",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "no",
+      "text": "Account sharing and several users are prohibited.",
+      "source": "https://docs.z.ai/devpack/usage-policy",
+      "read": "2026-12-30"
+    }
+  },
+  "data": {
+    "is": "not_said",
+    "source": "https://docs.z.ai/devpack/usage-policy",
+    "read": "2026-12-30"
+  },
+  "credit_rates": {
+    "per_tokens": 10000,
+    "models": {
+      "zhipuai/glm-5.4": [
+        4.6,
+        1.1,
+        16
+      ],
+      "zhipuai/glm-5.3": [
+        6.9,
+        1.7,
+        24
+      ],
+      "zhipuai/glm-5.3-flash": [
+        2.3,
+        0.56,
+        8
+      ]
+    },
+    "fact": {
+      "is": "stated",
+      "text": "Credits = tokens x rate / 10,000, for tokens sent, repeated and received. GLM 5.3 Flash is half until its offer ends.",
+      "source": "https://docs.z.ai/devpack/overview",
+      "read": "2026-12-30"
+    }
+  },
+  "models_from": "zai-coding-plan",
+  "offers": [
+    {
+      "id": "glm-flash-half",
+      "text": "All GLM 5.3 Flash use counts half.",
+      "from": "2026-11-24",
+      "until": "2027-01-31",
+      "multiplier": 0.5,
+      "models": [
+        "zhipuai/glm-5.3-flash"
+      ],
+      "source": "https://docs.z.ai/devpack/overview",
+      "read": "2026-12-30"
+    }
+  ],
+  "routes": [
+    {
+      "id": "zai-glm-coding-plan/listed-tools",
+      "name": "Key, inside a supported tool",
+      "tools": {
+        "is": "limited",
+        "text": "Only the tools on Z.ai's list. These are the ones its overview names.",
+        "source": "https://docs.z.ai/devpack/overview",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code",
+          "codex",
+          "opencode",
+          "cline",
+          "openclaw",
+          "zcode",
+          "autoclaw"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "Two addresses, by tool.",
+          "source": "https://docs.z.ai/devpack/faq",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://api.z.ai/api/coding/paas/v4"
+          },
+          {
+            "style": "anthropic",
+            "base": "https://api.z.ai/api/anthropic"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "The plan does not spend the account balance. Extra credits are a separate purchase.",
+          "source": "https://docs.z.ai/devpack/faq",
+          "read": "2026-12-30"
+        }
+      },
+      "usage": {
+        "is": "not_said",
+        "source": "https://docs.z.ai/devpack/faq",
+        "read": "2026-12-30",
+        "text": "Shown on the subscription page. No address for software was found on the pages read."
+      },
+      "steps": [
+        {
+          "who": "agent",
+          "do": "Check that the program to be connected is on Z.ai's supported list (https://docs.z.ai/devpack/tool/others). If it is not, stop and say so."
+        },
+        {
+          "who": "person",
+          "do": "Subscribe at https://z.ai/subscribe. There are no refunds."
+        },
+        {
+          "who": "person",
+          "do": "Create a key on the Z.ai platform and put it straight into the supported tool."
+        },
+        {
+          "who": "agent",
+          "do": "Set the address that Z.ai gives for that tool."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}
