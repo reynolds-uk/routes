@@ -16,7 +16,7 @@ It needs Node.js 22.18 or later, on macOS or Linux. It uses no sudo, and puts ev
 routes glm-5.4
 ```
 
-Every way to reach the model is a line. Where the line stops is the answer. It then asks about your job, one question at a time. Or say it all at once:
+Every way to reach the model is a line. Where the line stops is the answer. It first asks up to four short questions about your job, as plans allow some uses and not others. Type a number, or press Enter to skip. Or say it all at once:
 
 <terminal run="routes glm-5.4 in opencode with me there for myself never spending extra" mine="opencode-go-plus">
 

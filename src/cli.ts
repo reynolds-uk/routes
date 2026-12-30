@@ -146,7 +146,15 @@ else if (word === "connect" || word === "disconnect") {
     }
     else if (lost.length) stop(`  This part wasn't understood: ${lost.join(" ")}\n  Try: routes ${job.model} in opencode overnight for work`);
     else {
-      if (person) for (const [k, words, on] of [["application", "In which program? (opencode, claude-code, codex, grok-build, or custom for your own)", undefined], ["unattended", "Will it run with nobody there?", true], ["business", "Is it for a business?", true], ["no_extra_spend", "Must it never spend beyond the plan?", true]] as const) if (job[k] === undefined) { const a = on ? await yes(words) : await ask(words); if (a !== undefined && a !== "") (job as unknown as Record<string, unknown>)[k] = a; }
+      if (person) {
+        const ASKED: [keyof Job, string, [string, unknown][]][] = [["application", "Which program will use it?", [["OpenCode", "opencode"], ["Claude Code", "claude-code"], ["Codex", "codex"], ["Grok Build (was Cursor)", "grok-build"], ["My own program or script", "custom"]]], ["unattended", "Will you be there while it runs?", [["Yes", false], ["No, it runs by itself", true]]], ["business", "Who is it for?", [["Myself", false], ["A business, or paid work", true]]], ["no_extra_spend", "If the plan runs out, may it go on and cost you more?", [["No, stop there", true], ["Yes", false]]]];
+        const left = ASKED.filter(([k]) => job[k] === undefined);
+        if (left.length) say(`\n  ${p.bold(`${left.length === 1 ? "One question" : `${left.length} short questions`} about the job,`)} because plans allow some uses and not others.\n  Type a number. Press Enter to skip one. The answers stay on this machine.`);
+        for (const [k, words, choices] of left) {
+          say(`\n  ${p.bold(words)}`); choices.forEach(([w], n) => say(`    ${n + 1}  ${w}`));
+          for (let go = 0; go < 3; go++) { const a = await ask("  Number, or Enter to skip:"), hit = choices[Number(a) - 1] ?? choices.find(([w, v]) => a.length > 1 && (w.toLowerCase().startsWith(a) || v === a.replaceAll(" ", "-"))) ?? (/^cursor$/.test(a) && k === "application" ? choices[3] : undefined); if (!a) break; if (hit) { (job as unknown as Record<string, unknown>)[k] = hit[1]; break; } say(`  Please type a number from 1 to ${choices.length}, or press Enter to skip.`); }
+        }
+      }
       const go = (x: Job) => q("check_use", { ...x, conditions_met: mine.met }); let x = go(job);
       if (json) show(x);
       else {
