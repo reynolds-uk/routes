@@ -8,7 +8,7 @@ if (!root || !/^\d{4}-\d{2}-\d{2}$/.test(day ?? "")) { console.error("Use: impor
 const at = (p) => new URL(`../${p}`, import.meta.url), json = (p) => JSON.parse(readFileSync(at(p), "utf8"));
 const plans = readdirSync(at("data/plans/")).filter((f) => f.endsWith(".json")).map((f) => json(`data/plans/${f}`)), known = new Set(Object.keys(json("data/upstream.json").carriers));
 // What models.dev lists as a provider may be a plan. Those are held by us, from the company's own page, and aren't sold by use.
-const plan = new Map(plans.flatMap((p) => [p.models_from, ...p.routes.map((r) => r.models_from)].filter(Boolean).map((x) => [x, p.id])));
+const plan = new Map(plans.flatMap((p) => [p.id, p.models_from, ...p.routes.map((r) => r.models_from)].filter(Boolean).map((x) => [x, p.id])));
 const tomls = (dir) => existsSync(dir) ? readdirSync(dir).flatMap((f) => { const x = join(dir, f); return statSync(x).isDirectory() ? tomls(x) : f.endsWith(".toml") ? [x] : []; }) : [];
 const text = (s, k) => s.match(new RegExp(`^${k}\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"`, "m"))?.[1], block = (s, name) => s.match(new RegExp(`^\\[${name}\\]\\s*\\n((?:(?!^\\[).*\\n?)*)`, "m"))?.[1] ?? "", num = (s, k) => { const m = s.match(new RegExp(`^${k}\\s*=\\s*([\\d_.eE+-]+)`, "m")); const n = m && Number(m[1].replaceAll("_", "")); return Number.isFinite(n) && n >= 0 ? n : undefined; };
 const sellers = {};
