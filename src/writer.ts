@@ -11,8 +11,17 @@ interface Row extends Proc { parent: number }
 const home = () => process.env.ROUTES_HOME ?? join(homedir(), ".routes"), dir = () => join(home(), "writers");
 /** Everything running here, or nothing if that can't be seen. */
 export function processes(): Row[] | undefined {
+  // Linux says it in files, so it works in a small cloud workspace that has no `ps`. The moment is counted from the start of the machine, so the start is told too.
+  if (process.platform === "linux") try {
+    const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(), all = readdirSync("/proc").filter((n) => /^\d+$/.test(n)).flatMap((n): Row[] => { try { const s = readFileSync(`/proc/${n}/stat`, "utf8"), end = s.lastIndexOf(")"), f = s.slice(end + 2).split(" "), words = readFileSync(`/proc/${n}/cmdline`, "utf8").replace(/\0+$/, "").replaceAll("\0", " "); return f[0] === "Z" ? [] : [{ pid: Number(n), parent: Number(f[1]), started: `${f[19]} ${boot}`, command: words || s.slice(s.indexOf("(") + 1, end) }]; } catch { return []; } });
+    if (all.some((x) => x.pid === process.pid)) return all;
+  } catch { /* ask ps, then */ }
   const r = spawnSync("ps", ["-axww", "-o", "pid=,ppid=,lstart=,command="], { encoding: "utf8", timeout: 10_000, maxBuffer: 50_000_000, env: { ...process.env, LC_ALL: "C", TZ: "UTC" } }); if (r.status !== 0) return undefined;
-  return r.stdout.split("\n").flatMap((l) => { const m = /^\s*(\d+)\s+(\d+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]{8}\s+\d{4})\s+(.*)$/.exec(l); return m ? [{ pid: Number(m[1]), parent: Number(m[2]), started: m[3]!.replace(/\s+/g, " "), command: m[4]! }] : []; });
+  return readPs(r.stdout);
+}
+/** What `ps` prints, on a Mac or on Linux. */
+export function readPs(text: string): Row[] {
+  return text.split("\n").flatMap((l) => { const m = /^\s*(\d+)\s+(\d+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]{8}\s+\d{4})\s+(.*)$/.exec(l); return m ? [{ pid: Number(m[1]), parent: Number(m[2]), started: m[3]!.replace(/\s+/g, " "), command: m[4]! }] : []; });
 }
 /** Whether a process is this program: by its own name, or as a script that Node or Bun runs. */
 export const isProgram = (command: string, name: string) => { const [a = "", b = ""] = command.split(/\s+/), n = (s: string) => basename(s).replace(/\.(?:js|cjs|mjs|exe)$/, ""); return n(a) === name || (/^(?:node|bun|deno)$/.test(n(a)) && (n(b) === name || new RegExp(`/${name}(?:-code|-ai)?/`).test(b))); };

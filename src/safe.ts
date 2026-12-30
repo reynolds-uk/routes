@@ -22,7 +22,7 @@ function tree(top: string): { tree: string; files: number; left_out: Copy["left_
   try {
     // Their own index knows which files haven't changed, so a copy of it makes this quick in a large project.
     const own = run(top, ["rev-parse", "--git-path", "index"]).out.trimEnd(), from = own.startsWith("/") ? own : join(top, own); if (existsSync(from)) copyFileSync(from, index);
-    must(run(top, ["add", "-u", "--", "."], env));
+    must(run(top, ["add", "-u"], env));
     const loose = list(must(run(top, ["ls-files", "-o", "--exclude-standard", "-z"], env))), take = loose.filter((f) => {
       if (f === ".routes/" || f.startsWith(".routes/")) return false; if (f.endsWith("/")) { left_out.push({ name: f, why: "it is a project of its own" }); return false; } if (secret(f)) { left_out.push({ name: f, why: "it may hold keys" }); return false; }
       try { const s = lstatSync(join(top, f)); if (s.size > BIG) { left_out.push({ name: f, why: `it is ${Math.round(s.size / MB)} MB` }); return false; } return s.isFile() || s.isSymbolicLink(); } catch { return false; } });

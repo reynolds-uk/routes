@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { copy, putBack, since } from "../src/safe.ts";
-import { caller, close, hold, isProgram, others, processes, stands } from "../src/writer.ts";
+import { caller, close, hold, isProgram, others, processes, readPs, stands } from "../src/writer.ts";
 
 process.env.ROUTES_HOME = mkdtempSync(join(tmpdir(), "routes-safe-home-"));
 const fresh = () => realpathSync(mkdtempSync(join(tmpdir(), "routes-safe-"))), git = (d: string, ...a: string[]) => execFileSync("git", ["-c", "user.name=a", "-c", "user.email=a@b", ...a], { cwd: d, encoding: "utf8" });
@@ -43,6 +43,10 @@ test("whether the first AI has stopped is looked up, by its number and the momen
   // One that won't go is told, not forced; what one leaves running is named, not closed.
   const q = pretend("claude", d, "js:process.on('SIGTERM',()=>{});setInterval(()=>{},1e3)"); await nap(400); const stuck = caller(q.pid!, "claude")!; assert.equal((await close(stuck, d, 900)).closed, false); assert.equal(stands(stuck).is, "open"); q.kill("SIGKILL");
   const k = pretend("claude", d, "js:require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1e3)'],{detached:true,stdio:'ignore'});setInterval(()=>{},1e3)"); await nap(600); const l = await close(caller(k.pid!, "claude")!, d); assert.equal(l.closed, true); assert.equal(l.left.length, 1); process.kill(l.left[0]!.pid, "SIGKILL");
+});
+test("a Mac's own list of what is running is read, and the program is found through the shell that spoke for it", () => {
+  const l = readPs("    1     0 Mon Dec 28 07:02:11 2026     /sbin/launchd\n  812     1 Wed Dec 30 09:00:01 2026     /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal\n 9001   812 Wed Dec 30 20:14:55 2026     -zsh\n 9100  9001 Wed Dec 30 20:15:02 2026     claude\n 9155  9100 Wed Dec 30 22:36:29 2026     /bin/sh -c i=$(cat); (printf %s\n 9200  9001 Fri Jan  1 08:05:09 2027     node /opt/homebrew/bin/codex\n");
+  assert.equal(l.length, 6); assert.deepEqual(caller(9155, "claude", l), { pid: 9100, started: "Wed Dec 30 20:15:02 2026", command: "claude" }); assert.equal(caller(9200, "codex", l)!.started, "Fri Jan 1 08:05:09 2027"); assert.equal(caller(9200, "claude", l), undefined);
 });
 test("another AI at work in the folder, above it or below it is seen; one next door, or in the home folder, isn't", async () => {
   const d = fresh(), sub = join(d, "sub"); mkdirSync(sub); const a = pretend("codex", sub), b = pretend("codex", `${mkdtempSync(join(tmpdir(), "routes-next-"))}`); await nap(500);
