@@ -1,6 +1,6 @@
 # Other people's work in the registry
 
-The software is Apache 2.0 (`LICENSE`). **The registry is separate.** No licence has been chosen yet for our own part of it.
+The software is Apache 2.0 (`LICENSE`). Our own part of the registry is under CC BY 4.0 (`LICENSE-DATA.md`).
 These parts came from others and keep their own terms:
 
 | From | What | Where | Licence |

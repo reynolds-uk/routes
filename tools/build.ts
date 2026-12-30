@@ -55,7 +55,7 @@ export function assemble(plans: any[], upstream: any, needs: Registry["needs"], 
   for (const p of plans) walk(p, p.id);
   for (const n of Object.keys(needs)) if (!used.has(n)) bad(`needs.json: "${n}" is not used`);
   const strip = plans.map((p) => { const { ids: _i, ...models } = p.models; return { ...p, models, models_from: undefined, routes: p.routes.map((r: any) => ({ ...r, models_from: undefined })) }; });
-  const registry = JSON.parse(JSON.stringify({ version: 2, software: json("package.json").version, built: today, note: "In order of id, not of merit. Read the company's page before paying.", review_days: REVIEW, needs, carriers: upstream.carriers, upstream: { source: upstream.source, licence: upstream.licence, read: upstream.read }, plans: strip, ...(more.endings ? { endings: more.endings.filter((e) => e.model in upstream.carriers) } : {}), ...(more.looks ? { looks: more.looks } : {}), changes: [] })) as Registry;
+  const registry = JSON.parse(JSON.stringify({ version: 2, software: json("package.json").version, built: today, note: "In order of id, not of merit. Read the company's page before paying. Our own facts: CC BY 4.0, credit Routes (routes.sh). Others' keep their terms: THIRD-PARTY.md.", review_days: REVIEW, needs, carriers: upstream.carriers, upstream: { source: upstream.source, licence: upstream.licence, read: upstream.read }, plans: strip, ...(more.endings ? { endings: more.endings.filter((e) => e.model in upstream.carriers) } : {}), ...(more.looks ? { looks: more.looks } : {}), changes: [] })) as Registry;
   if (before) {
     const from = new Date(Date.parse(today) - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
     // "ours": we filled in or mended what we hold. Nothing in the market moved, so nothing is told as if it had.

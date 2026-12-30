@@ -41,3 +41,9 @@ If no line about money, terms or access has changed on a page since we read it, 
 What it does alone can make an answer more careful, or add a company's own date. **Anything else takes somebody reading the page:** a change comes with the address and words that are on the page now, and every change is kept in the open history.
 
 The work it does each day is public: [see it run](https://github.com/reynolds-uk/routes/actions). What waits for a reader is [listed there too](https://github.com/reynolds-uk/routes/issues?q=label%3Ato-read).
+
+## Use the facts yourself
+
+The whole registry is one file, at [/v2/registry.json](/v2/registry.json), and any page may load it. Our own facts are under [CC BY 4.0](https://github.com/reynolds-uk/routes/blob/main/LICENSE-DATA.md): use them for anything, also for money, and give credit. This is enough: **"Facts from Routes (routes.sh), CC BY 4.0"**. If you changed them, say so.
+
+Some came from other open projects, and [keep their own terms](https://github.com/reynolds-uk/routes/blob/main/THIRD-PARTY.md).

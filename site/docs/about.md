@@ -25,7 +25,7 @@ Nothing but a request for a file. Your plans, your questions and your keys stay 
 
 ## What you may do with it
 
-The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/routes/blob/main/LICENSE). Some of the facts came from other open projects, and [keep their own terms](https://github.com/reynolds-uk/routes/blob/main/THIRD-PARTY.md).
+The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/routes/blob/main/LICENSE). The facts are under [CC BY 4.0](https://github.com/reynolds-uk/routes/blob/main/LICENSE-DATA.md): use them for anything, also for money, and say they came from Routes. Some came from other open projects, and [keep their own terms](https://github.com/reynolds-uk/routes/blob/main/THIRD-PARTY.md).
 
 ## What hasn't been proved
 

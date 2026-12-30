@@ -94,4 +94,4 @@ Every page a fact came from is looked at once a day, [in the open](https://githu
 
 ## Licence
 
-The software is [Apache 2.0](LICENSE). The registry's facts are apart: see [THIRD-PARTY.md](THIRD-PARTY.md). No company listed has approved or paid for this.
+The software is [Apache 2.0](LICENSE). The facts are [CC BY 4.0](LICENSE-DATA.md): use them for anything, and say they came from Routes. Some came from other open projects and [keep their own terms](THIRD-PARTY.md). No company listed has approved or paid for this.

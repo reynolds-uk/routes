@@ -31,6 +31,10 @@ You need Node.js 22.18 or later. Nothing else is installed.
 - Our own words, short. No praise, no referral links.
 - A route's own rule wins over its plan's.
 
+## What you agree to
+
+What you send in goes out under the same terms as the rest: [Apache 2.0](LICENSE) for code and guides, [CC BY 4.0](LICENSE-DATA.md) for facts. Only send what is yours to give.
+
 ## Rules for the code
 
 - Answers come only from the registry. No network, no key, no question sent anywhere, and no AI inside.
