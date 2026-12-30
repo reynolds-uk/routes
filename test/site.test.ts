@@ -84,3 +84,8 @@ test("an AI that opens any page gets it as plain words, and routes.sh/ with a mo
   for (const p of ["/", "/plans/", "/docs/", "/models/glm-5.4/"]) assert.equal(go(p, person), p); assert.equal(go("/glm-5.4", person), "/models/glm-5.4/index.html"); assert.ok(files.has("models/glm-5.4/index.html"));
 });
 test("the first page tells an AI how to ask, how to keep it, and what a yes is", () => { const s = String(files.get("index.md")); for (const w of ["routes.sh/try | sh -s -- glm-5.4", "routes.sh/install | sh", "routes connect", "routes mine add", "Only \"Ready\" means go", "never put one in a command"]) assert.ok(s.includes(w), w); assert.ok(String(files.get("llms.txt")).startsWith(s.slice(0, 400))); assert.match(String(files.get("index.html")), /Or say this to your AI/); });
+test("every script a page loads is on the site, and so is everything those load", () => {
+  let n = 0; for (const [f, b] of files) if (f.endsWith(".js")) for (const [, w] of String(b).matchAll(/(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+|\/[^"]+)"/g)) { n++; const to = new URL(w!, `https://x.test/${f}`).pathname.slice(1); assert.ok(files.has(to), `${f} loads ${to}`); }
+  for (const [f, b] of files) if (f.endsWith("index.html")) for (const [, s] of String(b).matchAll(/<script[^>]* src="\/([^"]+)"/g)) assert.ok(files.has(s!), `${f} loads ${s}`);
+  assert.ok(n > 5);
+});
