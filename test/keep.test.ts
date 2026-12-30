@@ -19,6 +19,10 @@ test("dates are read from the makers' own tables, however they are written", () 
   const x = parse(M, TABLE("January 22, 2027"), carriers, "2027-01-01"); assert.equal(x.rows, 5); assert.deepEqual(x.endings.map((e) => [e.model, e.on, e.is])[0], ["anthropic/claude-opus-4-5", "2027-01-22", "set"]); assert.equal(x.endings[1]!.is, "not_before");
   const o = parse({ maker: "openai", url: "", source: "https://o.test" }, "<table><tr><th>Shutdown date</th><th>Affected model</th><th>Recommended replacement</th></tr><tr><td>Jan 14, 2027</td><td><code>gpt-4o</code><br><code>gpt-4o-2024-08-06</code></td><td>gpt-6-luna</td></tr></table>", carriers, "2027-01-01").endings; assert.deepEqual(o.map((e) => [e.model, e.instead]), [["openai/gpt-4o", ["openai/gpt-6-luna"]], ["openai/gpt-4o-2024-08-06", ["openai/gpt-6-luna"]]]);
 });
+test("an end that had passed before we first read of it isn't told as news; one still to come is", () => {
+  const add = (on: string) => { const r = structuredClone(registry); r.endings!.push({ model: "zhipuai/glm-5.4", at: "maker", on, is: "set", source: "https://x.test", read: r.built }); return diff(registry, r); };
+  assert.deepEqual(add("2026-07-23"), []); assert.deepEqual(add("2027-12-01").map((c) => [c.id, c.kind]), [["zhipuai/glm-5.4", "dates"]]);
+});
 test("a page of dates that has lost its rows, or can't be read, changes nothing", async () => {
   const held = parse(M, TABLE("January 22, 2027"), carriers, "2027-01-01").endings, look = (body: string, ok = true) => lookEndings(held, { anthropic: 5 }, carriers, "2027-01-02", (async () => new Response(body, { status: ok ? 200 : 503 })) as unknown as typeof fetch, [M]);
   for (const x of [await look("<p>Sorry</p>"), await look("", false), await look(TABLE("January 22, 2027").split("\n").slice(0, 4).join("\n"))]) { assert.deepEqual(new Set(x.endings.map((e) => e.read)), new Set(["2027-01-01"])); assert.equal(x.say.length, 1); }

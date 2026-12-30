@@ -293,7 +293,9 @@ export function diff(before: Registry, after: Registry): Change[] {
     out.push({ id, kind, path, before: a, after: b });
   };
   // The first registry to hold end dates begins that record: nothing in the market changed that day.
-  const ends = (r: Registry, at: string) => before.endings && after.endings ? Object.fromEntries((r.endings ?? []).filter((e) => e.at === at).map((e) => [e.model, { on: e.on, is: e.is }])) : {}, made = [...new Set([...(before.endings ?? []), ...(after.endings ?? [])].filter((e) => e.at === "maker").map((e) => e.model))];
+  // An end that had already passed when it was first read here is not news either.
+  const had = new Set((before.endings ?? []).map((e) => `${e.model} ${e.at}`)), late = (e: Ending) => e.on < after.built.slice(0, 10) && !had.has(`${e.model} ${e.at}`);
+  const ends = (r: Registry, at: string) => before.endings && after.endings ? Object.fromEntries((r.endings ?? []).filter((e) => e.at === at && !late(e)).map((e) => [e.model, { on: e.on, is: e.is }])) : {}, made = [...new Set([...(before.endings ?? []), ...(after.endings ?? [])].filter((e) => e.at === "maker").map((e) => e.model))];
   const index = (r: Registry) => new Map<string, any>([...made.map((m) => [m, { endings: Object.fromEntries(Object.entries(ends(r, "maker")).filter(([k]) => k === m)) }] as const), ...r.plans.map((p) => { const { routes, ...rest } = p; return [p.id, { ...rest, endings: ends(r, p.id), tiers: Object.fromEntries(p.tiers.map((t) => [t.id, t])), offers: Object.fromEntries((p.offers ?? []).map((o) => [o.id, o])) }] as const; }), ...r.plans.flatMap((p) => p.routes.map((x) => [x.id, x] as const))]);
   const A = index(before), B = index(after);
   for (const id of new Set([...A.keys(), ...B.keys()])) {

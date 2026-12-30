@@ -47,8 +47,8 @@ test("rolling back returns to the copy before, and does not take the bad one aga
 test("changes are kept inside the registry, dated, and leave after about 90 days", () => {
   const x = { plans: registry.plans.map((p) => load(`data/plans/${p.id}.json`)), up: load("data/upstream.json"), needs: load("data/needs.json") };
   x.plans.find((p) => p.id === "opencode-go").tiers[0].price.amount = 12;
-  const a = assemble(x.plans, x.up, x.needs, {}, "2027-01-02", registry).registry; assert.deepEqual(a.changes.map((c) => [c.day, c.id, c.kind, c.before, c.after]), [["2027-01-02", "opencode-go", "price", 10, 12]]);
-  assert.equal(assemble(x.plans, x.up, x.needs, {}, "2027-01-03", a).registry.changes.length, 1); assert.equal(assemble(x.plans, x.up, x.needs, {}, "2027-06-01", a).registry.changes.length, 0);
+  const a = assemble(x.plans, x.up, x.needs, {}, "2027-01-02", registry).registry; const was = registry.changes.length; assert.deepEqual(a.changes.filter((c) => c.day === "2027-01-02").map((c) => [c.day, c.id, c.kind, c.before, c.after]), [["2027-01-02", "opencode-go", "price", 10, 12]]);
+  assert.equal(assemble(x.plans, x.up, x.needs, {}, "2027-01-03", a).registry.changes.length, was + 1); assert.equal(assemble(x.plans, x.up, x.needs, {}, "2027-06-01", a).registry.changes.length, 0);
 });
 test("both eras of the protocol open, list the same tools, and mark them read-only", async () => {
   assert.equal((await ask("initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18"); assert.equal((await ask("initialize", { protocolVersion: "1999" })).result.protocolVersion, "2025-11-25");
