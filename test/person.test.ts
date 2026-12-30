@@ -79,3 +79,7 @@ test("it can be run once with nothing installed: it answers the whole question, 
   assert.equal(run("0".repeat(64), "plans").status, 1); assert.deepEqual(readdirSync(tmp), []); assert.ok(!existsSync(join(h, ".routes")));
 });
 test("the skill people can add from the repository is the one Routes puts in itself", () => assert.equal(readFileSync(new URL("../skills/routes/SKILL.md", import.meta.url), "utf8"), SKILL));
+test("a reader that stops early, as in `| head`, is no fault", () => {
+  const x = spawnSync("bash", ["-c", 'set -o pipefail; for i in 1 2 3 4 5; do "$0" "$1" plans | head -1; "$0" "$1" check_use model=glm-5.4 | head -c 10; done', process.execPath, fileURLToPath(new URL("../src/cli.ts", import.meta.url))], { encoding: "utf8", env: { ...process.env, ROUTES_HOME: `/tmp/routes-head-${process.pid}`, ROUTES_ADDRESS: "off", ROUTES_LOOK: "off" } });
+  assert.doesNotMatch(x.stderr, /EPIPE|Error/); assert.equal(x.status, 0);
+});

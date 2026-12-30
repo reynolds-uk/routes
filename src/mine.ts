@@ -18,9 +18,10 @@ export function writeMine(m: Mine, file = mineFile()): void { if (!existsSync(di
 export function askWith(r: Routes, name: string, args: Record<string, unknown>, mine: Mine) {
   if (name === "can_i_use" && (args.owned_tiers === undefined || Array.isArray(args.owned_tiers))) {
     const said = (args.owned_tiers as string[] | undefined) ?? mine.tiers, more = add(r, said, mine.found ?? []), all = [...said, ...more.map((f) => f.tier)], x = runTool(r, name, all.length ? { ...args, owned_tiers: all } : args);
-    if (x.error || !more.length) return x;
+    const saved = args.owned_tiers === undefined ? heldPlans(r, mine.tiers).map((h) => h.name) : [];
+    if (x.error || x.result.found === false || (!more.length && !saved.length)) return x;
     const names = more.map((f) => `${heldPlans(r, [f.tier])[0]!.name} (signed in to in ${f.by})`);
-    return { ...x, result: { answer: `Found on this machine: ${and(more.map((f) => heldPlans(r, [f.tier])[0]!.name))}. ${x.result.answer}`, found_on_this_machine: names, found_say: "Counted as theirs because a program here is signed in to them. If they pay for another, ask again with it in owned_tiers. No need to ask first.", ...Object.fromEntries(Object.entries(x.result).filter(([k]) => k !== "answer")) } };
+    return { ...x, result: { answer: `Counted as yours: ${and([...saved.map((n) => `${n} (you saved it)`), ...more.map((f) => `${heldPlans(r, [f.tier])[0]!.name} (signed in, in ${f.by})`)])}. ${x.result.answer}`, ...(saved.length ? { plans_from_this_machine: saved } : {}), ...(more.length ? { found_on_this_machine: names } : {}), counted_say: "Theirs: saved by them, or a program here is signed in to it. Pay for another? Ask again with it in owned_tiers. No need to ask first.", ...Object.fromEntries(Object.entries(x.result).filter(([k]) => k !== "answer")) } };
   }
   const t = TOOLS.find((x) => x.name === name), fill = !!t?.inputSchema.properties.owned_tiers && args.owned_tiers === undefined && mine.tiers.length > 0, x = runTool(r, name, fill ? { ...args, owned_tiers: mine.tiers } : args);
   return fill && !x.error ? { ...x, result: { ...x.result, plans_from_this_machine: mine.tiers } } : x;

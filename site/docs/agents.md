@@ -21,7 +21,7 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 - Something like a plan: `find_alternatives`. Two side by side: `compare_tiers`.
 - Setting one up: `get_connection`. Doubts: `get_evidence`. News: `get_changes`.
 - Before building on a model, or when one is missing: `whats_ending`. A plan can drop a model long before its maker does.
-- `found_on_this_machine` names plans the programs here are signed in to. `plans_from_this_machine` names those the person saved. Don't ask again.
+- `found_on_this_machine` names plans the programs here are signed in to. Keep it short: two to four sentences, no table. `plans_from_this_machine` names those the person saved. Don't ask again.
 
 ## What to do with the answer
 

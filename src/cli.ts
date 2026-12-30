@@ -21,6 +21,8 @@ import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
+// Whoever reads may stop early, as in `routes plans | head`. That is no fault.
+process.stdout.on("error", (e: NodeJS.ErrnoException) => { if (e.code === "EPIPE") process.exit(0); throw e; });
 const show = (v: unknown) => console.log(JSON.stringify(v, null, 2)), say = (s = "") => console.log(s), stop = (s: string, code = 1) => { console.error(s); process.exitCode = code; };
 const depth = depthOf(process.env, !!process.stdout.isTTY), look = { colour: depth > 0, depth, width: Math.min(Math.max(process.stdout.columns || 100, 60), 110) }, p = pen(look);
 /** Somebody is there, at a terminal that can show a screen. Anything else gets plain lines. */
@@ -152,7 +154,12 @@ else if (word === "connect" || word === "disconnect") {
   const add = (names: string[]) => { const x = askWith(live.routes, "start_here", { owned_tiers: names }, { tiers: [], met: [] }).result as any; for (const n of x.not_recognised ?? []) say(`  "${n}" wasn't recognised. See the names: routes list_plans`); return ((x.plans ?? []) as any[]).map((t) => t.tier as string); };
   if (word === "" || word === "mine") {
     let [verb, ...names] = word === "mine" ? rest : []; names = names.join(" ").split(",").map((s) => s.trim()).filter(Boolean);
-    if (verb === "add" || verb === "remove") { const ids = add(names); if (ids.length) { mine.tiers = verb === "add" ? [...new Set([...mine.tiers, ...ids])] : mine.tiers.filter((t) => !ids.includes(t)); writeMine(mine); } else if (!names.length) stop(`  Say which: routes mine ${verb} "OpenCode Go Plus"`); if (!ids.length) process.exitCode = 1; }
+    if (verb === "add" || verb === "remove") { const ids = add(names); if (ids.length) {
+        // One size of a plan at a time: a new one takes the old one's place, and a name that is also the smallest size is told as that.
+        const planOf = (t: string) => live.routes.registry.plans.find((x) => x.tiers.some((y) => y.id === t))!, taking = new Set(ids.map((t) => planOf(t).id)), out = verb === "add" ? mine.tiers.filter((t) => !ids.includes(t) && taking.has(planOf(t).id)) : [];
+        mine.tiers = verb === "add" ? [...new Set([...mine.tiers.filter((t) => !out.includes(t)), ...ids])] : mine.tiers.filter((t) => !ids.includes(t)); writeMine(mine);
+        const full = (t: string) => tierName(planOf(t), planOf(t).tiers.find((y) => y.id === t)!); if (!json) { if (out.length) say(`  In place of ${and(out.map(full))}.`); if (verb === "add") for (const t of ids) if (planOf(t).tiers.length > 1 && full(t) === planName(planOf(t))) say(`  Saved as the size called ${planOf(t).tiers.find((y) => y.id === t)!.name}. If it's another, say which: ${planOf(t).tiers.filter((y) => y.id !== t).map((y) => `routes mine add "${full(y.id)}"`).join(" or ")}`); }
+      } else if (!names.length) stop(`  Say which: routes mine ${verb} "OpenCode Go Plus"`); if (!ids.length) process.exitCode = 1; }
     else if (verb) stop('  Use: routes mine, routes mine add "OpenCode Go Plus", or routes mine remove "OpenCode Go Plus"');
     if (json) show(mine);
     else if (!mine.tiers.length) { const f = word === "" ? [] : (await withFound(live.routes)).found ?? []; say(word === "" ? HELP : `  No plans saved yet.${f.length ? ` You're signed in to ${and(f.map((x) => `${heldPlans(live.routes, [x.tier])[0]!.name} (${x.by})`))}.` : ""}\n  Add what you pay for: routes mine add "OpenCode Go Plus"`); }
