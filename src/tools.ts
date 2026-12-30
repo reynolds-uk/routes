@@ -3,6 +3,8 @@
 import { against, alternatives, findTier, tierName, traits, TRAITS, type Trait } from "./alternatives.ts";
 import { MATERIAL, type Answer, type Need, type Plan, type Reason, type Routes, type Standing, type Tier, type ToConfirm } from "./index.ts";
 
+import { heldPlans, mayDo, modelSaid, short } from "./short.ts";
+
 type Args = Record<string, unknown>;
 interface Prop { type: string; description: string; items?: { type: string; enum?: string[] } }
 export interface Tool { name: string; title: string; description: string; inputSchema: { type: "object"; properties: Record<string, Prop>; required?: string[]; additionalProperties: false }; run(r: Routes, a: Args): Record<string, unknown> }
@@ -43,6 +45,12 @@ const USED = list("Of owned_tiers, those with nothing left until they start agai
 const needOf = (r: Routes, a: Args): Need => ({ ...(a.model !== undefined ? { model: String(a.model) } : {}), ...(a.application !== undefined ? { application: String(a.application).toLowerCase() } : {}), ...(a.unattended !== undefined ? { unattended: a.unattended === true } : {}), ...(a.business !== undefined ? { business: a.business === true } : {}), ...(a.no_extra_spend !== undefined ? { noExtraSpend: a.no_extra_spend === true } : {}),
   have: (a.conditions_met ?? []) as string[], haveNot: (a.conditions_not_met ?? []) as string[], mine: owned(r, a).ids.map((tier) => ({ tier, ...(owned(r, { owned_tiers: a.used_up }).ids.includes(tier) ? { left: 0 } : {}) })), onlyMine: a.only_owned === true });
 
+/** Plans as people name them, with or without the size: "ChatGPT" is a plan even though its size wasn't said. Those found on this machine come as "plan:<id>". */
+const heldBy = (r: Routes, a: Args) => {
+  const x = owned(r, a), plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, ""), lost = (x.extra as { not_recognised?: string[] }).not_recognised ?? [], as = (s: string) => r.registry.plans.find((p) => s === `plan:${p.id}` || [p.id, p.name, nameOf(p)].some((n) => plain(n) === plain(s))), still = lost.filter((s) => !as(s));
+  return { plans: heldPlans(r, [...x.ids, ...lost.flatMap((s) => { const p = as(s); return p ? [`plan:${p.id}`] : []; })]), extra: still.length ? { not_recognised: still, not_recognised_say: "These weren't matched to a plan held here, so they were NOT counted." } : {} };
+};
+
 /** What stands in the way, each once: first what the app can find out for itself, then what only the person knows. */
 function toSettle(all: Answer[], who: "app" | "person"): ToConfirm[] {
   const seen = new Map<string, ToConfirm>();
@@ -80,7 +88,18 @@ function overlap(a: Plan, b: Plan) {
 }
 
 export const TOOLS: readonly Tool[] = [
-  { name: "start_here", title: "Start here", description: "Use first when someone asks what they can do with the AI plans they pay for, or which plan to look at. Give the plans they pay for and get, for each: what it may be used for, what happens at its limit, and what to check. Give none to get the list to ask about.",
+  { name: "can_i_use", title: "Answer now", description: "Use FIRST for any question like 'which of my plans can run this model', 'can I use X for this' or 'can this run overnight'. Call it at once with only what the person said, and ask them nothing beforehand: whatever is left out is worked through, and the answer says if it matters. It finds the plans signed in to on this machine by itself. Gives a short answer to pass on.",
+    inputSchema: input({ model: text("The model, as the person said it."), application: text("The program, only if they said one: 'opencode', 'claude-code', 'codex', 'grok-build', or 'custom' for their own."), unattended: yes("true for overnight, scheduled or nobody there; false if a person is there. Leave out if not said."), business: yes("true for work, false for personal. Leave out if not said."), no_extra_spend: yes("true only if they said it must never cost extra."), owned_tiers: list("Plans the person named, in their words. Leave out if they named none: don't ask.") }, ["model"]),
+    run(r, a) {
+      const said = String(a.model), hits = modelSaid(r, said), model = hits[0]; if (hits.length > 1) return none(`That could be: ${hits.slice(0, 8).map((m) => hits.filter((h) => h.endsWith(`/${m.split("/").pop()}`)).length > 1 ? m : m.split("/").pop()).join(", ")}${hits.length > 8 ? `, and ${hits.length - 8} more` : ""}.`, [call("can_i_use", { ...a, model: "<one of those>" }, "Ask again with the one they mean. If their words make it plain, don't ask them.")]);
+      if (!model) return none("That model isn't known.", [call("find_models", { search: said.split(/[-/ ]/)[0]! }, "Look for the name, then ask again.")]);
+      const held = heldBy(r, a), need = needOf(r, { ...a, owned_tiers: [] }), x = short(r, { ...need, model }, held.plans), known = x.others.filter((o) => o.answer === "yes" || mayDo(o)), rest = x.others.filter((o) => !known.includes(o)), pick = [...x.yours, ...known].find((o) => o.route && o.answer !== "not_known");
+      const { model: _m, owned_tiers: _o, ...job } = a;
+      const odd = (held.extra as { not_recognised?: string[] }).not_recognised ?? [];
+      return { answer: `${x.answer}${odd.length ? ` Not held here, so not counted: ${odd.join(", ")}.` : ""}`, can: x.can, your_plans: x.yours, ...(x.assumed ? { left_out: x.assumed } : {}), ...held.extra, others_that_can: known, others_not_known: rest.filter((o) => o.answer !== "no").map((o) => o.name), others_that_cannot: rest.filter((o) => o.answer === "no").map((o) => o.name), ...oldWords(r.registry.plans.filter((p) => [...x.yours, ...known].some((o) => o.plan === p.id)).map((p) => r.standing(p.id)!)),
+        next: [{ who: "app", do: "Pass on `answer` now, with the page and the day behind it. Don't put a form or a list of questions to the person first." }, ...(x.ask ? [{ who: "person" as const, do: `Only if it helps them, and after the answer: ${x.ask}` }] : []), ...(pick ? [call("check_use", { ...job, model, application: a.application ?? "<the program>", unattended: a.unattended ?? "<true or false>", business: a.business ?? "<true or false>", no_extra_spend: true }, `Not now. Only before something is really run on ${pick.name}.`)] : [])], note: NOTE };
+    } },
+  { name: "start_here", title: "Start here", description: "What the plans somebody pays for allow, when no model is in question. Give the plans they pay for and get, for each: what it may be used for, what happens at its limit, and what to check. Give none to get the list to ask about.",
     inputSchema: input({ owned_tiers: OWNED }),
     run(r, a) {
       const mine = owned(r, a), plans = r.registry.plans.map((p) => ({ plan: nameOf(p), tiers: p.tiers.map((t) => t.name) }));
@@ -94,7 +113,7 @@ export const TOOLS: readonly Tool[] = [
       return { answer: `${plural(rows.length, "plan")} recognised.${spend.length ? " Some can spend beyond the plan unless a setting is made: see next." : ""}`, ...mine.extra, ...oldWords(mine.ids.map((id) => r.standing(findTier(r, id)!.plan.id)!)), plans: rows,
         next: [...[...new Map(spend.map((c) => [c.code, c])).values()].map((c): Next => ({ who: c.who, do: c.ask, code: c.code })), call("find_alternatives", { to: mine.ids.at(-1)!, owned_tiers: mine.ids }, "To see what else is like one of them."), call("check_use", { owned_tiers: mine.ids, only_owned: true, application: "<tool, or custom>", unattended: false, business: false, no_extra_spend: true }, "To check one real use against these plans.")], note: NOTE };
     } },
-  { name: "check_use", title: "Can I use it for this?", description: "Is this use allowed, by which route, and is that route ready now? Use before recommending, setting up or running anything on a plan. Give all five parts of the job: model, application, unattended, business, no_extra_spend. With any left out, nothing is ever ready. Only status 'ready' means go. At a limit, ask again with used_up. Never tell the person 'yes' for the others.",
+  { name: "check_use", title: "Check a job before it runs", description: "The full check, for the moment before something is really set up or run on a plan. For a question, use can_i_use instead: it needs no details. Give all five parts of the job: model, application, unattended, business, no_extra_spend. With any left out, nothing is ever ready. Only status 'ready' means go. At a limit, ask again with used_up. Never tell the person 'yes' for the others.",
     inputSchema: input({ ...USE, owned_tiers: OWNED, used_up: USED, only_owned: yes("Only routes on what they pay for."), conditions_met: MET, conditions_not_met: NOT_MET, ask_person: yes("Put the questions only the person can answer to them in a short form, if this program can show one. Leave out when nobody is there, or when you already know the answers.") }),
     run(r, a) {
       if (a.model !== undefined && !r.model(String(a.model))) return none("That model isn't known.", [call("find_models", { search: String(a.model).split(/[-/ ]/)[0]! }, "Look for the name.")]);

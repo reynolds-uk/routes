@@ -9,12 +9,14 @@ import { fileURLToPath } from "node:url";
 import { app, type Start } from "./app.ts";
 import { tierName } from "./alternatives.ts";
 import { connect, disconnect, found, type Place, type Step } from "./connect.ts";
-import type { Need, Workflow } from "./index.ts";
+import { add as notSaid, look as lookHere } from "./found.ts";
+import type { Need, Routes, Workflow } from "./index.ts";
 import { session } from "./mcp.ts";
-import { askWith, mineFile, readMine, writeMine } from "./mine.ts";
+import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
 import { alike, asked, card, day, ending, HOME, map, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
 import { depthOf, onScreen } from "./screen.ts";
+import { and, heldPlans } from "./short.ts";
 import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -54,12 +56,17 @@ ${wrap(TOOLS.map((t) => t.name).join(", "), 90, "")}
 Everything is answered on this machine. No question, plan or key leaves it.
 Guides: ${HOME}/docs/   Something wrong? ${REPO}/issues`;
 
+/** What the owner said, with the plans the programs here say they are signed in to. Asked again after ten minutes. */
+let seenHere: { at: number; found: ReturnType<typeof lookHere> } | undefined;
+const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.now() - seenHere.at > 600_000) seenHere = { at: Date.now(), found: lookHere(r) }; return { ...readMine(), found: await seenHere.found }; };
+/** The pages the short answer rests on: first those of the owner's own plans. */
+const readOn = (x: any, width: number) => { const l = [...x.your_plans ?? [], ...(x.can === "yes" && x.your_plans?.length ? [] : x.others_that_can ?? [])].filter((y: any) => y.source && y.answer !== "no_model").slice(0, 3); return l.length ? `\n${l.map((y: any) => `  ${wrap(`${y.name}: ${y.source}, read on ${day(y.read)}`, width, "  ")}`).join("\n")}` : ""; };
 const place = (): Place => ({ home: homedir(), path: process.env.PATH ?? "", run: [process.execPath, realpathSync(fileURLToPath(import.meta.url)), "mcp"] });
 const later = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)) as [number[], number[]]; for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
 /** Opens the screens. The last answer looked at is left on the ordinary screen afterwards, with the words that ask for it again. */
 async function screens(start: Start): Promise<void> {
-  const live = await open(); void live.settle(); const mine = readMine(); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
-  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, version, place: place(), first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
+  const live = await open(); void live.settle(); const mine = readMine(), signedIn = (await lookHere(live.routes, undefined, 1500)); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
+  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
   if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
   if (seen.answer) { const { x, job } = seen.answer; say(`\n${map(x, job, look)}\n\n  ${once ? `${p.dim("To keep Routes:")} ${p.bold(KEEP)}` : `${p.dim("The same again:")} ${p.bold(asked(job))}`}\n`); }
   process.exit();
@@ -85,8 +92,8 @@ async function steps(all: Step[], done: string) {
 }
 
 if (word === "mcp" && !once) {
-  const live = await open(); void live.settle();
-  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, () => readMine()), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const live = await open(); void live.settle(); void withFound(live.routes);
+  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, () => withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     if (!line.trim()) continue;
     let message: unknown;
@@ -133,7 +140,7 @@ else if (word === "connect" || word === "disconnect") {
     args[key] = q?.type === "boolean" ? value === "" || value === "true" || value === "yes" : q?.type === "number" ? Number(value) : q?.type === "array" ? value.split(",").filter(Boolean) : value;
   }
   const live = await open(); await live.settle();
-  const r = askWith(live.routes, name, args, readMine()); show(r.result);
+  const r = askWith(live.routes, name, args, name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
   if (r.error || r.result.found === false) process.exitCode = 1;
 } else {
   const live = await open(); await live.settle(); const mine = readMine(), q = (n: string, a: Record<string, unknown>) => askWith(live.routes, n, a, mine).result as any;
@@ -143,10 +150,11 @@ else if (word === "connect" || word === "disconnect") {
     if (verb === "add" || verb === "remove") { const ids = add(names); if (ids.length) { mine.tiers = verb === "add" ? [...new Set([...mine.tiers, ...ids])] : mine.tiers.filter((t) => !ids.includes(t)); writeMine(mine); } else if (!names.length) stop(`  Say which: routes mine ${verb} "OpenCode Go Plus"`); if (!ids.length) process.exitCode = 1; }
     else if (verb) stop('  Use: routes mine, routes mine add "OpenCode Go Plus", or routes mine remove "OpenCode Go Plus"');
     if (json) show(mine);
-    else if (!mine.tiers.length) say(word === "" ? HELP : `  No plans yet. Add one: routes mine add "OpenCode Go Plus"`);
+    else if (!mine.tiers.length) { const f = word === "" ? [] : (await withFound(live.routes)).found ?? []; say(word === "" ? HELP : `  No plans saved yet.${f.length ? ` You're signed in to ${and(f.map((x) => `${heldPlans(live.routes, [x.tier])[0]!.name} (${x.by})`))}.` : ""}\n  Add what you pay for: routes mine add "OpenCode Go Plus"`); }
     else {
       say(); for (const t of (askWith(live.routes, "start_here", {}, mine).result as any).plans) { const plan = live.routes.registry.plans.find((x) => x.tiers.some((y) => y.id === t.tier))!.id; say(`  ${p.of(plan, "━━━")} ${p.bold(t.name)}  ${String(t.price).replace(/USD (?=\d)/, "$")}`); for (const [k, w] of [["own_software", "your own program"], ["unattended", "nobody there"], ["business", "for a business"]] as const) say(`      ${w.padEnd(18)}${wrap(t[k], look.width, " ".repeat(24))}`); }
       const e = (askWith(live.routes, "whats_ending", {}, mine).result as any).ending as any[]; if (e.length) say(`\n  Next to end: ${e[0].what === "model" ? e[0].name.split("/").pop() : `an offer on ${e[0].stops_at}`}, on ${day(e[0].on)}. See all: ${p.bold("routes ending")}`);
+      const more = notSaid(live.routes, mine.tiers, (await withFound(live.routes)).found ?? []); if (more.length) say(`\n  You're also signed in to ${and(more.map((f) => `${heldPlans(live.routes, [f.tier])[0]!.name} (${f.by})`))}. Pay for it? ${p.bold("routes mine add")}`);
       say(`\n  Kept only on this machine, in ${mineFile().replace(homedir(), "~")}. Ask about a model: ${p.bold("routes glm-5.4")}`);
     }
   } else if (word === "ending") { const x = q("whats_ending", rest.length ? { model: rest.join("-") } : {}); if (json) show(x); else say(`\n${ending(x, look)}`); }
@@ -167,17 +175,17 @@ else if (word === "connect" || word === "disconnect") {
     else if (person && !lost.length && [job.application, job.unattended, job.business, job.no_extra_spend].includes(undefined)) await screens({ at: "job", job });
     else if (lost.length) stop(`  This part wasn't understood: ${lost.join(" ")}\n  Try: routes ${job.model} in opencode overnight for work`);
     else {
-      const x = q("check_use", { ...job, conditions_met: mine.met });
-      if (json) show(x);
+      const x = q("check_use", { ...job, conditions_met: mine.met }), first_ = askWith(live.routes, "can_i_use", { ...job }, await withFound(live.routes)).result as any;
+      if (json) show({ short: first_, ...x });
       else {
-        say(`\n${map(x, job, look, flags.has("--all"))}`);
+        say(`\n  ${wrap(first_.answer, look.width, "  ")}${p.dim(readOn(first_, look.width))}${first_.left_out ? `\n  ${p.dim(wrap(first_.left_out, look.width, "  "))}` : ""}\n\n${map(x, job, look, flags.has("--all"))}`);
         const e = q("whats_ending", { model: job.model, owned_tiers: [] }), gone = [...e.ended_lately ?? [], ...e.ending ?? []] as any[]; for (const g of gone) say(`\n  ${p.bold(g.days_left < 0 ? "Gone:" : "Ending:")} ${wrap(`${g.stops_at === "its maker" ? "its maker" : g.stops_at} ${g.days_left < 0 ? "stopped" : "stops"} it on ${day(g.on)}.${g.company_suggests ? ` They suggest ${g.company_suggests.map((m: string) => m.split("/").pop()).join(" or ")}.` : ""}${g.but ? ` ${g.but}` : ""}`, look.width, "  ")}`);
         const own = (x.routes as any[]).filter((r) => r.tiers.some((t: any) => t.owned) && r.status === "requires_configuration"), first = own.find((r) => r.route.endsWith(`/${job.application}`)) ?? own[0];
         const open_ = first ? (first.to_confirm as any[]).filter((c) => !c.code.startsWith("say:")) : [];
         if (open_.length && !x.left_out?.length) {
           say(`\n  ${p.bold(first.name)} needs:`); for (const c of open_) say(`    ${c.ask}${c.set ? `\n      ${p.dim(wrap(`Set ${c.set}, in ${c.where}`, look.width, "      "))}` : ""}`);
         }
-        if (!mine.tiers.length) say(`\n  Say what you pay for, and your own plans come first: ${p.bold("routes mine")}`);
+        if (!mine.tiers.length && !first_.found_on_this_machine) say(`\n  Say what you pay for, and your own plans come first: ${p.bold("routes mine")}`);
       }
       if (!(x.routes as any[]).some((r) => r.status === "ready") && json) process.exitCode = 0;
     }

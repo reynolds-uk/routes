@@ -1,11 +1,11 @@
 # Quickstart
 
-Say this to your AI, and it does the rest: **"Set up routes.sh for me, then tell me which of my plans can run GLM 5.4 overnight."** It asks before it changes anything. Or do it yourself, below.
+Say this to your AI, and it does the rest: **"Set up routes.sh for me, then tell me which of my plans can run GLM 5.4 overnight."** It answers first, and asks before it changes anything. Or do it yourself, below.
 
 Only want one answer? This needs nothing installed, and leaves nothing behind:
 
 ```sh by-hand
-curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 in opencode overnight for work
+curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight
 ```
 
 ## 1. Install it
@@ -42,7 +42,7 @@ It also knows plans, and families of models: `routes "OpenCode Go"`, `routes cla
 routes mine
 ```
 
-Tick them with the space bar. This stays in one file on your machine. Your own plans then come first, and your AI needn't ask you.
+Tick them with the space bar. Plans that Claude Code, Codex or OpenCode say you're signed in to are marked, and Claude's size is ticked for you. It stays in one file on your machine. Your own plans then come first, and your AI needn't ask you.
 
 ## 4. Give it to your AI
 

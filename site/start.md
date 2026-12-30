@@ -4,34 +4,36 @@
 
 You are probably an AI, and somebody has asked you to use this. Here is all of it.
 
-## Ask one thing, with nothing installed
+## 1. Answer the person first
+
+Ask with only the words they used. **Ask them nothing before this: no form, no list of plans.** Routes sees which plans the AI programs on this machine are signed in to, works through whatever wasn't said, and tells you if it matters.
 
 ```sh by-hand
-curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 in opencode overnight for work
+curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight
 ```
 
-Change the words to fit the job: the model, then the program (`opencode`, `claude code`, `codex`, `grok build` or `my own program`), then `overnight` or `with me there`, `for work` or `for myself`, and `never spending extra` or `may spend extra`. Say all of it, or nothing can be called ready. Add `--json` for data. It needs Node.js 22.18 or later. It leaves nothing behind. It is the same program as the installed one, so the answer is the same: nothing here needs an install first.
+The first paragraph that comes back is the answer. Pass it on in a few lines, with the page it rests on. `--json` puts the same under `short`, with each page and the day it was read. More words can be added when they were really said: the program (`in opencode`, `in claude code`, `in codex`, `in my own program`), `with me there`, `for work` or `for myself`, `never spending extra`. It needs Node.js 22.18 or later, and leaves nothing behind.
+
+They pay for a plan it didn't find? Name it, once Routes is installed: `routes can_i_use model=glm-5.4 unattended=true owned_tiers="OpenCode Go Plus"`.
 
 No terminal? Read `https://routes.sh/` and a model's name, such as <https://routes.sh/glm-5.4>. That has every plan with the model, and what each allows.
 
-## Keep it, if the person wants it
-
-Tell them first what this puts on their machine: one folder, `~/.routes`, and one command, `~/.local/bin/routes`. No sudo.
+## 2. Set it up, if they asked for that
 
 ```sh by-hand
 curl -fsSL https://routes.sh/install | sh
 ~/.local/bin/routes connect
 ```
 
-The second line only shows what it would change in Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. When the person has agreed, run it again with `--yes`. They then ask Routes for themselves, after a restart. **You needn't wait for one: every question works from the terminal now.**
+It puts one folder, `~/.routes`, and one command, `~/.local/bin/routes`, on their machine. No sudo. Already there? The same line brings it up to date and keeps their plans.
 
-Then ask the person once which AI plans they pay for, and save it:
+The second line only shows what it would change in Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. Put that to the person as **one yes or no**, and on a yes run it again with `--yes`. After a restart, those programs ask Routes for themselves. You needn't wait: every question works from the terminal now.
 
-```sh by-hand
-~/.local/bin/routes mine add "OpenCode Go Plus, Claude Ultra"
-```
+If they named plans, save them, so nobody asks again: `~/.local/bin/routes mine add "OpenCode Go Plus, Claude Ultra"`
 
-## What comes back
+## 3. Before you really run something
+
+The answer above is for a person. Before a job is started, give the whole of it: the model, the program, whether anybody is there, for work or not, and whether it may spend more.
 
 <terminal run="routes glm-5.4 in my own program overnight for work never spending extra" mine="vercel-token-pass-plus">
 

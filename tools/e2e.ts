@@ -47,7 +47,7 @@ if (process.env.MCP_CLIENT) {
   const M = await import(pathToFileURL(join(process.env.MCP_CLIENT, "dist/index.mjs")).href), S = await import(pathToFileURL(join(process.env.MCP_CLIENT, "dist/stdio.mjs")).href);
   for (const mode of ["legacy", { pin: "2026-07-28" }]) {
     const c = new M.Client({ name: "e2e", version: "1" }, { versionNegotiation: { mode } });
-    await c.connect(new S.StdioClientTransport({ command: bin, args: ["mcp"], env })); const t = await c.listTools(); assert.equal(t.tools.length, 11);
+    await c.connect(new S.StdioClientTransport({ command: bin, args: ["mcp"], env })); const t = await c.listTools(); assert.equal(t.tools.length, 12);
     say(4, `Official MCP client, ${c.getNegotiatedProtocolVersion?.() ?? JSON.stringify(mode)}: ${t.tools.length} tools.`); if (client) await client.close(); client = c;
   }
   const x = await client.callTool({ name: "check_use", arguments: { model: "glm-5.4", application: "custom", unattended: true, business: true, no_extra_spend: true, conditions_met: ["plan:vercel-pro"] } });
@@ -77,7 +77,7 @@ assert.equal(live.routes.to("glm-6").routes.length, 2); say(8, "It can also reac
 const model = (c: any) => c.callTool({ name: "find_routes", arguments: { model: "glm-6" } }).then((x: any) => x.structuredContent);
 if (client) { const x = await model(client); assert.equal(x.routes.length, 2); say(8, "The MCP process from step 4, never restarted, now knows glm-6 too."); }
 await watch.tick(); assert.equal(news.length, 1); assert.equal(news[0].cause, "registry"); assert.equal(news[0].flows[0].after, "incompatible"); say(8, `The app left running was told by itself: ${news[0].flows[0].flow}, ${news[0].flows[0].before} -> ${news[0].flows[0].after}.`);
-assert.equal(JSON.parse(execFileSync(bin, ["get_changes", `since=${today}`], { env, encoding: "utf8" })).count, r.changes.length); say(8, "The command line gives the list of changes.");
+assert.equal(JSON.parse(execFileSync(bin, ["get_changes", `since=${today}`], { env, encoding: "utf8" })).count, r.changes.length + (base?.changes ?? []).filter((c: any) => c.day >= today).length); say(8, "The command line gives the list of changes.");
 // 9-10. our address goes away
 await new Promise((x) => { server.closeAllConnections(); server.close(x); });
 const gone = await live.refresh(true); assert.equal(gone.state, "offline"); say(9, `The central address is shut down: ${gone.state}.`);

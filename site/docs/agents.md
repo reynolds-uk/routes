@@ -14,17 +14,18 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 
 ## What to call
 
-- Don't know what they pay for? `start_here`. Ask once, then pass their own words: "Claude Ultra" is understood.
-- A use to check: `check_use`. Give **the whole job**: model, application, unattended, business, no_extra_spend. With one left out, nothing is ever ready. Add owned_tiers.
+- **A question from a person: `can_i_use`, at once, with only what they said.** Don't ask them anything first. It sees which plans this machine is signed in to, works through what was left out, and says if it matters. Pass on its `answer`.
+- What do the plans they pay for allow, with no model in question? `start_here`. Their own words are understood: "Claude Ultra".
+- Before something is really set up or run: `check_use`. Give **the whole job**: model, application, unattended, business, no_extra_spend. With one left out, nothing is ever ready. Add owned_tiers.
 - At a limit: `check_use` again, with the plan in `used_up`.
 - Something like a plan: `find_alternatives`. Two side by side: `compare_tiers`.
 - Setting one up: `get_connection`. Doubts: `get_evidence`. News: `get_changes`.
 - Before building on a model, or when one is missing: `whats_ending`. A plan can drop a model long before its maker does.
-- If `plans_from_this_machine` is there, the person already saved what they pay for. Don't ask again.
+- `found_on_this_machine` names plans the programs here are signed in to. `plans_from_this_machine` names those the person saved. Don't ask again.
 
 ## What to do with the answer
 
-- Follow `next`. Do the `app` steps yourself. Ask the person only the `person` ones, one at a time, and only if you don't already know.
+- Follow `next`. Do the `app` steps yourself. Ask the person only the `person` ones, one at a time, and only if you don't already know. **Answer first, ask after:** a question that wouldn't change the answer isn't worth asking.
 - Only `ready` means go. **Never say yes for the person, and never guess a code.**
 - `uncertain` can't be settled by asking. Read the company's page, or say it isn't known.
 - If there is a `warning`, don't state those facts as current.

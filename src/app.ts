@@ -3,13 +3,14 @@
 import { spawn } from "node:child_process";
 import { tierName } from "./alternatives.ts";
 import { connect, disconnect, found, type Place, type Step } from "./connect.ts";
+import { add, type Found } from "./found.ts";
 import type { Plan, Routes } from "./index.ts";
 import { askWith, writeMine, type Mine } from "./mine.ts";
 import { alike, APPS, card, day, HOME, jobWords, modelsNamed, planName, plansNamed, waysIn, wrap, type Job, type Way } from "./say.ts";
 import { clip, mark, pad, rgb, shade, until, view, wide, wordmark, type Key, type Screen } from "./screen.ts";
 import { COLOURS } from "./colours.ts";
 
-export interface World { /** The newest facts held. Asked for each time, because they may move on while a screen is open. */ readonly routes: Routes; mine: Mine; version: string; newer?: string; place: Place; /** Nobody has used it on this machine yet. */ first?: boolean; /** Run once from routes.sh/try, so it offers to stay. */ trying?: boolean; save?: (m: Mine) => void; open?: (url: string) => void }
+export interface World { /** The newest facts held. Asked for each time, because they may move on while a screen is open. */ readonly routes: Routes; mine: Mine; /** Plans the programs here say they are signed in to. */ signedIn?: Found[]; version: string; newer?: string; place: Place; /** Nobody has used it on this machine yet. */ first?: boolean; /** Run once from routes.sh/try, so it offers to stay. */ trying?: boolean; save?: (m: Mine) => void; open?: (url: string) => void }
 /** What was last looked at, to be left on the ordinary screen afterwards; and whether the newer program was asked for. */
 export interface After { answer?: { x: any; job: Job }; update?: boolean }
 export type Start = { at: "home" } | { at: "job"; job: Job } | { at: "mine" } | { at: "connect"; only?: string[] } | { at: "disconnect" };
@@ -121,9 +122,9 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
   /** Which plans are paid for. */
   async function pays(only?: Plan, first = false): Promise<boolean> {
     const c = ink(s), all = tiers().filter((t) => !only || t.plan === only), plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const here = new Set(only ? [] : found(w.place).map((f) => OWN[f.id])), order = (p: Plan) => (p.tiers.some((t) => w.mine.tiers.includes(t.id)) ? 0 : here.has(p.id) ? 1 : 2);
-    const items = (typed: string): Item<string>[] => { const hit = all.filter((t) => plain(`${t.plan.company} ${t.plan.name} ${t.tier.name} ${t.name}`).includes(plain(typed))), out: Item<string>[] = []; let last: Plan | undefined; for (const t of [...hit].sort((a, b) => order(a.plan) - order(b.plan) || planName(a.plan).localeCompare(planName(b.plan)))) { if (t.plan !== last && !only) out.push({ label: `${c.of(t.plan.id, "━━")} ${c.bold(planName(last = t.plan))}${here.has(t.plan.id) ? c.quiet("  its program is on this machine") : ""}`, value: "", head: true }); out.push({ label: t.tier.name, side: t.tier.price.amount === null ? "" : `$${t.tier.price.amount} a ${t.tier.price.per}`, value: t.tier.id }); } return out; };
-    const r = await ticks(s, { where: first ? `Set up${c.quiet(", 1 of 2")}` : only ? planName(only) : "What you pay for", say: [c.bold(only ? `Which ${only.name} do you pay for?` : "Which AI plans do you pay for?"), c.quiet(only ? "Your own plans come first in every answer." : w.trying ? "Your own plans come first in every answer. They're forgotten when you leave, unless you keep Routes." : "Your own plans come first in every answer. This is kept on this machine and goes nowhere else.")], items, on: new Set(w.mine.tiers), ...(only ? {} : { typing: "Type a name, such as claude" }), enter: first ? "next" : "save" });
+    const inHere = new Map((w.signedIn ?? []).map((f) => [w.routes.registry.plans.find((p) => f.tier === `plan:${p.id}` || p.tiers.some((t) => t.id === f.tier))?.id, f.by])), here = new Set(only ? [] : [...found(w.place).map((f) => OWN[f.id]), ...inHere.keys()]), order = (p: Plan) => (p.tiers.some((t) => w.mine.tiers.includes(t.id)) ? 0 : here.has(p.id) ? 1 : 2);
+    const items = (typed: string): Item<string>[] => { const hit = all.filter((t) => plain(`${t.plan.company} ${t.plan.name} ${t.tier.name} ${t.name}`).includes(plain(typed))), out: Item<string>[] = []; let last: Plan | undefined; for (const t of [...hit].sort((a, b) => order(a.plan) - order(b.plan) || planName(a.plan).localeCompare(planName(b.plan)))) { if (t.plan !== last && !only) out.push({ label: `${c.of(t.plan.id, "━━")} ${c.bold(planName(last = t.plan))}${inHere.has(t.plan.id) ? c.quiet(`  you're signed in to it, in ${inHere.get(t.plan.id)}`) : here.has(t.plan.id) ? c.quiet("  its program is on this machine") : ""}`, value: "", head: true }); out.push({ label: t.tier.name, side: t.tier.price.amount === null ? "" : `$${t.tier.price.amount} a ${t.tier.price.per}`, value: t.tier.id }); } return out; };
+    const r = await ticks(s, { where: first ? `Set up${c.quiet(", 1 of 2")}` : only ? planName(only) : "What you pay for", say: [c.bold(only ? `Which ${only.name} do you pay for?` : "Which AI plans do you pay for?"), c.quiet(only ? "Your own plans come first in every answer." : w.trying ? "Your own plans come first in every answer. They're forgotten when you leave, unless you keep Routes." : "Your own plans come first in every answer. This is kept on this machine and goes nowhere else.")], items, on: new Set([...w.mine.tiers, ...(first ? add(w.routes, w.mine.tiers, w.signedIn ?? []).map((f) => f.tier).filter((t) => !t.startsWith("plan:")) : [])]), ...(only ? {} : { typing: "Type a name, such as claude" }), enter: first ? "next" : "save" });
     if (!r) return false; w.mine.tiers = [...r]; keep(); return true;
   }
 

@@ -36,7 +36,7 @@ test("every command in the guides that isn't marked by-hand really runs", () => 
 });
 test("each question the engine answers has a page with all its arguments, and no page is for one that's gone", () => {
   for (const t of TOOLS) { const m = files.get(`docs/${t.name}.md`)!; for (const k of Object.keys(t.inputSchema.properties)) assert.ok(m.includes(`| \`${k}\` |`), `${t.name} ${k}`); }
-  for (const [f, b] of guides) for (const [, w] of b.matchAll(/`((?:find|get|list|check|compare|start)_[a-z]+)`/g)) assert.ok(TOOLS.some((t) => t.name === w), `${f}: ${w}`);
+  for (const [f, b] of guides) for (const [, w] of b.matchAll(/`((?:find|get|list|check|compare|start|can)_[a-z]+)`/g)) assert.ok(TOOLS.some((t) => t.name === w), `${f}: ${w}`);
   assert.deepEqual(Object.keys(TRAIT).sort(), Object.keys(TRAITS).sort()); assert.deepEqual(Object.keys(STATUS), ["ready", "requires_configuration", "uncertain", "incompatible"]); assert.equal(Object.keys(SPEND).length, 4);
   const reg = guides.find(([f]) => f === "registry.md")![1]; for (const n of [registry.review_days.price, registry.review_days.rules, registry.review_days.data]) assert.ok(reg.includes(`| ${n} days |`));
 });

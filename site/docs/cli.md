@@ -79,6 +79,12 @@ Put the jobs that must keep running in a `routes.json`:
 
 A job here must be on a plan you gave to `routes mine`.
 
+## How it knows your plans
+
+When you ask what your plans can do, Routes asks the AI programs on this machine which plan they are signed in to, with their own status commands: `claude auth status`, `codex login status` and `opencode auth list`. It takes the name of the plan and nothing else. It reads no key and no email address, saves nothing, and sends nothing. `ROUTES_LOOK=off` stops it.
+
+A program doesn't always say the size of a plan, and being signed in isn't proof that a plan is paid up. So this is used to answer you, and never to call a job ready. `routes mine` is where you say it for certain.
+
 ## Every question, as JSON
 
 Any question by its own name gives JSON. Write lists with commas, and `true` or `false` for each switch.

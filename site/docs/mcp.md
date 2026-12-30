@@ -28,10 +28,10 @@ These places come from each program's own documents, which can change. A program
 
 ## See it answer
 
-Start the program again and look for `start_here` and `check_use` among its tools. Then ask:
+Start the program again and look for `can_i_use` and `check_use` among its tools. Then ask:
 
 ```text
-Use Routes. I have OpenCode Go Plus. What else can reach GLM 5.4, and what do the rules allow?
+Which of my plans can run GLM 5.4 overnight?
 ```
 
 ## What we have tried
