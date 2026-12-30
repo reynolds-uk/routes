@@ -1,4 +1,4 @@
-// Reads a local copy of models.dev (MIT) and writes data/credits.json: who sells each model by use, under what name, and at what price.
+// Reads a local copy of models.dev (MIT) and writes v2/credits.json: who sells each model by use, under what name, and at what price.
 // Only models our plans carry are kept, and only sellers with a price. Every price is second-hand: it says where it came from and the day.
 // Use: node tools/import-prices.mjs <folder of models.dev> <day it was fetched> [where to write instead]
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -17,14 +17,15 @@ for (const p of readdirSync(join(root, "providers")).sort()) {
   const f = join(root, "providers", p, "provider.toml"); if (!existsSync(f)) continue; const head = readFileSync(f, "utf8"), env = [...(head.match(/^env\s*=\s*\[([^\]]*)\]/m)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((x) => x[1]), models = {}, dir = join(root, "providers", p, "models");
   for (const m of tomls(dir).sort()) {
     const s = readFileSync(m, "utf8"), base = text(s, "base_model"); if (!base || !known.has(base) || /^status\s*=\s*"deprecated"/m.test(s)) continue;
-    const c = block(s, "cost"), i = num(c, "input"), o = num(c, "output"); if (i === undefined || o === undefined) continue;
-    const row = [m.slice(dir.length + 1, -5), i, o], r = num(c, "cache_read"); if (r !== undefined) row.push(r);
+    // Two forms: since late 2026 each price has a part of its own ("cost.text.input", then "price"); before that all stood under "cost".
+    const c = block(s, "cost"), into = block(s, "cost\\.text\\.input"), i = num(into, "price") ?? num(c, "input"), o = num(block(s, "cost\\.text\\.output"), "price") ?? num(c, "output"); if (i === undefined || o === undefined) continue;
+    const kept = into.match(/^cache\s*=\s*\{[^\n]*?\bread\s*=\s*([\d_.]+)/m), row = [m.slice(dir.length + 1, -5), i, o], r = kept ? Number(kept[1].replaceAll("_", "")) : num(c, "cache_read"); if (Number.isFinite(r)) row.push(r);
     // One model may be listed twice, as a dated name or a faster one. The plainest name is kept.
     if (!models[base] || row[0].length < models[base][0].length) models[base] = row;
   }
   if (Object.keys(models).length) sellers[p] = { name: text(head, "name") ?? p, page: text(head, "doc") ?? "", ...(env.length ? { env } : {}), models };
 }
 const out = { version: 1, source: "https://models.dev", licence: "MIT", read: day, note: "US dollars for a million tokens: [name to ask for, in, out, cached in]. Second-hand, from models.dev. Look at the seller's own page before you rely on one.", plans: Object.fromEntries([...plan].sort()), sellers };
-writeFileSync(to ?? at("data/credits.json"), `{\n${Object.entries(out).map(([k, v]) => k === "sellers" ? `"sellers": {\n${Object.entries(v).map(([id, s]) => `${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(",\n")}\n}` : `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n}\n`);
+writeFileSync(to ?? at("v2/credits.json"), `{\n${Object.entries(out).map(([k, v]) => k === "sellers" ? `"sellers": {\n${Object.entries(v).map(([id, s]) => `${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(",\n")}\n}` : `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n}\n`);
 if (!Object.keys(sellers).length) for (const f of ["provider.toml", ...tomls(join(root, "providers", "openrouter", "models")).filter((x) => /glm-5\.4|claude-opus/.test(x)).slice(0, 3)]) { const x = f === "provider.toml" ? join(root, "providers", "openrouter", f) : f; console.log(`--- ${x}\n${existsSync(x) ? readFileSync(x, "utf8").slice(0, 1500) : "not there"}`); }
 console.log(`${Object.keys(sellers).length} sellers, ${Object.values(sellers).reduce((n, s) => n + Object.keys(s.models).length, 0)} prices`);

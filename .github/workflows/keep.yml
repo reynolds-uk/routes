@@ -33,7 +33,7 @@ jobs:
           [ -d /tmp/models.dev/providers ] || exit 0
           node tools/import-prices.mjs /tmp/models.dev "$(date -u +%F)" /tmp/credits.json
           # Only a price, a seller or a model that differs is worth a commit. The day alone is not, until a week has gone by.
-          node -e 'const fs = require("fs"), [a, b] = ["data/credits.json", "/tmp/credits.json"].map((f) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {}); const s = (x) => JSON.stringify([x.plans, x.sellers]); if (Object.keys(b.sellers).length < 20) throw new Error("Too few sellers to be right."); if (s(a) !== s(b) || Date.parse(b.read) - Date.parse(a.read ?? 0) >= 6048e5) { fs.copyFileSync("/tmp/credits.json", "data/credits.json"); fs.appendFileSync(process.env.GITHUB_OUTPUT, "written=prices by use changed\n"); }'
+          node -e 'const fs = require("fs"), [a, b] = ["v2/credits.json", "/tmp/credits.json"].map((f) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {}); const s = (x) => JSON.stringify([x.plans, x.sellers]); if (Object.keys(b.sellers).length < 20) throw new Error("Too few sellers to be right."); if (s(a) !== s(b) || Date.parse(b.read) - Date.parse(a.read ?? 0) >= 6048e5) { fs.copyFileSync("/tmp/credits.json", "v2/credits.json"); fs.appendFileSync(process.env.GITHUB_OUTPUT, "written=prices by use changed\n"); }'
       - name: Take in what people chose to share
         id: proof
         env: { GH_TOKEN: "${{ github.token }}" }
