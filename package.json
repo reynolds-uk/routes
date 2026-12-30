@@ -1,6 +1,6 @@
 {
   "name": "@routes-sh/core",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Every route to AI: what plans and models exist, what their rules allow and what has changed, answered on your own machine.",

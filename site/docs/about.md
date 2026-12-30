@@ -21,7 +21,7 @@ A program looks at every page once a day, on GitHub's machines and not on anybod
 
 ## What it can see of you
 
-Nothing but a request for a file. Your plans, your questions and your keys stay on your machine. This site sets no cookies and counts nobody.
+Nothing but a request for a file. Your plans, your questions and your keys stay on your machine. A task you give to `routes do` goes to the AI programs you use, and never to us. This site sets no cookies and counts nobody.
 
 ## What you may do with it
 
@@ -29,8 +29,8 @@ The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/ro
 
 ## What people report
 
-`routes run` counts, on your machine only, which ways in really answered. If you choose to share it with `routes proof --share`, you see every letter first, and send it yourself on GitHub. Only totals are shown here, as what people report and not as our own word. [All of it](/v2/reports.json).
+`routes do` and `routes run` count, on your machine only, which ways in really answered. If you choose to share it with `routes proof --share`, you see every letter first, and send it yourself on GitHub. Only totals are shown here, as what people report and not as our own word. [All of it](/v2/reports.json).
 
 ## What hasn't been proved
 
-No route has been tried with a real paid account by us. `routes run` has been tested with stand-ins for the AI programs, not yet with the real ones. The commands for OpenCode, Codex, Gemini CLI and Grok Build come from their makers' pages, and haven't been run by us. When that changes, these pages will say so.
+No route has a recorded test with a real account yet. Carrying a job on has been tested with stand-ins for the AI programs. With the real ones we have seen only that Claude Code starts, and says when it isn't signed in. Asking Routes from inside Claude Code has been seen to work, on a Mac. The commands for OpenCode, Codex, Gemini CLI and Grok Build come from their makers' pages, and we haven't yet seen those answer. When that changes, these pages will say so.

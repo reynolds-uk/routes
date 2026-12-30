@@ -1,6 +1,6 @@
 # Command line
 
-Plain words for a person, JSON for software, and the same facts in both. Everything is answered on your machine.
+Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do` and `routes run` pass anything on: they give your task to the AI programs you already use.
 
 ## Open it
 
@@ -8,7 +8,7 @@ Plain words for a person, JSON for software, and the same facts in both. Everyth
 routes
 ```
 
-Type part of a model or a plan to find it, or move through the list with the arrow keys. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
+Type part of a model or a plan to find it, or move through the list with the arrow keys. From here you can also say what you pay for, see what is left of it, carry a job on, and connect your AI. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
 
 Only a person at a terminal gets screens. In a script, a pipe or a build, and with `--plain` or `--json`, it only prints. Set `ROUTES_STILL=1` for no movement, or `NO_COLOR=1` for no colour.
 
@@ -53,9 +53,29 @@ routes ending
 routes ending claude-opus-4-5
 ```
 
-## Look after your jobs
+## Do a job, and carry it on
 
-Put the jobs that must keep running in a `routes.json`:
+```sh by-hand
+routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"
+```
+
+It runs on a plan you already pay for. When that runs out, or the work doesn't pass your check, the next one you allow takes over. What you leave out it asks, and it remembers each yes. [Carry a job on](/docs/carry-on/) has the whole of it.
+
+| | |
+|---|---|
+| `routes do "..."` | One job, said in one line. Add `--dry` to see which ways it could use, and run nothing |
+| `routes run nightly` | A job written down in `routes.json` |
+| `routes run nightly --again` | The same, once you have signed in again or put something right |
+| `routes left` | What is left of each plan, as far as this machine knows |
+| `routes proof` | Which ways in have really answered here. `--share` opens a form for you to send, or not |
+| `routes demo` | See a job carried on, with made-up limits and no AI asked |
+
+Each ends with a number a script can use: 0 for done, 75 for "everything is shut, try later", 130 if you stopped it, and 1 for anything else.
+
+## Look after jobs of your own software
+
+
+When your own software makes the calls, name the one route it uses, in a `routes.json`:
 
 ```json
 {
@@ -77,13 +97,21 @@ Put the jobs that must keep running in a `routes.json`:
 - `routes check` says which can run now. It ends with an error if any can't, so a script, a timer or a build stops in time. Add `--json` for software.
 - `routes watch` stays running, and prints one line of JSON when a job is touched: a rule changed, a trial ended, or a fact grew old.
 
-A job here must be on a plan you gave to `routes mine`.
+A job here must be on a plan you gave to `routes mine`. The same file can hold jobs for `routes run`: those have `models` where these have `route`, and `routes check` looks at both.
 
 ## How it knows your plans
 
 When you ask what your plans can do, Routes asks the AI programs on this machine which plan they are signed in to, with their own status commands: `claude auth status`, `codex login status` and `opencode auth list`. It takes the name of the plan and nothing else. It reads no key and no email address, saves nothing, and sends nothing. `ROUTES_LOOK=off` stops it.
 
 A program doesn't always say the size of a plan, and being signed in isn't proof that a plan is paid up. So this is used to answer you, and never to call a job ready. `routes mine` is where you say it for certain.
+
+## Read a company's own file
+
+```sh by-hand
+routes read example.com
+```
+
+A company can put its plans and rules in [one file on its site](/docs/plan-file/). This reads it, says what it holds, and says what is wrong with it.
 
 ## Every question, as JSON
 

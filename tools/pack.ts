@@ -68,6 +68,7 @@ ${fetching("installed")}  mkdir -p "$home" "$bin"
   echo
   echo "    $r glm-5.4      every way to a model, and where each one stops"
   echo "    $r connect      let your AI ask for itself"
+  echo "    $r demo         see work go on when a plan runs out"
   echo
   [ "$r" = routes ] || echo "  To type only 'routes', add ~/.local/bin to your PATH."
 }

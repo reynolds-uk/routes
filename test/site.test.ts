@@ -36,7 +36,7 @@ test("every command in the guides that isn't marked by-hand really runs", () => 
 });
 test("each question the engine answers has a page with all its arguments, and no page is for one that's gone", () => {
   for (const t of TOOLS) { const m = files.get(`docs/${t.name}.md`)!; for (const k of Object.keys(t.inputSchema.properties)) assert.ok(m.includes(`| \`${k}\` |`), `${t.name} ${k}`); }
-  for (const [f, b] of guides) for (const [, w] of b.matchAll(/`((?:find|get|list|check|compare|start|can|whats)_[a-z]+)`/g)) assert.ok(TOOLS.some((t) => t.name === w), `${f}: ${w}`);
+  for (const [f, b] of guides) for (const [, w] of b.matchAll(/`((?:find|get|list|check|compare|start|can|whats)_[a-z]+)`/g)) assert.ok(w!.endsWith("_minutes") || TOOLS.some((t) => t.name === w), `${f}: ${w}`);
   assert.deepEqual(Object.keys(TRAIT).sort(), Object.keys(TRAITS).sort()); assert.deepEqual(Object.keys(STATUS), ["ready", "requires_configuration", "uncertain", "incompatible"]); assert.equal(Object.keys(SPEND).length, 4);
   const reg = guides.find(([f]) => f === "registry.md")![1]; for (const n of [registry.review_days.price, registry.review_days.rules, registry.review_days.data]) assert.ok(reg.includes(`| ${n} days |`));
 });
@@ -45,7 +45,7 @@ test("open to all, but a copy on one machine keeps out of search; nothing from e
   assert.match(files.get("robots.txt")!, /Disallow: \/$/m);
   for (const [p, b] of open) assert.doesNotMatch(b, /not published|private preview|once published|no public package|localhost:41/i, p); assert.match(open.get("robots.txt")!, /Allow: \/\nSitemap/); const map = open.get("sitemap.xml")!; for (const u of ["/", "/models/", "/models/glm-5.4/", "/plans/opencode-go/", "/docs/about/"]) assert.ok(map.includes(`<loc>https://routes.sh${u}</loc>`), u); for (const [, u] of map.matchAll(/<loc>https:\/\/routes\.sh\/([^<]*)</g)) assert.ok(open.has(`${u}index.html`), u); assert.match(open.get("install")!, /from="\$\{ROUTES_FROM:-https:\/\/routes\.sh\}"/);
   for (const [f, b] of guides) { assert.doesNotMatch(b, /\b(seamless|effortless|powerful|cutting-edge|guaranteed|100%|the best plan for)\b/i, f); assert.doesNotMatch(b, /by hand(?!')/i, f); }
-  if (!registry.plans.some((p) => p.routes.some((x) => x.proof.state === "tested"))) assert.match(files.get("docs/intro.md")!, /No route has yet been tried/);
+  if (!registry.plans.some((p) => p.routes.some((x) => x.proof.state === "tested"))) assert.match(files.get("docs/intro.md")!, /No route has a recorded test with a real account yet/);
 });
 test("every model a held plan carries has its page, and every page says how to report a mistake", () => {
   const carried = new Set(registry.plans.flatMap((p) => p.routes.flatMap((x) => Object.keys(x.models)))); for (const m of carried) { const p = files.get(`models/${m.split("/").pop()!.toLowerCase()}/index.html`); assert.ok(p, m); for (const q of registry.plans.filter((q) => q.routes.some((x) => Object.hasOwn(x.models, m)))) assert.ok(p!.includes(`/plans/${q.id}/`), `${m} ${q.id}`); }

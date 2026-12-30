@@ -21,6 +21,9 @@ You need Node.js 22.18 or later. Nothing else is installed.
 | `data/endings.json` | The days models stop |
 | `v2/registry.json` | All of it joined. Made by `npm run data`, never by typing |
 | `src/` | The engine, the command line and the MCP door. No package is needed to run it |
+| `src/carry.ts`, `run.ts`, `programs.ts`, `signals.ts`, `ledger.ts` | Carrying a job on: where it may go, the commands, how each AI program is started, what an error means, what is remembered |
+| `schema/` | The shape of a plan, and of [the file a company can put out](https://routes.sh/docs/plan-file/) |
+| `test/held/` | Facts that don't move, so the program's tests don't break when a price does |
 | `site/`, `tools/` | The website, and what builds, checks and keeps it |
 
 ## Rules for a fact
@@ -38,6 +41,8 @@ What you send in goes out under the same terms as the rest: [Apache 2.0](LICENSE
 ## Rules for the code
 
 - Answers come only from the registry. No network, no key, no question sent anywhere, and no AI inside.
+- Only `run` and `do` start another program, and only one the owner has. A key that would be billed is never passed on, and what a program said is shown, never kept.
+- An error nobody has seen before gets one go elsewhere, then the job stops. When you learn what a company really sends, put it in `src/signals.ts` with a test.
 - What isn't known is never a yes.
 - Within `/v2/`, fields may be added but never removed, renamed or given a new meaning.
 - Every command and request in the guides is run by the tests, so change the guide with the code.

@@ -32,13 +32,15 @@ export interface Job {
 export interface Way { route: string; plan: string; name: string; program: string; model: string; /** The name to ask this route for. */ ask_for: string; /** What the company doesn't say, which the owner accepted. */ accepted?: string[]; left?: number }
 export interface Shut { route: string; name: string; program: string; model: string; why: string; /** It opens by itself then. */ until?: string; /** Somebody can open it, with this code or by naming the route in `accept`. */ settle?: string }
 export interface Rung { model: string; /** Left for last, because it failed the check too often on this kind of job. */ skipped?: string; ways: Way[]; shut: Shut[] }
-export interface Step { way: Way; went: "passed" | "not_good_enough" | Signal["kind"]; say: string; until?: string }
+export interface Step { way: Way; went: "passed" | "not_good_enough" | Signal["kind"]; say: string; until?: string; /** The program's own words, when nothing better is known. */ words?: string }
 export interface Carried<T> { ok: boolean; why: "done" | "not_good_enough" | "no_way_open" | "nothing_allowed" | "stopped"; say: string; value?: T; way?: Way; steps: Step[]; /** When the first shut way opens again. */ again?: string; shut?: Shut[] }
 export interface Hand { try: number; /** Set when an earlier try began the work: what the next one should be told. */ note?: string }
 export interface Options<T> {
   ledger?: Ledger; now?: () => number; sleep?: (ms: number) => Promise<void>;
   /** The owner's own judge of the work: true, or what was wrong. Without one, an answer is taken as done. */
   check?: (value: T, way: Way) => Promise<true | string> | true | string;
+  /** Stops the job for good. */ signal?: AbortSignal;
+  /** Ways the caller can't take are passed over, as if they weren't there. */ only?: (w: Way) => boolean;
   onStep?: (s: Step) => void; onTry?: (w: Way) => void; onWait?: (until: string) => void;
 }
 const MIN = 6e4, HOUR = 36e5, iso = (n: number) => new Date(n).toISOString();
@@ -89,20 +91,23 @@ function shutFor(w: Way, x: Signal, now: number): { key: string; until: string; 
   return said ? { key, until: said } : { key, guessed: true, until: iso(now + ({ limit: HOUR, busy: 5 * MIN, stalled: 30 * MIN, no_model: 24 * HOUR } as Record<string, number>)[x.kind]! || now + 6 * HOUR) };
 }
 
+const began = (e: unknown, note?: string) => e instanceof Trouble && !e.began ? note : "Another AI began this and had to stop part of the way through. Look at what is already done before you go on, and don't do it twice.";
 /** Does the job, moving it on for as long as another allowed way is open. */
 export async function carry<T>(r: Routes | (() => Routes), job: Job, attempt: (w: Way, h: Hand) => Promise<T>, o: Options<T> = {}): Promise<Carried<T>> {
-  const routes = typeof r === "function" ? r : () => r, ledger = o.ledger ?? memoryLedger(), now = o.now ?? Date.now, sleep = o.sleep ?? ((ms) => new Promise((f) => setTimeout(f, ms))), kind = job.kind ?? job.id, steps: Step[] = [], failed = new Set<string>(), soon = new Set<string>(), stop = now() + (job.wait ?? 0) * MIN;
+  const routes = typeof r === "function" ? r : () => r, ledger = o.ledger ?? memoryLedger(), now = o.now ?? Date.now, sleep = o.sleep ?? ((ms) => new Promise<void>((f) => { const end = () => { clearTimeout(t); o.signal?.removeEventListener("abort", end); f(); }, t = setTimeout(end, Math.min(ms, 2 ** 31 - 1)); o.signal?.addEventListener("abort", end, { once: true }); })), kind = job.kind ?? job.id, steps: Step[] = [], odd = new Set<string>(), failed = new Set<string>(), soon = new Set<string>(), stop = now() + (job.wait ?? 0) * MIN;
   if (!job.models.length) throw new Error(`The job "${job.id}" names no model.`);
   if (o.check) ledger.change((s) => { (s.kinds[kind] ??= { runs: 0, models: {} }).runs++; });
   const seen = (w: Way, what: "answered" | "limits" | "troubles") => (s: State) => { const d = daily(now()), x = s.seen[w.route] ??= { answered: 0, limits: 0, troubles: 0, first: d, last: d }; x[what]++; x.last = d; };
   let note: string | undefined, best: { value: T; way: Way } | undefined;
   const told = (s: Step) => { steps.push(s); o.onStep?.(s); };
   for (let n = 1; n <= 24; n++) {
-    const all = ladder(routes(), job, ledger, now()), rung = all.find((x) => !failed.has(x.model) && x.ways.length), way = rung?.ways[0];
+    if (o.signal?.aborted) return { ok: false, why: "stopped", say: "Stopped, as you asked.", steps };
+    const all = ladder(routes(), job, ledger, now()).map((g) => o.only ? { ...g, ways: g.ways.filter(o.only) } : g), rung = all.find((x) => !failed.has(x.model) && x.ways.some((w) => !odd.has(w.program))), way = rung?.ways.find((w) => !odd.has(w.program));
     if (!way) {
-      if (best) return { ok: false, why: "not_good_enough", say: "Every model that could be used was tried, and none passed the check.", value: best.value, way: best.way, steps };
       const shut = all.filter((x) => !failed.has(x.model)).flatMap((x) => x.shut), again = shut.flatMap((x) => x.until ?? []).sort()[0];
       if (again && Date.parse(again) <= stop) { o.onWait?.(again); await sleep(Math.max(1000, Date.parse(again) - now() + 1000)); continue; }
+      if (best) return { ok: false, why: "not_good_enough", say: again ? "What could be used now didn't pass your check, and the rest is shut for now." : "Every model that could be used was tried, and none passed your check.", value: best.value, way: best.way, steps, ...(again ? { again, shut } : {}) };
+      if (!again && odd.size) return { ok: false, why: "stopped", say: "It stopped there, and nothing else you allow could take it on.", steps, shut };
       return again ? { ok: false, why: "no_way_open", say: "Every way that is allowed is shut for now.", steps, again, shut } : { ok: false, why: "nothing_allowed", say: "None of the plans named may be used for this job as it is described.", steps, shut };
     }
     o.onTry?.(way);
@@ -112,11 +117,13 @@ export async function carry<T>(r: Routes | (() => Routes), job: Job, attempt: (w
       const x: Signal = e instanceof Trouble ? e.signal : signal(e, now()), short = x.kind === "busy" && (!x.until || Date.parse(x.until) - now() <= MIN);
       ledger.change(seen(way, x.kind === "limit" ? "limits" : "troubles"));
       // Its own fault, or one we can't name: another plan would only be spent on the same.
-      if (x.kind === "bad_request" || x.kind === "failed") { told({ way, went: x.kind, say: x.say }); return { ok: false, why: "stopped", say: `${x.say}. Another plan would most likely do the same, so none was used up on it.`, way, steps }; }
+      // A failure we can't name may be one program's own trouble: a different program gets one go, and then it stops.
+      if (x.kind === "failed" && !o.signal?.aborted && !odd.size && all.some((g) => !failed.has(g.model) && g.ways.some((w) => w.program !== way.program))) { odd.add(way.program); told({ way, went: "failed", say: x.say, ...(x.words ? { words: x.words } : {}) }); note = began(e, note); continue; }
+      if (x.kind === "bad_request" || x.kind === "failed") { told({ way, went: x.kind, say: x.say, ...(x.words ? { words: x.words } : {}) }); return { ok: false, why: "stopped", say: o.signal?.aborted ? "Stopped, as you asked." : x.kind === "failed" ? "It stopped there, so that no more of your plans is used on something that needs a look." : `${x.say}. Another plan would most likely do the same, so none was used up on it.`, way, steps }; }
       // A short rush gets one more go in the same place.
       if (short && !soon.has(way.plan)) { soon.add(way.plan); const ms = x.until ? Math.max(1000, Date.parse(x.until) - now()) : 5000; told({ way, went: "busy", say: "Busy. One more try in a moment." }); await sleep(ms); continue; }
       const s = shutFor(way, x, now()); ledger.change((l) => { l.out[s.key] = { until: s.until, why: x.kind, ...(s.guessed ? { guessed: true as const } : {}) }; });
-      note = e instanceof Trouble && !e.began ? note : "Another AI began this and had to stop part of the way through. Look at what is already done before you go on, and don't do it twice.";
+      note = began(e, note);
       told({ way, went: x.kind, say: x.say, ...(s.guessed ? {} : { until: s.until }) }); continue;
     }
     ledger.change((s) => { seen(way, "answered")(s); for (const k of [way.plan, `${way.plan} ${way.model}`, way.route, `${way.route} ${way.model}`]) delete s.out[k]; });

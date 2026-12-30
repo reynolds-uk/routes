@@ -32,6 +32,30 @@ The answer says so in `not_recognised`. Use the name as the company writes it, w
 
 That is often right. Look at `to_confirm` in each route: it says what is missing and who can settle it. If `left_out` is there, the job wasn't fully described. If all are `uncertain`, the pages don't say, or need reading again.
 
+## A job won't begin
+
+Ask why, which runs nothing:
+
+```sh by-hand
+routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --dry
+```
+
+| It says | Do |
+|---|---|
+| No plan of yours is known | Sign in to Claude Code, Codex or OpenCode, or run `routes mine` |
+| It can't begin until this is settled | Look where it says, then run it at a terminal and say yes. In a script, add the code it shows with `--met` |
+| The company doesn't say | Read their page. To go on all the same, name the way with `--accept`. That is your decision |
+| It isn't signed in | Sign in, in that program. Then add `--again` |
+| Every way is shut for now | Wait until the time it gives, or allow another plan |
+
+## A job stopped, and it isn't clear why
+
+Under the line it says what the program itself said. Run that program by itself in the same folder, with the same model. Codex, for one, refuses to work in a folder without version control. A program that may not change files needs its own words for that, in `args`.
+
+## The site or the program seems old
+
+`routes update` fetches the newest program, and `routes refresh` the newest facts. `routes --version` says what you have.
+
 ## It's wrong
 
 Prices and rules change, and we make mistakes. Every page has **Report a mistake** at the foot. [Put something right](/docs/contribute/) says what helps.

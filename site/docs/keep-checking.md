@@ -94,4 +94,4 @@ JS
 
 Asked a question, Routes only looks things up: it never spends, signs in or moves work. Your app keeps the jobs, asks for consent and holds the keys.
 
-**Moving work is a separate thing, and only happens when you start it.** `routes run`, or `live.carry` in your app, moves a job between the plans and models you listed, and nowhere else. See [Carry a job on](/docs/carry-on/).
+**Moving work is a separate thing, and only happens when you start it.** `routes do`, `routes run`, or `live.carry` in your app, moves a job between the plans and models you listed, and nowhere else. See [Carry a job on](/docs/carry-on/).

@@ -32,7 +32,11 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 | It answers | You saw a Routes tool used |
 | A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
 
-**Tried by us:** adding it and taking it out, with the real program. We haven't yet seen it answer in Claude Code. If it asks whether you trust the folder, that is your choice.
+**Tried by us:** adding it, taking it out, and asking it, with the real program on a Mac, on the 30th December. The answer came in 13 seconds, with its sources. If it asks whether you trust the folder, that is your choice.
+
+## When a plan runs out
+
+Claude Code can carry on by itself on your next plan: [Carry a job on](/docs/carry-on/). To see what is left as you work, set its status line to `routes left claude`.
 
 ## Take it out
 

@@ -15,7 +15,7 @@ import { session } from "./mcp.ts";
 import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
 import { alike, asked, card, day, ending, HOME, map, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
-import { demo, isRun, left, leftRows, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
+import { demo, isRun, jobRows, left, leftLines, leftRows, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
 import { codexLeft } from "./programs.ts";
@@ -48,8 +48,10 @@ const HELP = `routes ${version}
   routes ending                     which models and offers stop, and when
   routes check                      check the jobs in routes.json; fails if one can't run
 
-  routes run tidy-tests             do a job from routes.json, and carry it on: when a plan runs out
+  routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"
+                                    do a job on your own plans, and carry it on: when a plan runs out
                                     or the work doesn't pass your check, the next allowed way takes over
+  routes run tidy-tests             the same, for a job written down in routes.json
   routes run tidy-tests --dry       show which ways it could use now, and run nothing
   routes run tidy-tests --again     the same, once you have signed in again or put something right
   routes left                       what is left of your plans
@@ -70,7 +72,8 @@ For software, any question by name gives JSON (and so does --json):
 ${wrap(TOOLS.map((t) => t.name).join(", "), 90, "")}
   routes check_use model=glm-5.4 application=opencode unattended=false business=false no_extra_spend=true
 
-Everything is answered on this machine. No question, plan or key leaves it.
+Every question is answered on this machine. No question, plan or key leaves it. With do and run,
+your task goes to the AI programs you use, and to nobody else.
 Guides: ${HOME}/docs/   Something wrong? ${REPO}/issues`;
 
 /** What the owner said, with the plans the programs here say they are signed in to. Asked again after ten minutes. */
@@ -80,13 +83,16 @@ const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.no
 const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); if (m.found?.some((f) => f.by === "Codex")) noteLeft(fileLedger(), "openai-chatgpt", await codexLeft()); return { ...m, state: fileLedger().read() }; };
 /** The pages the short answer rests on: first those of the owner's own plans. */
 const readOn = (x: any, width: number) => { const l = [...x.your_plans ?? [], ...(x.can === "yes" && x.your_plans?.length ? [] : x.others_that_can ?? [])].filter((y: any) => y.source && y.answer !== "no_model").slice(0, 3); return l.length ? `\n${l.map((y: any) => `  ${wrap(`${y.name}: ${y.source}, read on ${day(y.read)}`, width, "  ")}`).join("\n")}` : ""; };
+/** One question on one line, for somebody who is there. The answer to the work goes to the output, so this doesn't. */
+const asking = () => person ? { ask: (q: string) => new Promise<string>((done) => { const r = createInterface({ input: process.stdin, output: process.stderr }); r.on("SIGINT", () => { r.close(); process.exit(130); }); r.question(q, (a) => { r.close(); done(a); }); }), save: (met: string[]) => { const m = readMine(); m.met = [...new Set([...m.met, ...met])]; writeMine(m); } } : {};
 const place = (): Place => ({ home: homedir(), path: process.env.PATH ?? "", run: [process.execPath, realpathSync(fileURLToPath(import.meta.url)), "mcp"] });
 const later = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)) as [number[], number[]]; for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
 /** Opens the screens. The last answer looked at is left on the ordinary screen afterwards, with the words that ask for it again. */
 async function screens(start: Start): Promise<void> {
   const live = await open(); void live.settle(); const mine = readMine(), signedIn = (await lookHere(live.routes, undefined, 1500)); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
-  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
+  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; } }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
   if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
+  if (seen.run) { process.exitCode = await run(seen.run, { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "routes.json", dry: false, again: false, ...asking() }); process.exit(); }
   if (seen.connected && (start.at === "connect" || seen.connected.well.length)) {
     const { well, bad } = seen.connected, ask = "Which of my plans can run GLM 5.4 overnight?", open_ = well.some((x) => x.id === "claude") ? `claude "${ask}"` : well.some((x) => x.id === "codex") ? `codex "${ask}"` : undefined;
     if (!well.length && !bad.length) say("\n  Nothing was changed. To come back to it: routes connect\n");
@@ -135,7 +141,7 @@ if (word === "mcp" && !once) {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
-else if (once && (["connect", "disconnect", "mcp", "watch", "run"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
+else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
 else if (person && word === "connect" && !flags.has("--yes") && rest.every((r) => found(place()).some((f) => f.id === r))) await screens({ at: "connect", only: rest });
@@ -147,10 +153,10 @@ else if (word === "connect" || word === "disconnect") {
     const odd = rest.filter((r) => !found(at).some((f) => f.id === r)); if (odd.length) stop(`  Not found on this machine: ${odd.join(", ")}`);
     else { await steps(connect(at, rest), "Done. Start your AI again, and it can ask for itself."); if (!readMine().tiers.length) say(`  Tell Routes what you pay for, so your AI needn't ask: ${p.bold("routes mine")}`); }
   }
-} else if (["run", "left", "proof", "demo"].includes(word)) {
+} else if (["do", "run", "left", "proof", "demo"].includes(word)) {
   const live = await open(); await live.settle();
-  const x: Ctx = { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: process.env.ROUTES_JOBS ?? "routes.json", dry: flags.has("--dry"), again: flags.has("--again") };
-  if (word === "demo") await demo(live.routes, look, say, !process.stdout.isTTY); else process.exitCode = word === "run" ? await run(rest.join(" ") || undefined, x) : word === "left" ? await left(x, rest[0]) : showProof(x, version, flags.has("--share"));
+  const x: Ctx = { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: process.env.ROUTES_JOBS ?? "routes.json", dry: flags.has("--dry"), again: flags.has("--again"), ...asking() };
+  if (word === "demo") await demo(live.routes, look, say, !process.stdout.isTTY); else process.exitCode = word === "do" ? await doOnce(process.argv.slice(3), x) : word === "run" ? await run(rest.join(" ") || undefined, x) : word === "left" ? await left(x, rest[0]) : showProof(x, version, flags.has("--share"));
 } else if (word === "read") {
   if (!rest[0]) stop("  Say whose: routes read example.com");
   else { const f = await fetchPlanFile(rest[0]).catch(() => ({ url: rest[0]!, faults: ["That isn't an address."] })); if (json) show(f); else if ("file" in f && f.file) say(`\n  ${p.bold(f.file.company)}, in its own words. ${p.dim(`${f.url}, ${day(f.file.updated)}`)}${f.file.stated_by ? `\n  Written by ${f.file.stated_by}, not by the company.` : ""}\n\n${tell(f.file).replace(/^/gm, "  ")}\n`); else stop(`  ${f.url}\n${f.faults.map((y) => `  ${y}`).join("\n")}`); if (f.faults.length) process.exitCode = 1; }

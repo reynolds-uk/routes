@@ -18,7 +18,13 @@ You needn't know how Routes works inside. **Never paste a key, or anything priva
 
 ## Say what worked
 
-No route has been tried with a real account yet. If you use one, [tell us what happened](https://github.com/reynolds-uk/routes/issues/new?template=tried.yml): which plan, which program, whether it answered, and what happened at the limit. That is worth more than anything we can read.
+No route has a recorded test with a real account yet, so this is worth more than anything we can read. If you have run jobs with Routes, it has counted, on your machine only, which ways really answered:
+
+```sh by-hand
+routes proof --share
+```
+
+You see every letter first, and nothing goes until you press Submit on GitHub. No jobs run? [Tell us in your own words](https://github.com/reynolds-uk/routes/issues/new?template=tried.yml): which plan, which program, whether it answered, and what happened at the limit.
 
 ## Change it yourself
 

@@ -11,7 +11,7 @@ import { carry, ladder, Trouble, type Job, type Way } from "../src/carry.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { fileLedger, memoryLedger } from "../src/ledger.ts";
 import { codexLeft, MONEY } from "../src/programs.ts";
-import { leftRows, wrongWith } from "../src/run.ts";
+import { jobRows, leftRows, once, wrongWith } from "../src/run.ts";
 import { left, meters, signal, when } from "../src/signals.ts";
 
 const registry: Registry = JSON.parse(readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8")), T = Date.parse("2026-12-30T12:00:00Z"), R = new Routes(registry, new Date(T));
@@ -105,6 +105,36 @@ test("routes run: what is wrong in the file is told, and nothing is run", () => 
 test("routes run: a program that is signed out is left, and tried again once its owner says so", () => {
   const b = box(); b.jobs({ models: ["claude-opus-5-6", "glm-5.4"] }); b.claude(`echo '{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}'; exit 1`); b.opencode(`echo '{"type":"text","part":{"text":"other"}}'`); assert.equal(b.run(["run"]).stdout, "other\n"); assert.match(b.run(["run", "--dry"]).stdout, /sign in again\. Put that right, then add --again/);
   b.claude(GOOD); assert.equal(b.run(["run"]).stdout, "other\n"); assert.equal(b.run(["run", "--again"]).stdout, "Written by Claude\n");
+});
+test("a failure nobody can name: another program gets one go, its own words are shown, and then it stops", async () => {
+  const two = job({ models: ["claude-opus-5-6", "glm-5.4"], programs: ["claude-code", "opencode"], mine: ["anthropic-claude-ultra", "opencode-go-plus"] });
+  let n = 0; const both = await carry(R, two, async () => { n++; throw new Error("Something odd"); }, { now, sleep }); assert.equal(n, 2); assert.equal(both.why, "stopped"); assert.equal(both.steps[0]!.words, "Something odd");
+  let k = 0; const one = await carry(R, job({ mine: ["opencode-go-plus"] }), async () => { k++; throw new Error("odd"); }, { now, sleep }); assert.equal(k, 1); assert.equal(one.why, "stopped");
+  const b = box(); b.jobs({}); b.opencode("echo 'Not inside a trusted directory' >&2; exit 1"); b.claude(GOOD); const x = b.run(["run"]); assert.equal(x.stdout, "Written by Claude\n", x.stderr); assert.match(x.stderr, /It said: Not inside a trusted directory/); assert.ok(!readFileSync(join(b.d, "home/.routes/state.json"), "utf8").includes("trusted"));
+});
+test("something left running can't hold a job up, a check has an end, and Ctrl+C ends a wait", async () => {
+  const b = box(); b.jobs({}); b.opencode(`sleep 25 & echo '{"type":"text","part":{"text":"finished"}}'`); let t = Date.now(); assert.equal(b.run(["run"]).stdout, "finished\n"); assert.ok(Date.now() - t < 12_000);
+  const c = box(); c.jobs({ models: ["glm-5.4"], check: "sleep 25", check_minutes: 0.01 }); c.opencode(`echo '{"type":"text","part":{"text":"finished"}}'`); t = Date.now(); assert.equal(c.run(["run"]).status, 1); assert.ok(Date.now() - t < 12_000);
+  const halt = new AbortController(), l = memoryLedger(); setTimeout(() => halt.abort(), 50); t = Date.now(); const x = await carry(R, job({ wait: 600 }), async () => { throw limit(at(60)); }, { now, ledger: l, signal: halt.signal }); assert.equal(x.why, "stopped"); assert.ok(Date.now() - t < 5000);
+});
+test("what failed the check while the rest is shut is told as it is", async () => {
+  const x = await carry(R, job({ models: ["glm-5.3-flash", "glm-5.4"], mine: ["opencode-go-plus"] }), async (w) => { if (w.model.endsWith("5.4")) throw limit(at(30)); return "poor"; }, { now, sleep, check: () => "no" }); assert.equal(x.why, "not_good_enough"); assert.equal(x.again, at(30)); assert.match(x.say, /rest is shut for now/);
+});
+test("routes do: one line, nothing to write first, and what it needs to know is asked or told", async () => {
+  const b = box(); b.opencode(`echo '{"type":"text","part":{"text":"tidied"}}'`); b.claude(GOOD); const yes = ["--accept", "opencode-go/opencode,anthropic-claude/claude-code"];
+  assert.match(b.run(["do", "Tidy", "--for", "me"]).stderr, /Say which models/); assert.match(b.run(["do", "Tidy", "--models", "glm-5.4"]).stderr, /Say who it is for/); assert.match(b.run(["do", "Tidy", "--model", "x"]).stderr, /--model isn't known here/); assert.match(b.run(["do", "--models", "glm-5.4", "--for", "me"], "").stderr, /Say what to do/); assert.equal(b.read("opencode.args"), "");
+  mkdirSync(join(b.d, "home/.routes"), { recursive: true }); writeFileSync(join(b.d, "home/.routes/mine.json"), JSON.stringify({ tiers: [], met: codes }));
+  const x = b.run(["do", "Tidy the tests", "--models", "glm-5.4,claude-opus-5-6", "--for", "me", ...yes]); assert.equal(x.stdout, "tidied\n", x.stderr); assert.match(b.read("opencode.args"), /Tidy the tests/); assert.equal(b.run(["do", "--models=glm-5.4", "--for=me", ...yes], "From a pipe").status, 0); assert.match(b.read("opencode.args"), /From a pipe/);
+  // Somebody is there: asked once for each thing, a no leaves that plan out, a yes is kept.
+  const was = { ...process.env }, asked: string[] = [], kept: string[] = []; Object.assign(process.env, { PATH: `${b.d}/bin:/usr/bin:/bin`, ROUTES_HOME: join(b.d, "other") }); try {
+    const ctx = (say: (q: string) => string) => ({ routes: () => R, mine: { tiers: ["opencode-go-plus", "anthropic-claude-ultra"], met: [], found: [] }, look: { colour: false, width: 90 }, json: false, say: (t: string) => { out += t; }, note: () => {}, file: "", dry: false, again: false, ask: async (q: string) => { asked.push(q); return say(q); }, save: (m: string[]) => { kept.push(...m); } }) as any; let out = "";
+    assert.equal(await once(["Tidy", "--models", "glm-5.4,claude-opus-5-6", "--for", "me"], ctx(() => "n")), 1); assert.equal(asked.length, 2); assert.equal(kept.length, 0); assert.equal(out, "");
+    asked.length = 0; assert.equal(await once(["Tidy", "--models", "glm-5.4,claude-opus-5-6"], ctx((q) => /for work/.test(q) ? "me" : "y")), 0); assert.equal(out, "tidied"); assert.equal(asked.length, 3); assert.equal(new Set(kept).size, 2);
+  } finally { process.env = was; }
+});
+test("the jobs in a folder are told for the screens, broken ones too", () => {
+  const b = box(), rows = (met: string[]) => jobRows({ routes: () => R, mine: { tiers: ["opencode-go-plus"], met } as any, look: { colour: false, width: 90 }, file: join(b.d, "routes.json") }); assert.deepEqual(rows([]), []); b.jobs({ conditions_met: [] });
+  assert.match(rows(codes)[0]!.side, /^begins with glm-5\.4 on OpenCode Go/); assert.equal(rows([])[0]!.side, "asks you something first"); assert.equal(rows([])[0]!.open, true); b.jobs({ models: [] }); assert.equal(rows([])[0]!.side, "needs putting right");
 });
 test("Codex is asked what is left in its own way, and no answer is no harm", async () => {
   const b = box(); b.put("codex", `while read -r l; do case "$l" in *initialize\\"*) echo '{"id":1,"result":{}}';; *rateLimits*) echo '{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":40,"windowDurationMins":300,"resetsAt":1999999999},"secondary":{"usedPercent":90,"windowDurationMins":10080}}}}';; esac; done`);

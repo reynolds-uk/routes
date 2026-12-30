@@ -54,6 +54,20 @@ It finds Claude Code, OpenCode, Codex, Gemini CLI and Grok Build (which was Curs
 
 Start your AI again. From now on it can ask for itself: before a job, at a limit, and when a model is on its way out.
 
+## 5. Let work go on when a plan runs out
+
+```sh by-hand
+routes demo
+```
+
+That shows it with made-up limits, and asks no AI. Then try a small job of your own:
+
+```sh by-hand
+routes do "Say in one line what this folder is for" --models glm-5.4,claude-opus-5-6 --for me
+```
+
+It runs on a plan you already pay for, and asks once for what it can't know. [Carry a job on](/docs/carry-on/) says what moves it, and what stops it.
+
 ## No AI, only a script?
 
 `routes check` reads a list of jobs and fails if one can't run. See [the command line](/docs/cli/).

@@ -38,4 +38,6 @@ Which of my plans can run GLM 5.4 overnight?
 
 The official MCP client, with the 2026-07-28 and 2025-11-25 versions of the protocol: all the tools, and the form that asks a person. There is no hosted address: Routes runs on your machine, so your questions stay there.
 
+It has been seen answering in Claude Code, on a Mac. Codex, OpenCode, Gemini CLI and Grok Build come from their makers' pages, and we haven't yet seen them answer.
+
 Next: [make it a habit](/docs/keep-checking/).

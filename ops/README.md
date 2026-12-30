@@ -11,6 +11,11 @@ One turn is one program, `tools/keep.ts`. It runs from any timer on any machine 
 
 It writes to `main` only when a reader would see a difference, or a week has gone by. That is what makes the site build.
 
+In the same turn it also:
+
+- **Takes in what people chose to share.** Reports sent with `routes proof --share` are issues labelled `proof`. They are added up into `data/reports.json`, as totals, with no names.
+- **Looks for companies' own files.** Each company held is asked for `/.well-known/ai-plans.json`. One that is found waits for a reader. It never changes a fact by itself.
+
 ## If nobody reads what waits
 
 | After | What people get |

@@ -1,6 +1,6 @@
 # Routes
 
-**Which AI your software may use, on the plans you already pay for.** For people, for software and for AI agents. It answers on your own machine, costs nothing, and never sees a key or a question.
+**Which AI your software may use, on the plans you already pay for.** For people, for software and for AI agents. It works on your own machine, costs nothing, and nothing you ask comes to us. When a plan runs out, it can carry the work on to the next one you allow.
 
 [routes.sh](https://routes.sh) · [Quickstart](https://routes.sh/docs/quickstart/) · [Plans](https://routes.sh/plans/) · [Models](https://routes.sh/models/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
@@ -48,12 +48,27 @@ Each line is a way in. It runs until something stops it. A line that runs right 
 | `routes like "OpenCode Go Plus"` | What else is like a plan |
 | `routes ending` | Which models and offers stop, and when |
 | `routes connect` | Give it to Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. They then ask for themselves |
-| `routes run tidy-tests` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
+| `routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
+| `routes run tidy-tests` | The same, for a job written down in `routes.json` |
 | `routes demo` | See that happen, with made-up limits |
 | `routes left` | What is left of your plans |
+| `routes proof` | Which ways in have really answered on your machine |
+| `routes read example.com` | Read [the file a company puts out about its own plans](https://routes.sh/docs/plan-file/) |
 | `routes check` | Check the jobs in `routes.json`, and fail if one can't run |
 
-Add `--json` for software. `routes mcp` is what an AI program starts. In your own app:
+## When a plan runs out, the work goes on
+
+```
+  ━━━━━━┄┄╴  glm-5.3-flash on OpenCode Go. It didn't pass your check.
+  ━━━━━━┫    glm-5.4 on OpenCode Go. The allowance is used up, until 21:44.
+  ━━━━━━━━●  glm-5.4 on Vercel Token Pass. It passed your check.
+```
+
+You name the models that will do, smallest first, and a check, such as your tests. It starts the AI programs you already have, on the plans they are signed in to. It steps up only when the check fails, moves on when a plan runs out, and remembers which model was enough. It never uses a plan or a model you didn't name, a way the rules refuse, or one that may cost extra. [How it works](https://routes.sh/docs/carry-on/).
+
+## In software
+
+Add `--json` to any question. `routes mcp` is what an AI program starts. In your own app:
 
 ```ts
 import { open } from "@routes-sh/core/open";   // not on npm yet: use ~/.routes/app/dist/open.js
@@ -61,6 +76,7 @@ const live = await open();          // the registry that came with it, or the ne
 const a = live.routes.one("opencode-go/key", { model: "glm-5.4", application: "custom", unattended: true, business: false, noExtraSpend: true, mine: [{ tier: "opencode-go-plus" }] });
 if (a.status !== "ready") settle(a.to_confirm);   // each with a code, a question, and who can answer: "app" or "person"
 live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for weeks
+await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: throw what the company sent back, and it reads why
 ```
 
 ## Allowed is not ready
@@ -77,9 +93,10 @@ live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for we
 ## What it will and won't do
 
 - Every answer carries its source, the day it was read, how far to trust it, and what to do next. What nobody has said, checked or read lately is never a yes.
-- It never picks for you, never ranks, never sees a key or a question, and never sits between you and a model.
+- Asked a question, it never picks for you and never ranks. Given a job, it keeps to the models you named, in your order, on plans you allow.
+- It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 16 plans, not the whole market, and no evidence on how well any model performs. **No route has yet been tried with a real account.**
+- It holds 16 plans, not the whole market, and no evidence on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
 
 ## The software and the registry change separately
 

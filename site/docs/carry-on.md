@@ -1,12 +1,28 @@
 # Carry a job on
 
-Plans run out in the night, services get busy, and models are retired. With `routes run`, **a job runs on a plan you already pay for, and when that way shuts, it moves to the next one you allow.** It begins with a small model and steps up only if the work isn't good enough. Nobody has to be there.
+Plans run out in the night, services get busy, and models are retired. With Routes, **a job runs on a plan you already pay for, and when that way shuts, it moves to the next one you allow.** It begins with a small model and steps up only if the work isn't good enough. Nobody has to be there.
 
 See it first, with made-up limits and no AI asked:
 
 <demo>
 
-## Write the job down
+## In one line
+
+```sh by-hand
+routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"
+```
+
+- `--models` are the ones that will do, smallest first. It never uses one that isn't there.
+- `--for me` or `--for work` must be said, because plans allow some uses and not others.
+- `--check` is any command that ends well only if the work is good: your tests, a type check, a script of yours. Leave it out and the first answer is taken.
+
+The first time, it asks what only you can know, such as whether spending past the plan is switched off. **A yes is remembered. A no leaves that plan out.** With nobody at the terminal it asks nothing, and leaves out what isn't settled.
+
+Add `--dry` to see each way it could use, and why the rest are shut. That runs nothing. It works in the folder you are in, so use one with version control.
+
+You can also begin from the screens: type `routes`, then **Carry a job on**.
+
+## In a file, to use again
 
 Put this in `routes.json`, in the folder the work is in:
 
@@ -26,20 +42,14 @@ Put this in `routes.json`, in the folder the work is in:
 }
 ```
 
-- `models` are the ones that will do, smallest first. It never uses one that isn't there.
+- `models` and `check` are as above.
 - `task` is a file with what to do, in your own words. Or leave it out and send it in: `routes run tidy-tests < task.md`.
-- `check` is any command that ends well only if the work is good: your tests, a type check, a script of yours. Leave it out and the first answer is taken.
-- `unattended` and `business` must be said, because plans allow some uses and not others.
+- `unattended` says whether it runs with nobody there. `business` says whether it is for work. Both must be said.
 
-Look before you run. This runs nothing, and shows each way it could use and why the rest are shut:
+Look first, then run it. What it does is told as it goes, and the answer comes out at the end:
 
 ```sh by-hand
 routes run tidy-tests --dry
-```
-
-Then run it. What it does is told as it goes, and the answer comes out at the end:
-
-```sh by-hand
 routes run tidy-tests
 ```
 
@@ -53,9 +63,10 @@ routes run tidy-tests
 | The model is gone | The same model somewhere else, then the next model |
 | Nothing said for 20 minutes | Stops it, and goes to the next way. `quiet_minutes` changes that |
 | Your check failed | The next model up, told what the check said |
+| Something nobody can name | Shows what the program said, and gives a different program one go. If that fails too, it stops |
 | The request itself was wrong | **Stops.** Another plan would only be spent on the same mistake |
 
-The next AI is told that the work was begun, and to look at what is there first. It works in the same folder, so use one with version control.
+The next AI is told that the work was begun, and to look at what is there first. It works in the same folder.
 
 If every way is shut, it says when the first one opens. It ends with 75, which means "try later" to a timer. Or set `wait_minutes`, and it waits.
 
@@ -79,7 +90,7 @@ A `routes.json` can run commands, as a `package.json` can. Read one that somebod
 
 | Program | How | Tried by us |
 |---|---|---|
-| Claude Code | `claude -p`, on the plan it's signed in to | With a stand-in, not yet for real |
+| Claude Code | `claude -p`, on the plan it's signed in to | It starts, and says when it isn't signed in. A whole job, only with a stand-in |
 | Codex | `codex exec`, on the ChatGPT plan it's signed in to | With a stand-in, not yet for real |
 | OpenCode | `opencode run`, on OpenCode Go | With a stand-in, not yet for real |
 
@@ -97,7 +108,10 @@ To let a program change files or use tools by itself, give it its own words in `
 | `kind` | Learn together with other jobs of this kind |
 | `wait_minutes` | If all is shut, wait up to this long |
 | `quiet_minutes` | Stop a program that says nothing for this long |
+| `check_minutes` | Stop a check that takes longer than this. Otherwise 30 |
 | `args`, `with` | A program's own words, or your own command |
+
+In one line, `--programs`, `--accept`, `--kind` and `--met` (for `conditions_met`) do the same. `--alone` says that nobody will be there, and `--may-spend` allows spending past the plan.
 
 ## What is left
 

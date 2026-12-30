@@ -25,7 +25,7 @@ Ask it without being told to:
 
 - **Before a job** that will use a plan or a model: \`check_use\` with the whole job. Only \`ready\` means go.
 - **At a limit:** \`check_use\` again with \`used_up\`. \`whats_left\` says when each plan opens again. Say what else could carry on. Don't switch, spend or buy without a yes.
-- **Work that should go on by itself,** through limits, busy times and models that go: offer a job for \`routes run\`, and write it only with a yes. See https://routes.sh/docs/carry-on.md
+- **Work that should go on by itself,** through limits, busy times and models that go: offer \`routes do "the task" --models a,b --for me\`, and start it only with a yes, because it uses their plans. See https://routes.sh/docs/carry-on.md
 - **When a model fails, or before building on one:** \`whats_ending\`.
 
 Do the steps marked \`app\` yourself. Put only those marked \`person\` to the person. Pass on the source and the day.

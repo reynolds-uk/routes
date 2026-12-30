@@ -53,7 +53,9 @@ export const inProgram = (task: string, o: Runner = {}) => (w: Way, h: Hand): Pr
   const lines = createInterface({ input: p.stdout, crlfDelay: Infinity }), read_ = new Promise<void>((f) => lines.on("close", f));
   lines.on("line", (l) => { awake(); if (/tool_use|command_execution|file_change|"tool"/.test(l)) began = true; r.line(l); o.onLine?.(l); }); p.stderr.on("data", (d) => { awake(); err = (err + d).slice(-20_000); });
   p.on("error", (e: NodeJS.ErrnoException) => leave(() => fail(new Trouble(e.code === "ENOENT" ? { kind: "refused", say: `${cmd[0]} isn't on this machine` } : signal(e), false))));
-  p.on("close", async (code) => { await read_; leave(() => { if (why) return fail(new Trouble(why, began)); try { done(r.end(code, err)); } catch (e) { fail(e instanceof Error ? e : new Trouble(e as Signal, began)); } }); });
+  const finish = async (code: number | null) => { await read_; leave(() => { if (why) return fail(new Trouble(why, began)); try { done(r.end(code, err)); } catch (e) { fail(e instanceof Error ? e : new Trouble(e as Signal, began)); } }); };
+  // Something it left running may hold the pipe open after the program itself has gone. Two seconds for its last words, then all of it is stopped.
+  p.on("close", finish); p.on("exit", (code) => { const t = setTimeout(() => { kill("SIGKILL"); p.stdout.destroy(); p.stderr.destroy(); lines.close(); void finish(code); }, 2000); p.once("close", () => clearTimeout(t)); });
 });
 
 /** Asks Codex how much of the ChatGPT plan is left, the way its own editor add-on does (https://learn.chatgpt.com/docs/app-server.md). Codex uses its own sign-in; nothing of it is seen here. */

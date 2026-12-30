@@ -29,7 +29,7 @@ This page runs the real engine in your browser. What you choose stays on this pa
 
 ## What Routes doesn't do
 
-It never sees a key or a question, and never sits between you and a model. It picks nothing for you, unless you write down a job for it to [carry on](/docs/carry-on/): then it moves between the plans and models you listed. It doesn't hold the whole market, and it has no evidence on how well any model performs. **No route has yet been tried with a real account.**
+It never sees a key, no question comes to us, and it doesn't sell or pass on anybody's AI. It picks nothing for you, unless you give it a job to [carry on](/docs/carry-on/): then it starts the AI programs you already have, and moves between the plans and models you listed. It doesn't hold the whole market, and it has no evidence on how well any model performs. **No route has a recorded test with a real account yet.**
 
 ## Who is behind it
 

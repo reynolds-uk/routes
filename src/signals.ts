@@ -1,7 +1,7 @@
 // What an AI company's answer means for a job: out of allowance, busy, signed out, the model gone, or a fault of our own.
 // And what is left of a plan, from whatever a company or its program already says. No key is needed or seen here.
 export type Kind = "limit" | "busy" | "sign_in" | "pay" | "no_model" | "bad_request" | "refused" | "stalled" | "failed";
-export interface Signal { kind: Kind; /** When it opens again, if that was said. */ until?: string; /** The limit is on this model alone, not the whole plan. */ model_only?: true; say: string }
+export interface Signal { kind: Kind; /** When it opens again, if that was said. */ until?: string; /** The limit is on this model alone, not the whole plan. */ model_only?: true; say: string; /** The program's own last words, when we don't know them. Shown to its owner, never kept. */ words?: string }
 /** How much of one window is used, from 0 to 1, and when it starts again. */
 export interface Meter { window: string; used: number; resets?: string }
 
@@ -52,7 +52,7 @@ export function signal(error: unknown, now = Date.now()): Signal {
   if (obj(e.usage_limit)) kind = "limit";
   // "Too many requests", with a wait of more than ten minutes, is an allowance and not a rush.
   if (kind === "busy" && until !== undefined && until - now > 10 * MIN) kind = "limit";
-  return { kind, ...(until !== undefined && until > now ? { until: iso(until) } : {}), ...(kind === "limit" && /\b(?:opus|sonnet|haiku|fable) limit/i.test(words) ? { model_only: true as const } : {}), say: SAY[kind] };
+  return { kind, ...(until !== undefined && until > now ? { until: iso(until) } : {}), ...(kind === "limit" && /\b(?:opus|sonnet|haiku|fable) limit/i.test(words) ? { model_only: true as const } : {}), say: SAY[kind], ...(kind === "failed" || kind === "bad_request" || kind === "refused" ? { words: words.replace(/\x1b\[[\d;]*m/g, "").replace(/\s+/g, " ").trim().slice(-300) } : {}) };
 }
 
 const share = (v: unknown): number | undefined => { const n = typeof v === "string" ? Number(v.replace("%", "")) : v; return typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n / 100)) : undefined; };
