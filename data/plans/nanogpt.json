@@ -127,13 +127,17 @@
             "by": "person",
             "where": "NanoGPT, the key's settings",
             "setting": "Subscription only",
-            "value": "on"
+            "value": "on",
+            "code": "set:nanogpt-subscription-only",
+            "ask": "Is your NanoGPT key set to 'Subscription only'?"
           },
           {
             "by": "person",
             "where": "NanoGPT, subscription",
             "setting": "Overage",
-            "value": "off"
+            "value": "off",
+            "code": "set:nanogpt-overage-off",
+            "ask": "Is overage off on your NanoGPT subscription?"
           }
         ]
       },
@@ -159,5 +163,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
 }

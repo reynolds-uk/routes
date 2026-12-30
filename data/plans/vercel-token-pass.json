@@ -295,7 +295,9 @@
             "by": "person",
             "where": "AI Gateway, create an API key, Advanced Configuration",
             "setting": "Restrict to Token Pass only",
-            "value": "on"
+            "value": "on",
+            "code": "set:vercel-token-pass-only",
+            "ask": "Was your Vercel key made with 'Restrict to Token Pass only' turned on?"
           }
         ]
       },
@@ -369,5 +371,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "no",
+    "keeps_it": "none"
+  }
 }

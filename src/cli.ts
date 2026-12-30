@@ -3,7 +3,7 @@
 // routes <question> ... the same questions, from a command line: routes find_routes model=glm-5.4
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { answer } from "./mcp.ts";
+import { session } from "./mcp.ts";
 import { open } from "./open.ts";
 import { runTool, TOOLS } from "./tools.ts";
 
@@ -13,14 +13,14 @@ const [word = "help", ...rest] = process.argv.slice(2), show = (v: unknown) => c
 if (word === "mcp") {
   const live = await open();
   void live.settle();
-  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     if (!line.trim()) continue;
     let message: unknown;
     try { message = JSON.parse(line); } catch { process.stdout.write('{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Not JSON"}}\n'); continue; }
-    const reply = await answer(message, live, version);
-    if (reply) process.stdout.write(`${JSON.stringify(reply)}\n`);
+    void talk.receive(message);
   }
+  await talk.close();
 } else if (word === "refresh") {
   const { registry, ...r } = await (await open()).refresh(true); show({ ...r, built: registry?.built });
   if (r.state === "refused") process.exitCode = 1;

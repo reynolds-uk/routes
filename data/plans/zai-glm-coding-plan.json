@@ -275,5 +275,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
 }

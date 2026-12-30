@@ -691,7 +691,9 @@
             "by": "person",
             "where": "OpenCode Console, Go subscription",
             "setting": "Use balance (also shown as Extra Usage)",
-            "value": "off"
+            "value": "off",
+            "code": "set:opencode-use-balance-off",
+            "ask": "In the OpenCode Console, is 'Use balance' (or 'Extra Usage') off?"
           }
         ]
       },
@@ -776,7 +778,9 @@
             "by": "person",
             "where": "OpenCode Console, Go subscription",
             "setting": "Use balance (also shown as Extra Usage)",
-            "value": "off"
+            "value": "off",
+            "code": "set:opencode-use-balance-off",
+            "ask": "In the OpenCode Console, is 'Use balance' (or 'Extra Usage') off?"
           }
         ]
       },
@@ -809,5 +813,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "varies",
+    "keeps_it": "varies"
+  }
 }

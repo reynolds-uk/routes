@@ -1,36 +1,65 @@
 # Routes
 
-Every route to AI, answered on your own machine. `routes.sh`. **Draft: not published, no licence chosen yet.**
+Every route to AI, answered on your own machine. `routes.sh`. **Draft: not published.**
 
-One registry, one engine, three ways in:
+Ask it what a plan allows, what else is like it, whether a use is ready to run, and what has changed. One registry, one engine, three ways in:
 
 | For | Use |
 |---|---|
-| An AI program | `routes mcp` (Model Context Protocol, over stdio, read-only) |
+| An AI program | `routes mcp` (Model Context Protocol, over stdio, read-only). How to connect each one: [docs/connect.md](docs/connect.md) |
 | Your own software | `import { open } from "@routes-sh/core/open"` |
 | A terminal or script | `routes check_use model=glm-5.4 application=custom unattended=true` |
 
 ```ts
 const live = await open();          // the registry that came with the package, or the newer copy on this machine
-await live.refresh();               // asks at most once a day; carries on from its copy if it can't
-live.routes.evaluate({ model: "glm-5.4", application: "custom", unattended: true, noExtraSpend: true });
+const a = live.routes.one("opencode-go/key", { model: "glm-5.4", application: "custom", unattended: true, business: false, noExtraSpend: true, mine: [{ tier: "opencode-go-plus" }] });
+if (a.status !== "ready") settle(a.to_confirm);   // each with a code, a question, and who can answer: "app" or "person"
+live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for weeks
 ```
+
+## Allowed is not ready
+
+| `status` | Means |
+|---|---|
+| `ready` | Everything asked about is established: the rules, the settings, the plan and a working connection |
+| `requires_configuration` | Not ruled out, but something in `to_confirm` is not yet known or not yet set |
+| `uncertain` | The evidence is missing, old, second-hand or disputed. Nobody can settle this by saying yes |
+| `incompatible` | Ruled out, with the reason and its source |
+
+`verdict` (`fits`, `unsure`, `does_not_fit`) is about the rules alone. `may_spend_more` is told even when nobody asked. `not_asked` lists the parts of a use you left out: `ready` says nothing about those.
 
 ## What it will and won't do
 
-- Answers `fits`, `unsure` or `does_not_fit`, each with its reason, source and the day it was read. What nobody has said, checked or read lately is never a yes.
-- Never picks for you, never sees a key or a question, never sits between you and a model.
+- Every answer carries its source, the day it was read, how far to trust it, and what to do next. What nobody has said, checked or read lately is never a yes.
+- It never picks for you, never ranks, never sees a key or a question, and never sits between you and a model.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
+- It holds 15 plans, not the whole market, and no evidence on how well any model performs. **No route has yet been tried with a real account.**
 
 ## The software and the registry change separately
 
 - New prices, rules and models arrive in the registry. No new version of the package is needed.
-- Within `/v2/` fields may be added, but never removed, renamed or given new values. Anything else is `/v3/`.
+- Once published, within `/v2/` fields may be added, but never removed, renamed or given new values. Anything else is `/v3/`.
 - A registry that is malformed, too big, older, or (when a key is set) unsigned is refused, and the copy kept. `routes rollback` goes back one.
-- `ROUTES_ADDRESS` changes where it comes from (`off` for never). `ROUTES_HOME` changes where the copy is kept.
+- `ROUTES_ADDRESS` changes where it comes from (`off` for never), `ROUTES_REFRESH_HOURS` how often at most (24), `ROUTES_HOME` where the copy is kept.
+- `watch` tells an app only about its own jobs, when the market changes or when a fact grows old. It begins from the registry held when it starts: after a restart, ask `since(day)` for what happened in between.
+
+## Keeping it true
+
+A page that loads proves nothing about the facts on it. So there are four separate things:
+
+| | Who | What happens |
+|---|---|---|
+| A page has changed | `npm run pages`, once a day | Noted. Nothing in the registry moves |
+| A fact may have changed | The same, by its amounts, terms and addresses | It names the facts that rest on the page |
+| A proposed change | `npm run review -- propose ...` | Kept apart, with words that must be on the page now |
+| A checked change | `npm run review -- accept ...` | Applied, dated and written to `data/history.jsonl`. Rules, prices, spending, sign-in, addresses and privacy need a second name |
+
+The day a fact was read moves only through `review`, with a quote from the page. The names are what people type: this is a record, not a lock.
 
 ## Working on it
 
 `data/plans/` is kept by hand, one file for each plan. `data/upstream.json` is made from [models.dev](https://models.dev) (MIT) by `tools/import-models.mjs`.
 `npm run data` checks and joins them. `npm test`. `npm run dist` needs TypeScript. `npm run e2e` runs the whole journey on this machine.
 Node 22.18 or later; nothing else to run it.
+
+Software: Apache 2.0. The registry's data: see [THIRD-PARTY.md](THIRD-PARTY.md).

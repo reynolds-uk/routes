@@ -167,7 +167,9 @@
             "by": "person",
             "where": "GitHub, billing, budgets",
             "setting": "Additional usage budget",
-            "value": "$0"
+            "value": "$0",
+            "code": "set:copilot-extra-budget-zero",
+            "ask": "Is GitHub Copilot's additional usage budget $0?"
           }
         ]
       },
@@ -189,5 +191,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
 }

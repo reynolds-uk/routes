@@ -198,7 +198,9 @@
             "by": "person",
             "where": "Claude, Settings, Usage",
             "setting": "Usage credits",
-            "value": "off"
+            "value": "off",
+            "code": "set:claude-usage-credits-off",
+            "ask": "In Claude's settings, are usage credits off?"
           }
         ]
       },
@@ -223,5 +225,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "can_turn_off",
+    "keeps_it": "not_held"
+  }
 }

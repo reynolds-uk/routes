@@ -70,7 +70,7 @@ test("8. a company changes its terms: the change is found, and the jobs it touch
     { id: "nightly-review", route: "vercel-token-pass/restricted-key", need: { model: "glm-5.4", application: "custom", unattended: true } },
     { id: "by-hand", route: "opencode-go/key", need: { application: "claude-code" } }];
   const hit = affected(registry, next, flows, now);
-  assert.deepEqual(hit.map((h) => h.flow), ["nightly-review"]); assert.equal(hit[0]!.before, "fits"); assert.equal(hit[0]!.after, "does_not_fit"); assert.equal(hit[0]!.because[0]!.about, "unattended");
+  assert.deepEqual(hit.map((h) => h.flow), ["nightly-review"]); assert.equal(hit[0]!.before, "requires_configuration"); assert.equal(hit[0]!.after, "incompatible"); assert.equal(hit[0]!.because[0]!.about, "unattended");
   assert.deepEqual(hit[0]!.others_that_fit, ["vercel-token-pass/ordinary-key"]);
 });
 test("9. a price, an address and a dropped model are each found; reading a page again is not a change", () => {

@@ -8,7 +8,7 @@ const KEEP_DAYS = 90;
 const at = (p: string) => new URL(`../${p}`, import.meta.url), json = (p: string) => JSON.parse(readFileSync(at(p), "utf8"));
 export const REVIEW = { price: 14, allowance: 14, models: 14, spending: 14, rules: 30, connect: 30, data: 90 };
 
-export function assemble(plans: any[], upstream: any, needs: Record<string, string>, proof: Record<string, any>, today: string, before?: Registry): { registry: Registry; problems: string[] } {
+export function assemble(plans: any[], upstream: any, needs: Registry["needs"], proof: Record<string, any>, today: string, before?: Registry): { registry: Registry; problems: string[] } {
   const problems: string[] = [], bad = (s: string) => problems.push(s), ids = new Set<string>(), used = new Set<string>();
   plans = structuredClone(plans).sort((a, b) => a.id.localeCompare(b.id));
   const once = (id: string) => { if (ids.has(id)) bad(`${id}: used twice`); ids.add(id); };
@@ -38,6 +38,7 @@ export function assemble(plans: any[], upstream: any, needs: Record<string, stri
     else if (v && typeof v === "object") {
       if (v.read && !(v.read <= today)) bad(`${where}: read in the future`);
       if (typeof v.is === "string" && !["not_said", "not_checked"].includes(v.is) && !v.text) bad(`${where}: no words`);
+      if (v.code && v.ask && !/^set:/.test(v.code)) bad(`${where}: a setting's code begins with set:`);
       if (v.source && !/^(https:\/\/|claude\/)/.test(v.source)) bad(`${where}: the source is not an address`);
       for (const n of v.needs ?? []) { used.add(n); if (!needs[n]) bad(`${where}: "${n}" is not explained in needs.json`); }
       for (const [k, x] of Object.entries(v)) walk(x, `${where}.${k}`);

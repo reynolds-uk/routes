@@ -233,5 +233,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "no",
+    "keeps_it": "none"
+  }
 }

@@ -3,7 +3,7 @@
 // and what isn't known, each with its source.
 
 export interface Fact { is: string; text?: string; source?: string; read?: string; conflict?: boolean; needs?: string[]; via?: string; names?: string[]; names_complete?: boolean }
-export interface Setting { by: "person" | "agent"; where: string; setting: string; value: string }
+export interface Setting { code: string; ask: string; by: "person" | "agent"; where: string; setting: string; value: string }
 export interface Amount { unit: string; amount: number; per: string }
 export interface Tier { id: string; name: string; price: { amount: number | null; currency: string; per: string; tax: string; note?: string; secondhand?: { source: string; read: string } }; allowance?: { unit: string; amount: number | null; amount_is: string; note?: string; windows: Record<string, unknown>[] }; by_model?: Record<string, Amount> }
 export interface Route {
@@ -12,8 +12,8 @@ export interface Route {
   spending: { at_limit: "stops" | "spends" | "unknown"; fact: Fact; prevent?: Setting[]; needs?: string[] }; usage: Fact; steps: { who: string; do: string }[]; proof: { state: "documented" | "tested"; day?: string; by?: string; what?: string };
 }
 export interface Offer { id: string; text: string; from?: string; until: string; multiplier?: number; models?: string[]; source: string; read: string }
-export interface Plan { id: string; name: string; company: string; kind: string; price: Fact; tiers: Tier[]; allowance: Fact; resets: Fact; models: Fact & { complete?: boolean; makers?: string[] }; rules: Partial<Record<RuleName, Fact>>; data: Fact; offers?: Offer[]; routes: Route[]; by_model_source?: Fact }
-export interface Registry { version: 2; built: string; review_days: Record<string, number>; needs: Record<string, string>; carriers: Record<string, number>; upstream: { source: string; licence: string; read: string }; plans: Plan[]; changes: (Change & { day: string })[] }
+export interface Plan { id: string; name: string; company: string; kind: string; price: Fact; tiers: Tier[]; allowance: Fact; resets: Fact; models: Fact & { complete?: boolean; makers?: string[] }; rules: Partial<Record<RuleName, Fact>>; data: Fact; privacy: { trains_on_it: string; keeps_it: string }; offers?: Offer[]; routes: Route[]; by_model_source?: Fact }
+export interface Registry { version: 2; built: string; review_days: Record<string, number>; needs: Record<string, { say: string; ask: string; who: "app" | "person" }>; carriers: Record<string, number>; upstream: { source: string; licence: string; read: string }; plans: Plan[]; changes: (Change & { day: string })[] }
 export type RuleName = "own_software" | "unattended" | "business" | "sharing";
 
 export interface Need {
@@ -25,7 +25,8 @@ export interface Need {
   business?: boolean;
   /** Only ways that can't spend beyond the plan. */
   noExtraSpend?: boolean;
-  /** Conditions you know are met, or are not, by the codes in registry.needs. */
+  /** What you know to be so, or not so, by code: a condition ("plan:vercel-pro"), a setting ("set:opencode-use-balance-off"),
+   *  "own:<plan>", or "connected:<route>" once a key or sign-in works. */
   have?: string[];
   haveNot?: string[];
   /** Tiers the owner pays for. This stays on the machine; "left" is a share from 0 to 1. */
@@ -33,11 +34,27 @@ export interface Need {
   onlyMine?: boolean;
 }
 export interface Reason { about: string; why: "refused" | "ended" | "not_offered" | "spends" | "condition" | "not_said" | "not_checked" | "old" | "conflict" | "secondhand" | "used_up"; say: string; code?: string; source?: string; read?: string }
+/** One thing that stands between a route and use. `who` can settle it: the app by itself, or only a person. */
+export interface ToConfirm { code: string; kind: "condition" | "setting" | "plan" | "connection" | "allowance"; ask: string; who: "app" | "person"; known: "not_yet" | "wrong"; setting?: Setting }
 export interface Answer {
-  route: string; plan: string; name: string; verdict: "fits" | "unsure" | "does_not_fit";
+  route: string; plan: string; name: string;
+  /** Whether the rules allow it, as far as is known. */
+  verdict: "fits" | "unsure" | "does_not_fit";
+  /** Whether it can be used now. Only "ready" means go: every rule, setting, plan and connection has been established. */
+  status: "ready" | "requires_configuration" | "uncertain" | "incompatible";
+  to_confirm: ToConfirm[]; standing: Standing;
+  /** Can it spend beyond the plan? "unless_set": yes, until the settings in to_confirm are made. Told even when nobody asked. */
+  may_spend_more: "no" | "yes" | "unless_set" | "unknown";
+  /** Parts of the use the caller left out. "ready" says nothing about these. */
+  not_asked: string[];
+  /** Where each "yes" was read. */
+  evidence: { about: string; source: string; read: string }[];
   no: Reason[]; unsure: Reason[]; notes: Reason[]; must_do: Setting[]; model_id?: string | null;
   tiers: { id: string; name: string; price: Tier["price"]; for_model?: Amount; mine?: { left?: number } }[]; offers: Offer[]; proof: Route["proof"];
 }
+
+/** How far to trust what is held on a route: the same words wherever a route or plan is shown. */
+export interface Standing { freshness: "current" | "old"; oldest_read?: string; old: string[]; not_known: string[]; second_hand: string[]; disputed: string[]; tried_for_real: boolean }
 
 const DAY = 864e5;
 const end = (d: string) => Date.parse(d.length === 10 ? `${d}T23:59:59.999Z` : d);
@@ -87,16 +104,17 @@ export class Routes {
   one(routeId: string, need: Need): Answer | undefined { const x = this.route(routeId); return x && this.judge(x.plan, x.route, need); }
 
   private judge(plan: Plan, route: Route, need: Need): Answer {
-    const now = this.clock(), no: Reason[] = [], unsure: Reason[] = [], notes: Reason[] = [], must_do: Setting[] = [];
+    const now = this.clock(), no: Reason[] = [], unsure: Reason[] = [], notes: Reason[] = [], must_do: Setting[] = [], evidence: Answer["evidence"] = [];
     const cite = (f?: Fact) => ({ ...(f?.source ? { source: f.source } : {}), ...(f?.read ? { read: f.read } : {}) });
     const conditions = (about: string, needs: string[] | undefined, f: Fact) => {
       for (const code of needs ?? []) {
         if (need.have?.includes(code)) continue;
-        const r = { about, code, say: this.registry.needs[code] ?? code, ...cite(f) };
+        const r = { about, code, say: this.registry.needs[code]?.say ?? code, ...cite(f) };
         if (need.haveNot?.includes(code)) no.push({ ...r, why: "refused" }); else unsure.push({ ...r, why: "condition" });
       }
     };
     const weigh = (about: string, f: Fact, kind: string) => {
+      if (f.source && f.read) evidence.push({ about, source: f.source, read: f.read });
       if (f.conflict) unsure.push({ about, why: "conflict", say: f.text ?? "The sources disagree.", ...cite(f) });
       if (f.is === "secondhand" || f.via === "secondhand") unsure.push({ about, why: "secondhand", say: "Not read on the company's own page.", ...cite(f) });
       if (f.read && now - start(f.read) > this.registry.review_days[kind]! * DAY) unsure.push({ about, why: "old", say: `Last read ${f.read}.`, ...cite(f) });
@@ -126,7 +144,7 @@ export class Routes {
       const t = route.tools;
       if (t.names?.includes(need.application)) weigh("tool", t, "rules");
       else if (t.names_complete) no.push({ about: "tool", why: "refused", say: t.text ?? "Not one of its tools.", ...cite(t) });
-      else if (t.is === "limited") unsure.push({ about: "tool", why: "condition", code: "tool:on-list", say: this.registry.needs["tool:on-list"]!, ...cite(t) });
+      else if (t.is === "limited") unsure.push({ about: "tool", why: "condition", code: "tool:on-list", say: this.registry.needs["tool:on-list"]!.say, ...cite(t) });
       else rule("tool", t);
     }
     if (need.unattended) rule("unattended", route.rules?.unattended ?? plan.rules.unattended);
@@ -142,7 +160,17 @@ export class Routes {
     const held = tiers.filter((t) => t.mine);
     if (need.onlyMine && held.length && held.every((t) => t.mine!.left !== undefined && t.mine!.left <= 0)) no.push({ about: "allowance", why: "used_up", say: "Nothing is left on the owner's own plan." });
     const offers = (plan.offers ?? []).filter((o) => now <= end(o.until) && (!o.from || now >= start(o.from)) && (!o.models || !model || o.models.includes(model)));
-    return { route: route.id, plan: plan.id, name: `${plan.company} ${plan.name}: ${route.name}`, verdict: no.length ? "does_not_fit" : unsure.length ? "unsure" : "fits", no, unsure, notes, must_do, ...(model_id !== undefined ? { model_id } : {}), tiers, offers, proof: route.proof };
+    const to_confirm: ToConfirm[] = [], known = (code: string) => !!need.have?.includes(code), wrong = (code: string) => need.haveNot?.includes(code) ? "wrong" as const : "not_yet" as const;
+    for (const r of unsure) if (r.code && r.why === "condition" && !to_confirm.some((c) => c.code === r.code)) { const n = this.registry.needs[r.code]; to_confirm.push({ code: r.code, kind: "condition", ask: n?.ask ?? r.say, who: n?.who ?? "person", known: "not_yet" }); }
+    for (const s of must_do) if (!known(s.code)) to_confirm.push({ code: s.code, kind: "setting", ask: s.ask, who: s.by === "person" ? "person" : "app", known: wrong(s.code), setting: s });
+    if (!held.length && !known(`own:${plan.id}`)) to_confirm.push({ code: `own:${plan.id}`, kind: "plan", ask: `Do you pay for ${plan.name.startsWith(plan.company) ? "" : `${plan.company} `}${plan.name}?`, who: "person", known: wrong(`own:${plan.id}`) });
+    if (held.length && held.every((t) => t.mine!.left !== undefined && t.mine!.left <= 0)) to_confirm.push({ code: `allowance:${plan.id}`, kind: "allowance", ask: `Has ${plan.name}'s allowance started again?`, who: "app", known: "wrong" });
+    if (!known(`connected:${route.id}`)) to_confirm.push({ code: `connected:${route.id}`, kind: "connection", ask: "Is this route connected, and has it answered a test?", who: "app", known: wrong(`connected:${route.id}`) });
+    const sp = route.spending, settled = (sp.prevent ?? []).every((x) => known(x.code)) && (sp.needs ?? []).every(known), oldSpend = !!sp.fact.read && now - start(sp.fact.read) > this.registry.review_days.spending! * DAY;
+    const may_spend_more = sp.at_limit === "unknown" || oldSpend ? "unknown" as const : sp.prevent?.length || sp.needs?.length ? settled ? "no" as const : "unless_set" as const : sp.at_limit === "spends" ? "yes" as const : "no" as const;
+    const not_asked = [need.model === undefined && "model", need.application === undefined && "application", need.unattended === undefined && "unattended", need.business === undefined && "business", need.noExtraSpend === undefined && "no_extra_spend"].filter((x): x is string => !!x);
+    const status = no.length ? "incompatible" as const : unsure.some((r) => r.why !== "condition") ? "uncertain" as const : to_confirm.length ? "requires_configuration" as const : "ready" as const;
+    return { route: route.id, plan: plan.id, name: `${plan.name.startsWith(plan.company) ? "" : `${plan.company} `}${plan.name}: ${route.name}`, verdict: no.length ? "does_not_fit" : unsure.length ? "unsure" : "fits", status, to_confirm, standing: this.standing(plan.id, route.id)!, may_spend_more, not_asked, evidence, no, unsure, notes, must_do, ...(model_id !== undefined ? { model_id } : {}), tiers, offers, proof: route.proof };
   }
 
   /** How to connect, as data. The app says which hosts it already trusts with a key; any other needs its owner's yes first. */
@@ -151,6 +179,29 @@ export class Routes {
     if (!x) return undefined;
     const { fact, ...how } = x.route.connect;
     return { ...how, settings: x.route.spending.prevent ?? [], steps: x.route.steps, how_known: fact, proof: x.route.proof, hosts_needing_approval: hosts(x.route).filter((h) => !trustedHosts.includes(h)) };
+  }
+
+  /** How far to trust what is held on a plan, or on one route of it. */
+  standing(planId: string, routeId?: string): Standing | undefined {
+    const p = this.registry.plans.find((x) => x.id === planId), r = routeId ? p?.routes.find((x) => x.id === routeId) : undefined;
+    if (!p || (routeId && !r)) return undefined;
+    const days = this.registry.review_days, now = this.clock(), s: Standing = { freshness: "current", old: [], not_known: [], second_hand: [], disputed: [], tried_for_real: r?.proof.state === "tested" };
+    const look = (about: string, f: Fact | undefined, kind: string) => {
+      if (!f || f.is === "not_checked" || f.is === "not_said") s.not_known.push(about);
+      if (f?.is === "secondhand" || f?.via) s.second_hand.push(about);
+      if (f?.conflict) s.disputed.push(about);
+      if (!f?.read) return;
+      if (!s.oldest_read || f.read < s.oldest_read) s.oldest_read = f.read;
+      if (now - start(f.read) > days[kind]! * DAY) s.old.push(about);
+    };
+    look("price", p.price, "price"); look("allowance", p.allowance, "allowance"); look("models", p.models.is === "not_checked" ? { is: "stated", read: this.registry.upstream.read } : p.models, "models"); look("data use", p.data, "data");
+    if (p.tiers.some((t) => t.price.secondhand) && !s.second_hand.includes("price")) s.second_hand.push("price");
+    if (r) {
+      for (const k of ["own_software", "unattended", "business", "sharing"] as const) look(k.replace("_", " "), r.rules?.[k] ?? p.rules[k], "rules");
+      look("tools", r.tools, "rules"); look("connection", r.connect.fact, "connect"); look("what happens at the limit", r.spending.fact, "spending");
+    }
+    if (s.old.length) s.freshness = "old";
+    return s;
   }
 
   /** What changed on or after a day, newest first. The registry carries about the last 90 days. */
@@ -189,6 +240,8 @@ export class Routes {
 
 export interface Change { id: string; kind: "added" | "removed" | "price" | "allowance" | "models" | "rules" | "connect" | "spending" | "offers" | "dates" | "words"; path: string; before?: unknown; after?: unknown }
 const KIND: Record<string, Change["kind"]> = { price: "price", tiers: "allowance", allowance: "allowance", resets: "allowance", credit_rates: "allowance", models: "models", rules: "rules", tools: "rules", connect: "connect", spending: "spending", offers: "offers", from: "dates", until: "dates", status: "dates" };
+/** Changes to what is allowed, how to sign in, where a key goes, what it costs or whether it can spend. The rest are ordinary. */
+export const MATERIAL: ReadonlySet<Change["kind"]> = new Set(["removed", "price", "rules", "connect", "spending", "dates"]);
 const QUIET = new Set(["read", "source"]);
 
 /** What changed between two registries. Reading a page again without a change is not a change. */
@@ -220,7 +273,7 @@ export function affected(before: Registry, after: Registry, flows: Workflow[], n
     const a = A.one(f.route, f.need), b = B.one(f.route, f.need), plan = f.route.split("/")[0];
     const model = f.need.model && (B.model(f.need.model) ?? A.model(f.need.model));
     const touching = changes.filter((c) => (c.id === f.route || c.id === plan) && !((c.path.startsWith("models.") || c.path.includes(".by_model.")) && model && !c.path.includes(model)));
-    if (!touching.length && a?.verdict === b?.verdict) return [];
-    return [{ flow: f.id, route: f.route, before: a?.verdict ?? "gone", after: b?.verdict ?? "gone", because: b ? [...b.no, ...b.unsure] : [], changes: touching, others_that_fit: b?.verdict === "fits" ? [] : B.evaluate(f.need).filter((x) => x.verdict === "fits" && x.route !== f.route).map((x) => x.route) }];
+    if (!touching.length && a?.status === b?.status) return [];
+    return [{ flow: f.id, route: f.route, before: a?.status ?? "gone" as const, after: b?.status ?? "gone" as const, because: b ? [...b.no, ...b.unsure] : [], changes: touching, others_that_fit: b?.verdict === "fits" ? [] : B.evaluate(f.need).filter((x) => x.verdict === "fits" && x.route !== f.route).map((x) => x.route) }];
   });
 }

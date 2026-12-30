@@ -1,6 +1,6 @@
 // Reads a local copy of models.dev (MIT) and writes data/upstream.json: which models each of our providers carries,
 // and who else carries them. We never keep model facts of our own.
-// Use: node tools/import-models.mjs <folder of models.dev> <day it was fetched>
+// Use: node tools/import-models.mjs <folder of models.dev> <day it was fetched> [where to write instead]
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 const [root, day] = process.argv.slice(2);
@@ -23,5 +23,5 @@ for (const p of readdirSync(join(root, "providers")).sort()) {
 }
 const ours = new Set([...Object.values(providers).flatMap(Object.keys), ...plans.flatMap((p) => Object.keys(p.models.ids ?? {}))]);
 const count = Object.fromEntries([...ours].sort().map((m) => [m, carriers[m]?.size ?? 0]));
-writeFileSync(new URL("../data/upstream.json", import.meta.url), JSON.stringify({ source: "https://models.dev", licence: "MIT", read: day, providers, carriers: count }, null, 1) + "\n");
+writeFileSync(process.argv[4] ?? new URL("../data/upstream.json", import.meta.url), JSON.stringify({ source: "https://models.dev", licence: "MIT", read: day, providers, carriers: count }, null, 1) + "\n");
 console.log(Object.entries(providers).map(([k, v]) => `${k} ${Object.keys(v).length}`).join(", "), "|", ours.size, "models");

@@ -129,5 +129,9 @@
         }
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "trains_on_it": "can_turn_off",
+    "keeps_it": "not_held"
+  }
 }

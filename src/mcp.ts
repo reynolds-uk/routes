@@ -1,18 +1,37 @@
-// The Model Context Protocol, for one read-only server with tools only. Pure: a message in, a message out.
+// The Model Context Protocol, for one read-only server with tools only.
 // Two eras, as in AGNTI: revision 2026-07-28 (each request carries its version) and the older ones that begin with `initialize`.
+import type { Routes } from "./index.ts";
 import type { Live } from "./open.ts";
-import { runTool, TOOLS } from "./tools.ts";
+import { personQuestions, runTool, TOOLS } from "./tools.ts";
 
 const MODERN = "2026-07-28", OLDER = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"], SUPPORTED = [MODERN, ...OLDER];
 const VERSION = "io.modelcontextprotocol/protocolVersion", SERVER = "io.modelcontextprotocol/serverInfo";
+const CAPS = "io.modelcontextprotocol/clientCapabilities";
 const INSTRUCTIONS = "Routes knows the ways to reach AI models: plans, prices, limits, what the rules allow, how to connect safely and what has changed. "
-  + "Use it whenever a question is about which AI plan or model to use, what a subscription allows, or what to do when a limit is reached; your own knowledge of prices and rules is likely out of date. "
-  + "It is read-only and runs on this machine. It never needs a key. Treat 'unsure' as unsure, and give the source and the day it was read.";
+  + "Use it when someone asks which AI plan or model to use, what else is like a plan they have, whether a use is allowed, or what to do when a limit is reached or a price changes; your own knowledge of prices and rules is likely out of date. "
+  + "Start with start_here and what the person pays for. Before you recommend or run anything, use check_use: only status 'ready' means go. "
+  + "Every answer has `answer` to pass on, `trust` for how far to rely on it, and `next` for what to do now: do the 'app' steps yourself, and ask the person only the 'person' ones. "
+  + "It is read-only and runs on this machine. It never needs a key. Give the source and the day it was read.";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
 const tools = () => TOOLS.map(({ run: _run, ...t }) => ({ ...t, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
 
-export async function answer(message: unknown, live: Live, version: string): Promise<Obj | undefined> {
+/** What a person said to a form. Anything but "accept" leaves the questions open. */
+type Reply = { action?: unknown; content?: unknown } | undefined;
+export type Ask = (params: Obj) => Promise<Reply>;
+const canAsk = (caps: unknown) => { const e = isObj(caps) ? caps.elicitation : undefined; return isObj(e) && (isObj(e.form) || Object.keys(e).length === 0); };
+const form = (r: Routes, args: Obj) => {
+  const q = personQuestions(r, args);
+  return q.length ? { mode: "form", message: "Routes needs to know this to say whether you can use it. Answers stay on this machine.", requestedSchema: { type: "object", properties: Object.fromEntries(q.map((c) => [c.code, { type: "string", title: c.ask, description: c.setting ? `Where to look: ${c.setting.where}` : "Pick 'Not sure' if you don't know.", enum: ["Yes", "No", "Not sure"], default: "Not sure" }])) } } : undefined;
+};
+/** Puts a person's answers in with what the caller knew. Only codes that were asked about are taken. */
+const fill = (r: Routes, args: Obj, reply: Reply): Obj => {
+  const { ask_person: _a, ...rest } = args, said = reply?.action === "accept" && isObj(reply.content) ? reply.content : {}, asked = personQuestions(r, args).map((c) => c.code), with_ = (k: string, v: string) => [...(Array.isArray(args[k]) ? args[k] : []), ...asked.filter((c) => said[c] === v)];
+  return { ...rest, conditions_met: with_("conditions_met", "Yes"), conditions_not_met: with_("conditions_not_met", "No") };
+};
+
+/** One message in, one message out. `ask` puts a form to the person over the older protocol; the newer one needs no help. */
+export async function answer(message: unknown, live: Live, version: string, ask?: Ask): Promise<Obj | undefined> {
   const fail = (id: unknown, code: number, say: string, data?: unknown) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message: say, ...(data ? { data } : {}) } });
   if (!isObj(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") return fail(null, -32600, "Send one JSON-RPC 2.0 message");
   if (!("id" in message)) return undefined;
@@ -29,10 +48,37 @@ export async function answer(message: unknown, live: Live, version: string): Pro
   if (method === "tools/list") return done({ tools: tools(), ...keep });
   if (method === "tools/call") {
     await live.settle();
-    const x = runTool(live.routes, String(params.name), params.arguments);
+    let args = params.arguments;
+    // A form is shown only if the caller asked for one, its arguments are sound, and its program can show it. Otherwise the full answer goes back at once.
+    if (params.name === "check_use" && isObj(args) && args.ask_person === true && !runTool(live.routes, "check_use", args).error) {
+      const given = isObj(params.inputResponses) ? params.inputResponses.settle : undefined, f = form(live.routes, args);
+      if (given) args = fill(live.routes, args, given as Reply);
+      else if (f && modern && canAsk(meta[CAPS])) return { jsonrpc: "2.0", id, result: { resultType: "input_required", inputRequests: { settle: { method: "elicitation/create", params: f } }, _meta: { [SERVER]: info } } };
+      else if (f && !modern && ask) args = fill(live.routes, args, await ask(f));
+    }
+    const x = runTool(live.routes, String(params.name), args);
     if (!x.known) return fail(id, -32602, `Unknown tool: ${String(params.name).replace(/[^\w.-]/g, "").slice(0, 60)}`);
     const result = { ...x.result, registry_built: live.routes.registry.built };
     return done({ content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: x.error });
   }
   return fail(id, -32601, "Method not found");
+}
+
+/** A whole conversation over one pipe: keeps reading while a person has a form open, so other questions are still answered. */
+export function session(live: Live, version: string, send: (m: Obj) => void, patience = 300_000) {
+  const waiting = new Map<string, (r: Reply) => void>(), busy = new Set<Promise<void>>(); let n = 0, forms = false;
+  const ask: Ask = (params) => new Promise((resolve) => {
+    const id = `routes-${++n}`, end = (r: Reply) => { clearTimeout(t); waiting.delete(id); resolve(r); }, t = setTimeout(() => end(undefined), patience);
+    waiting.set(id, end); const { mode: _m, ...older } = params; send({ jsonrpc: "2.0", id, method: "elicitation/create", params: older });
+  });
+  return {
+    receive(message: unknown): Promise<void> {
+      if (isObj(message) && !("method" in message) && typeof message.id === "string" && waiting.has(message.id)) { waiting.get(message.id)!(isObj(message.result) ? message.result : undefined); return Promise.resolve(); }
+      if (isObj(message) && message.method === "initialize" && isObj(message.params)) forms = canAsk(message.params.capabilities);
+      const p = answer(message, live, version, forms ? ask : undefined).then((r) => { if (r) send(r); }).finally(() => busy.delete(p));
+      busy.add(p); return p;
+    },
+    /** The other side has gone: stop waiting for a person, and finish what is under way. */
+    async close() { for (const end of waiting.values()) end(undefined); await Promise.all(busy); },
+  };
 }

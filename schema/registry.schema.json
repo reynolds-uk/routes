@@ -438,6 +438,8 @@
   "setting": {
    "type": "object",
    "required": [
+    "code",
+    "ask",
     "by",
     "where",
     "setting",
@@ -445,6 +447,14 @@
    ],
    "additionalProperties": false,
    "properties": {
+    "code": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "ask": {
+     "type": "string",
+     "maxLength": 600
+    },
     "by": {
      "enum": [
       "person",
@@ -760,10 +770,38 @@
     "models",
     "rules",
     "data",
+    "privacy",
     "routes"
    ],
    "additionalProperties": false,
    "properties": {
+    "privacy": {
+     "type": "object",
+     "required": [
+      "trains_on_it",
+      "keeps_it"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "trains_on_it": {
+       "enum": [
+        "no",
+        "yes",
+        "can_turn_off",
+        "varies",
+        "not_held"
+       ]
+      },
+      "keeps_it": {
+       "enum": [
+        "none",
+        "some",
+        "varies",
+        "not_held"
+       ]
+      }
+     }
+    },
     "id": {
      "type": "string",
      "maxLength": 600
@@ -952,8 +990,29 @@
   "needs": {
    "type": "object",
    "additionalProperties": {
-    "type": "string",
-    "maxLength": 600
+    "type": "object",
+    "required": [
+     "say",
+     "ask",
+     "who"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "say": {
+      "type": "string",
+      "maxLength": 600
+     },
+     "ask": {
+      "type": "string",
+      "maxLength": 600
+     },
+     "who": {
+      "enum": [
+       "app",
+       "person"
+      ]
+     }
+    }
    }
   },
   "carriers": {
