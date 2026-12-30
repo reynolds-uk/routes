@@ -147,5 +147,10 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const files = build(JSON.parse(process.env.REGISTRY ? readFileSync(process.env.REGISTRY, "utf8") : read("v2/registry.json")), process.env.PUBLIC === "yes"), out = join(root, "site-out");
   if (existsSync(out)) rmSync(out, { recursive: true }); for (const [p, body] of files) { mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), body); }
   console.log(`${files.size} files in site-out. ${process.env.PUBLIC === "yes" ? "Open to search engines." : "Private: every page asks search engines to stay away."}`);
-  if (process.argv.includes("--serve")) { await serve(local(files, 4180), 4180); console.log("Look at it here, on this machine only: http://localhost:4180\nPress Ctrl+C to stop."); }
+  if (process.argv.includes("--serve")) {
+    // An older copy may still be running in another window: take the next free address, and say so, or the old pages would be taken for these.
+    let port = 4180; for (;; port++) try { await serve(local(files, port), port); break; } catch (e) { if ((e as { code?: string }).code !== "EADDRINUSE" || port >= 4199) throw e; }
+    if (port > 4180) console.log(`\nAn older copy is still open in another window, at http://localhost:4180. Don't use that one.`);
+    console.log(`\nLook at it here, on this machine only:  http://localhost:${port}\nLeave this window open. Press Ctrl+C to stop.`);
+  }
 }

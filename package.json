@@ -55,7 +55,7 @@
     "pages": "node tools/pages.ts",
     "keep": "node tools/keep.ts",
     "review": "node tools/review.ts",
-    "site": "node tools/site.ts --serve"
+    "site": "node --disable-warning=ExperimentalWarning tools/site.ts --serve"
   },
   "license": "Apache-2.0"
 }
