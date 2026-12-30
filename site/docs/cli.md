@@ -70,7 +70,7 @@ A question ends with an error only when it was wrong, or nothing by that name is
 
 ## Keep it fresh
 
-It looks for newer facts by itself, at most once a day. `routes refresh` looks now, and `routes rollback` goes back one. There is nothing to fetch until Routes is published.
+It looks for newer facts by itself, at most once a day. `routes refresh` looks now, and `routes rollback` goes back one. Only the facts are fetched that way. For a newer program, run the install line again: your plans are kept.
 
 ## Take it all away
 

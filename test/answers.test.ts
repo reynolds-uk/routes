@@ -85,9 +85,9 @@ test("a cheaper tier with the same models is not called the same: what it gives 
   const go = run("find_alternatives", { to: "OpenCode Go Plus" }).alternatives.find((a: any) => a.plan === "opencode-go").tiers.find((t: any) => t.tier === "opencode-go"); assert.equal(go.name, "OpenCode Go"); assert.deepEqual(go.allowance_against_reference, { compared: 29, smaller: 29, same: 0, larger: 0, times: [.25, .5] });
   const c = run("compare_tiers", { a: "OpenCode Go Plus", b: "OpenCode Go" }); assert.equal(c.allowance_b_against_a.smaller, 29); assert.equal(c.models.shared, 29); assert.ok(run("find_alternatives", { to: "OpenCode Go Plus" }).alternatives.find((a: any) => a.plan === "ollama-cloud").tiers[0].allowance_say);
 });
-test("while nothing is published, no copy asks for updates unless it is given an address", async () => {
-  const was = process.env.ROUTES_ADDRESS; delete process.env.ROUTES_ADDRESS; let asked = 0;
-  try { const l = await open({ home: "/nonexistent-routes", get: (async () => { asked++; return new Response("{}"); }) as unknown as typeof fetch }); await l.refresh(true); await l.settle(); assert.equal(asked, 0); } finally { if (was !== undefined) process.env.ROUTES_ADDRESS = was; }
+test("a copy asks routes.sh for the registry and nothing else, says nothing about anybody, and not at all when told not to", async () => {
+  const was = process.env.ROUTES_ADDRESS; delete process.env.ROUTES_ADDRESS; const asked: [string, any][] = [], get = (async (u: string, o: any) => { asked.push([String(u), o]); throw new Error("no way out"); }) as unknown as typeof fetch;
+  try { const l = await open({ home: "/nonexistent-routes", get }); assert.equal((await l.refresh(true)).state, "offline"); assert.deepEqual(asked.map((a) => a[0]), ["https://routes.sh/v2/registry.json"]); assert.equal(asked[0]![1]?.body, undefined); assert.deepEqual(Object.keys(asked[0]![1]?.headers ?? {}).map((k) => k.toLowerCase()).filter((k) => !["accept", "if-none-match"].includes(k)), []); process.env.ROUTES_ADDRESS = "off"; const n = await open({ home: "/nonexistent-routes", get }); await n.refresh(true); await n.settle(); assert.equal(asked.length, 1); delete process.env.ROUTES_ADDRESS; } finally { if (was !== undefined) process.env.ROUTES_ADDRESS = was; }
 });
 
 const M = { "io.modelcontextprotocol/protocolVersion": "2026-07-28" }, C = { ...M, "io.modelcontextprotocol/clientCapabilities": { elicitation: {} } };

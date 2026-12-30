@@ -7,8 +7,6 @@ import { Cache, type Refresh } from "./cache.ts";
 import { affected, Routes, type Registry, type Workflow } from "./index.ts";
 
 export const ADDRESS = "https://routes.sh/v2/registry.json";
-/** Not yet: nothing is served there. While this is false, no copy asks for updates unless it is given an address. */
-const PUBLISHED = false;
 const here = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 
 export interface OpenOptions {
@@ -51,7 +49,7 @@ export interface Watch { tick(): Promise<void>; stop(): void }
 
 export async function open(o: OpenOptions = {}): Promise<Live> {
   const now = o.now ?? (() => new Date()), home = o.home ?? process.env.ROUTES_HOME ?? join(homedir(), ".routes");
-  const wanted = o.address ?? process.env.ROUTES_ADDRESS ?? (PUBLISHED ? ADDRESS : false), address = wanted === false || wanted === "off" ? undefined : wanted;
+  const wanted = o.address ?? process.env.ROUTES_ADDRESS ?? ADDRESS, address = wanted === false || wanted === "off" ? undefined : wanted;
   const cache = new Cache({ file: join(home, "registry.json"), schema: here("schema/registry.schema.json"), ...(address ? { address } : {}), ...(o.publicKey ? { publicKey: o.publicKey } : {}), ...(o.get ? { get: o.get } : {}) });
   const envHours = Number(process.env.ROUTES_REFRESH_HOURS ?? ""), hours = o.hours ?? (process.env.ROUTES_REFRESH_HOURS && envHours >= 0 ? envHours : 24), pause = Math.min(36e5, hours * 36e5);
   const seed = here("v2/registry.json") as Registry, held = await cache.read();

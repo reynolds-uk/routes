@@ -43,6 +43,7 @@ test("each question the engine answers has a page with all its arguments, and no
 test("private until told otherwise; nothing from elsewhere; no slogans we can't stand behind", () => {
   const open = text(build(registry, true, now)); for (const [p, b] of html) { assert.match(b, /noindex/, p); assert.doesNotMatch(b, /(?:src|href)="(?:http:|\/\/)|<script(?![^>]*(?:src|application\/json))|\son\w+="|undefined|\[object/, p); assert.doesNotMatch(open.get(p)!, /noindex/); }
   assert.match(files.get("robots.txt")!, /Disallow: \/$/m); assert.match(files.get("llms.txt")!, /Not published yet/);
+  for (const [p, b] of open) assert.doesNotMatch(b, /not published|private preview|once published|localhost:41/i, p); assert.match(open.get("robots.txt")!, /Allow: \/\nSitemap/); assert.equal(open.get("sitemap.xml")!.match(/<loc>/g)!.length, html.length - 2); assert.match(open.get("install")!, /from="\$\{ROUTES_FROM:-https:\/\/routes\.sh\}"/);
   for (const [f, b] of guides) { assert.doesNotMatch(b, /\b(seamless|effortless|powerful|cutting-edge|guaranteed|100%|the best plan for)\b/i, f); assert.doesNotMatch(b, /by hand(?!')/i, f); }
   if (!registry.plans.some((p) => p.routes.some((x) => x.proof.state === "tested"))) assert.match(files.get("docs/intro.md")!, /No route has yet been tried/);
 });

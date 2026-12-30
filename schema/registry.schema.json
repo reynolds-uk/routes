@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "Routes registry, version 2 (draft)",
+ "title": "Routes registry, version 2",
  "description": "A plan is what you pay for. A route is one way of using it. A route's own rules win over the plan's. Every fact says how it is known.",
  "$defs": {
   "unread": {

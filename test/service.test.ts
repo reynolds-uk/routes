@@ -36,7 +36,7 @@ test("with a key set, only a registry signed by it is taken", async () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519"), body = next(() => {}), sig = sign(null, Buffer.from(body), privateKey).toString("base64");
   const run = async (files: Record<string, string>) => (await open({ home: await home(), address: A, publicKey, get: serve(files), now })).refresh();
   assert.equal((await run({ [A]: body, [`${A}.sig`]: sig })).state, "new"); assert.match((await run({ [A]: body })).why!, /no signature/);
-  assert.match((await run({ [A]: body.replace("Draft", "Drafts"), [`${A}.sig`]: sig })).why!, /signature is wrong/);
+  assert.match((await run({ [A]: body.replace("In order", "In  order"), [`${A}.sig`]: sig })).why!, /signature is wrong/);
 });
 test("rolling back returns to the copy before, and does not take the bad one again", async () => {
   const h = await home(), one = next(() => {}, "2026-12-30"), two = next((r) => { r.plans[0]!.tiers[0]!.price.amount = 999; }), three = next(() => {}, "2027-01-01"), files: Record<string, string> = { [A]: one };

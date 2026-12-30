@@ -1,5 +1,5 @@
 // The Model Context Protocol, for one read-only server with tools only.
-// Two eras, as in AGNTI: revision 2026-07-28 (each request carries its version) and the older ones that begin with `initialize`.
+// Two eras: revision 2026-07-28 (each request carries its version) and the older ones that begin with `initialize`.
 import type { Routes } from "./index.ts";
 import type { Live } from "./open.ts";
 import { askWith, type Mine } from "./mine.ts";

@@ -1,9 +1,9 @@
 # Routes
 
-Every route to AI, answered on your own machine. `routes.sh`. **Draft: not published.**
+Every route to AI, answered on your own machine. `routes.sh`.
 
 ```
-curl -fsSL https://routes.sh/install | sh     # once it is published. Until then: npm run site, then the command it shows
+curl -fsSL https://routes.sh/install | sh     # macOS or Linux, Node.js 22.18 or later
 routes glm-5.4                                # every way to reach a model, and where each one stops
 routes mine add "OpenCode Go Plus"            # say what you pay for
 routes connect                                # give it to the AIs on this machine: they then ask for themselves
@@ -40,7 +40,7 @@ live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for we
 ## The software and the registry change separately
 
 - New prices, rules and models arrive in the registry. No new version of the package is needed.
-- Once published, within `/v2/` fields may be added, but never removed, renamed or given new values. Anything else is `/v3/`.
+- Within `/v2/` fields may be added, but never removed, renamed or given new values. Anything else is `/v3/`.
 - A registry that is malformed, too big, older, or (when a key is set) unsigned is refused, and the copy kept. `routes rollback` goes back one.
 - `ROUTES_ADDRESS` changes where it comes from (`off` for never), `ROUTES_REFRESH_HOURS` how often at most (24), `ROUTES_HOME` where the copy is kept.
 - `watch` tells an app only about its own jobs, when the market changes or when a fact grows old. It begins from the registry held when it starts: after a restart, ask `since(day)` for what happened in between.
@@ -63,7 +63,7 @@ The day a fact was read moves only through `review`, with a quote from the page.
 ## The website
 
 `npm run site` builds it into `site-out/` and shows it at `http://localhost:4180`, on this machine only. It reads without scripts, every page has a plain twin (`.md`), and the live examples run this engine in the browser. The guides are in `site/docs/`; the reference pages and plan pages are written from the code and the registry. `npm test` runs every request and every command in them.
-It also holds `/v2/registry.json`: **once published, the website is where installed copies get their updates.** `PUBLIC=yes` lets search engines in.
+It also holds `/v2/registry.json`: **the website is where installed copies get their updates.** `PUBLIC=yes` lets search engines in; `vercel.json` uses it. Only what is pushed to `main` goes out.
 
 ## Working on it
 
