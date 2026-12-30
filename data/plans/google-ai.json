@@ -1,0 +1,108 @@
+{
+  "id": "google-ai",
+  "name": "Google AI Ultra",
+  "company": "Google",
+  "kind": "allowance",
+  "models_dev": [
+    "google-ai-plan"
+  ],
+  "price": {
+    "is": "not_checked"
+  },
+  "tiers": [
+    {
+      "id": "google-ai-ultra",
+      "name": "Ultra",
+      "price": {
+        "amount": null,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    }
+  ],
+  "allowance": {
+    "is": "not_checked"
+  },
+  "resets": {
+    "is": "not_checked"
+  },
+  "models": {
+    "is": "secondhand",
+    "text": "A smaller list than Google's ordinary API.",
+    "source": "https://github.com/anomalyco/models.dev/blob/dev/providers/google-ai-plan/provider.toml",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "models_from": "google-ai-plan",
+  "routes": [
+    {
+      "id": "google-ai/sign-in-with-google",
+      "name": "Google plan, inside another app",
+      "status": "trial",
+      "until": "2027-01-09",
+      "rules": {
+        "own_software": {
+          "is": "limited",
+          "text": "A 30-day trial, to the 9th of January 2027, lets Ultra subscribers use their plan in eligible outside apps. Second-hand: Google's own page would not open without signing in.",
+          "source": "https://github.com/anomalyco/models.dev/blob/dev/providers/google-ai-plan/provider.toml",
+          "read": "2026-12-30",
+          "needs": [
+            "app:google-eligible"
+          ],
+          "via": "secondhand"
+        }
+      },
+      "tools": {
+        "is": "not_checked"
+      },
+      "connect": {
+        "sign_in": "oauth",
+        "fact": {
+          "is": "secondhand",
+          "text": "Sign-in with Google, tied to the device; not a key.",
+          "source": "https://github.com/anomalyco/models.dev/blob/dev/providers/google-ai-plan/provider.toml",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "google-interactions",
+            "base": "https://generativelanguage.googleapis.com/v1beta"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "agent",
+          "do": "Say plainly that this is a trial that ends on the 9th of January 2027 and that the facts here are second-hand."
+        },
+        {
+          "who": "person",
+          "do": "Read https://aistudio.google.com/docs/google-ai-plan-in-other-apps while signed in to Google before relying on it."
+        }
+      ]
+    }
+  ]
+}

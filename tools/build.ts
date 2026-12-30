@@ -1,0 +1,66 @@
+// Joins data/plans/*.json and data/upstream.json into v2/registry.json. Four checks; any failure stops it.
+// 1 form (the schema)  2 source (every fact says where and when)  3 sense (the parts agree)  4 tidy (no adverts, no keys)
+// It can't tell whether a fact is TRUE. That takes reading the page; whether a route WORKS takes a real try (data/proof.json).
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { check } from "../src/schema.ts";
+import { diff, type Registry } from "../src/index.ts";
+const KEEP_DAYS = 90;
+const at = (p: string) => new URL(`../${p}`, import.meta.url), json = (p: string) => JSON.parse(readFileSync(at(p), "utf8"));
+export const REVIEW = { price: 14, allowance: 14, models: 14, spending: 14, rules: 30, connect: 30, data: 90 };
+
+export function assemble(plans: any[], upstream: any, needs: Record<string, string>, proof: Record<string, any>, today: string, before?: Registry): { registry: Registry; problems: string[] } {
+  const problems: string[] = [], bad = (s: string) => problems.push(s), ids = new Set<string>(), used = new Set<string>();
+  plans = structuredClone(plans).sort((a, b) => a.id.localeCompare(b.id));
+  const once = (id: string) => { if (ids.has(id)) bad(`${id}: used twice`); ids.add(id); };
+  for (const p of plans) {
+    for (const t of p.tiers) { once(`tier ${t.id}`); for (const m of Object.keys(t.by_model ?? {})) if (p.models.ids && !(m in p.models.ids)) bad(`${t.id}: an amount for ${m}, which the plan does not list`); }
+    for (const r of p.routes) {
+      once(r.id);
+      if (!r.id.startsWith(`${p.id}/`)) bad(`${r.id}: must begin with ${p.id}/`);
+      const from = r.models_from ?? p.models_from;
+      if (from && !upstream.providers[from]) bad(`${r.id}: ${from} is not in upstream.json`);
+      r.models = p.models.ids && !r.models_from ? p.models.ids : upstream.providers[from] ?? {};
+      r.proof = proof[r.id] ?? { state: "documented" };
+      if (r.from && r.until && r.from > r.until) bad(`${r.id}: ends before it starts`);
+      if (r.spending.at_limit === "stops" && r.spending.fact.is === "not_checked") bad(`${r.id}: says it stops, but nobody has checked`);
+      if (r.connect.sign_in === "oauth" && !r.connect.endpoints.length && !/SDK/.test(r.connect.fact.text ?? "")) bad(`${r.id}: no address`);
+      if (!r.rules?.own_software && !p.rules.own_software) bad(`${r.id}: no word on use from your own software`);
+    }
+    for (const o of p.offers ?? []) if (o.from && o.from > o.until) bad(`${o.id}: ends before it starts`);
+  }
+  for (const r of Object.keys(proof)) if (!ids.has(r)) bad(`proof for ${r}, which is not here`);
+  const walk = (v: any, where: string): void => {
+    if (typeof v === "string") {
+      if (/[?&](ref|utm_\w+|aff\w*|via)=/i.test(v)) bad(`${where}: a referral or tracking link`);
+      if (/\b(best|cheapest|amazing|excellent)\b/i.test(v)) bad(`${where}: praise, not fact`);
+      if (/\bsk-[A-Za-z0-9]{12,}/.test(v)) bad(`${where}: looks like a key`);
+    } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${where}[${i}]`));
+    else if (v && typeof v === "object") {
+      if (v.read && !(v.read <= today)) bad(`${where}: read in the future`);
+      if (typeof v.is === "string" && !["not_said", "not_checked"].includes(v.is) && !v.text) bad(`${where}: no words`);
+      if (v.source && !/^(https:\/\/|claude\/)/.test(v.source)) bad(`${where}: the source is not an address`);
+      for (const n of v.needs ?? []) { used.add(n); if (!needs[n]) bad(`${where}: "${n}" is not explained in needs.json`); }
+      for (const [k, x] of Object.entries(v)) walk(x, `${where}.${k}`);
+    }
+  };
+  for (const p of plans) walk(p, p.id);
+  for (const n of Object.keys(needs)) if (!used.has(n)) bad(`needs.json: "${n}" is not used`);
+  const strip = plans.map((p) => { const { ids: _i, ...models } = p.models; return { ...p, models, models_from: undefined, routes: p.routes.map((r: any) => ({ ...r, models_from: undefined })) }; });
+  const registry = JSON.parse(JSON.stringify({ version: 2, built: today, note: "Draft, not published. In order of id, not of merit. Read the company's page before paying.", review_days: REVIEW, needs, carriers: upstream.carriers, upstream: { source: upstream.source, licence: upstream.licence, read: upstream.read }, plans: strip, changes: [] })) as Registry;
+  if (before) {
+    const from = new Date(Date.parse(today) - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
+    registry.changes = [...before.changes, ...diff(before, registry).map((c) => ({ day: today, ...c }))].filter((c) => c.day >= from);
+  }
+  problems.push(...check(registry, json("schema/registry.schema.json")));
+  return { registry, problems };
+}
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  const today = process.argv[2] ?? new Date().toISOString().slice(0, 10);
+  const plans = readdirSync(at("data/plans/")).filter((f) => f.endsWith(".json")).map((f) => json(`data/plans/${f}`));
+  const { registry, problems } = assemble(plans, json("data/upstream.json"), json("data/needs.json"), existsSync(at("data/proof.json")) ? json("data/proof.json") : {}, today, existsSync(at("v2/registry.json")) ? json("v2/registry.json") : undefined);
+  if (problems.length) { problems.forEach((p) => console.error("WRONG", p)); process.exit(1); }
+  mkdirSync(at("v2/"), { recursive: true });
+  writeFileSync(at("v2/registry.json"), JSON.stringify(registry) + "\n");
+  const routes = registry.plans.flatMap((p) => p.routes);
+  console.log(`${registry.plans.length} plans, ${registry.plans.flatMap((p) => p.tiers).length} tiers, ${routes.length} routes, ${routes.filter((r) => r.proof.state === "tested").length} tested, ${Object.keys(registry.carriers).length} models, ${registry.changes.length} recent changes`);
+}

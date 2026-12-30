@@ -1,0 +1,196 @@
+{
+  "id": "kilo-pass",
+  "name": "Kilo Pass",
+  "company": "Kilo",
+  "kind": "prepaid_credit",
+  "models_dev": [
+    "kilo"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Monthly; a yearly option exists.",
+    "source": "https://kilo.ai/pricing/kilo-pass",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "kilo-pass-starter",
+      "name": "Starter",
+      "price": {
+        "amount": 19,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 19,
+        "amount_is": "exact",
+        "note": "Up to $26.60 with bonuses.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kilo-pass-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 49,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 49,
+        "amount_is": "exact",
+        "note": "Up to $68.60 with bonuses.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kilo-pass-expert",
+      "name": "Expert",
+      "price": {
+        "amount": 199,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 199,
+        "amount_is": "exact",
+        "note": "Up to $278.60 with bonuses.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "The fee becomes credit, one for one. Bonus credit comes only after the paid credit is used, and grows the longer you stay.",
+    "source": "https://kilo.ai/terms",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Paid credit lasts a year; bonus credit ends with the month.",
+    "source": "https://kilo.ai/pricing/kilo-pass",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "More than 500, many companies.",
+    "source": "https://kilo.ai/pricing/kilo-pass",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://kilo.ai/terms",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://kilo.ai/terms",
+      "read": "2026-12-30",
+      "text": "Plans are issued to people and to organisations."
+    },
+    "sharing": {
+      "is": "no",
+      "text": "A personal plan is for one person; an organisation pays per seat.",
+      "source": "https://kilo.ai/terms",
+      "read": "2026-12-30"
+    }
+  },
+  "data": {
+    "is": "not_checked",
+    "text": "Depends on the company behind each model."
+  },
+  "models_from": "kilo",
+  "routes": [
+    {
+      "id": "kilo-pass/key",
+      "name": "Kilo Gateway key",
+      "tools": {
+        "is": "yes",
+        "text": "Kilo's own programs, and others through its gateway.",
+        "source": "https://kilo.ai/pricing/kilo-pass",
+        "read": "2026-12-30",
+        "names": [
+          "kilo",
+          "openclaw",
+          "hermes"
+        ]
+      },
+      "rules": {
+        "own_software": {
+          "is": "limited",
+          "text": "The API may be used to bring the service to your own end users, within the terms.",
+          "source": "https://kilo.ai/terms",
+          "read": "2026-12-30",
+          "needs": [
+            "terms:kilo-end-users"
+          ]
+        }
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "secondhand",
+          "text": "As models.dev records it.",
+          "source": "https://github.com/anomalyco/models.dev/blob/dev/providers/kilo/provider.toml",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://api.kilo.ai/api/gateway"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "More credit can be added at any time. Whether that can happen by itself is not said.",
+          "source": "https://kilo.ai/pricing/kilo-pass",
+          "read": "2026-12-30"
+        },
+        "needs": [
+          "no-auto-top-up"
+        ]
+      },
+      "usage": {
+        "is": "not_said",
+        "source": "https://kilo.ai/pricing/kilo-pass",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Subscribe and check that automatic top-up, if offered, is off."
+        },
+        {
+          "who": "person",
+          "do": "Create a key and put it straight into the app's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set the gateway address and send one short test request."
+        }
+      ]
+    }
+  ]
+}

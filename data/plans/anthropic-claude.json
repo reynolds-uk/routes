@@ -1,0 +1,227 @@
+{
+  "id": "anthropic-claude",
+  "name": "Claude",
+  "company": "Anthropic",
+  "kind": "allowance",
+  "models_dev": [
+    "anthropic"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Pro is $200 when paid by the year. Tax is extra.",
+    "source": "https://claude.com/pricing",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "anthropic-claude-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 1,
+        "amount_is": "relative",
+        "note": "The base the others are measured against.",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5
+          },
+          {
+            "name": "week"
+          }
+        ]
+      }
+    },
+    {
+      "id": "anthropic-claude-max",
+      "name": "Max",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 5,
+        "amount_is": "relative",
+        "note": "5 times Pro, in 5 hours and in a week. Also $100 of API credit a month.",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5
+          },
+          {
+            "name": "week"
+          }
+        ]
+      }
+    },
+    {
+      "id": "anthropic-claude-ultra",
+      "name": "Ultra",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "extra"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 10,
+        "amount_is": "relative",
+        "note": "10 times Pro in a week. No 5-hour limit for verified accounts. Also $200 of API credit a month.",
+        "windows": [
+          {
+            "name": "week"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "No fixed number is published. Chat, Claude Code and the rest share one pool. The top model, Fable, is limited to half the week on Max and Ultra, and paid for separately on Pro.",
+    "source": "https://claude.com/pricing",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Rolling 5 hours, and weekly.",
+    "source": "https://claude.com/pricing",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Differs by plan.",
+    "source": "https://claude.com/pricing",
+    "read": "2026-12-30",
+    "complete": false,
+    "makers": [
+      "anthropic"
+    ]
+  },
+  "rules": {
+    "own_software": {
+      "is": "no",
+      "text": "Other makers' apps may not offer Claude sign-in or send requests on a person's plan. A person may sign in to Anthropic's own unmodified Claude Code, also where another product runs it. Other programs need an API key.",
+      "source": "https://code.claude.com/docs/en/legal-and-compliance",
+      "read": "2026-12-30"
+    },
+    "unattended": {
+      "is": "not_said",
+      "text": "Anthropic's own 'claude -p' and Agent SDK draw on the plan when the person is signed in. Limits assume ordinary, individual use.",
+      "source": "https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://code.claude.com/docs/en/legal-and-compliance",
+      "read": "2026-12-30",
+      "text": "Personal plans fall under the consumer terms, which were not read."
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "Training on chats can be turned off by the person.",
+    "source": "https://claude.com/pricing",
+    "read": "2026-12-30"
+  },
+  "offers": [
+    {
+      "id": "claude-holiday-2026",
+      "text": "What you use counts half towards the 5-hour and weekly limits, on personal accounts made before the 21st of December 2026.",
+      "from": "2026-12-21T19:00:00Z",
+      "until": "2027-01-04T00:00:00Z",
+      "multiplier": 0.5,
+      "source": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+      "read": "2026-12-30"
+    }
+  ],
+  "routes": [
+    {
+      "id": "anthropic-claude/claude-code",
+      "name": "Anthropic's own Claude Code",
+      "tools": {
+        "is": "limited",
+        "text": "Unmodified Claude Code, signed in by its owner; also 'claude -p' and the Agent SDK used by that person.",
+        "source": "https://code.claude.com/docs/en/legal-and-compliance",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code"
+        ],
+        "needs": [
+          "tool:on-list"
+        ],
+        "names_complete": true
+      },
+      "rules": {
+        "unattended": {
+          "is": "limited",
+          "text": "Anthropic's own 'claude -p' and Agent SDK draw on the plan when the person is signed in. Limits assume ordinary, individual use.",
+          "source": "https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan",
+          "read": "2026-12-30",
+          "needs": [
+            "use:ordinary-individual"
+          ]
+        }
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "stated",
+          "text": "None for the plan itself. The API is separate, with its own key.",
+          "source": "https://code.claude.com/docs/en/legal-and-compliance",
+          "read": "2026-12-30"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Wait, move up, or turn on usage credits, which are charged at API prices.",
+          "source": "https://claude.com/pricing",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "Claude, Settings, Usage",
+            "setting": "Usage credits",
+            "value": "off"
+          }
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "The person looks in Settings, Usage. No address for software was found on the pages read.",
+        "source": "https://claude.com/pricing",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Install Claude Code from Anthropic and sign in there with the plan."
+        },
+        {
+          "who": "agent",
+          "do": "Run the unmodified Claude Code. Never ask for, copy or keep the sign-in."
+        },
+        {
+          "who": "person",
+          "do": "For any other program, make an API key in the Claude Console instead, with a spending limit."
+        }
+      ]
+    }
+  ]
+}

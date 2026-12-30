@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "strict": true, "noUncheckedIndexedAccess": true, "erasableSyntaxOnly": true, "target": "es2024", "module": "nodenext",
+    "rewriteRelativeImportExtensions": true, "declaration": true, "rootDir": "src", "outDir": "dist", "types": ["node"], "skipLibCheck": true
+  },
+  "include": ["src"]
+}

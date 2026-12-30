@@ -1,0 +1,27 @@
+{
+  "name": "@routes-sh/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Every route to AI: what plans and models exist, what their rules allow and what has changed, answered on your own machine.",
+  "homepage": "https://routes.sh",
+  "engines": { "node": ">=22.18" },
+  "bin": { "routes": "dist/cli.js" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./open": { "types": "./dist/open.d.ts", "default": "./dist/open.js" },
+    "./cache": { "types": "./dist/cache.d.ts", "default": "./dist/cache.js" },
+    "./tools": { "types": "./dist/tools.d.ts", "default": "./dist/tools.js" },
+    "./mcp": { "types": "./dist/mcp.d.ts", "default": "./dist/mcp.js" },
+    "./registry.json": "./v2/registry.json",
+    "./schema.json": "./schema/registry.schema.json"
+  },
+  "files": ["dist", "v2/registry.json", "schema"],
+  "scripts": {
+    "data": "node tools/build.ts",
+    "dist": "tsc",
+    "test": "node --test \"test/*.test.ts\"",
+    "e2e": "node tools/e2e.ts",
+    "demo": "node examples/demo.ts"
+  }
+}

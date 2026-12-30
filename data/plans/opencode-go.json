@@ -1,0 +1,813 @@
+{
+  "id": "opencode-go",
+  "name": "OpenCode Go",
+  "company": "OpenCode",
+  "kind": "allowance",
+  "models_dev": [
+    "opencode-go"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "3, 6 and 12 month terms cost 5%, 7.5% and 10% less. Teams is per member.",
+    "source": "https://opencode.ai/docs/console/go/",
+    "read": "2026-12-30"
+  },
+  "tiers": [
+    {
+      "id": "opencode-go",
+      "name": "Go",
+      "price": {
+        "amount": 10,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "percent_of_month",
+        "amount": 100,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "share_of_period": 0.2,
+            "starts": "first use"
+          },
+          {
+            "name": "week",
+            "share_of_period": 0.5,
+            "resets": "Monday 00:00 UTC"
+          },
+          {
+            "name": "month"
+          }
+        ]
+      },
+      "by_model": {
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "unit": "usd_at_list_price",
+          "amount": 100,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3": {
+          "unit": "usd_at_list_price",
+          "amount": 200,
+          "per": "month"
+        },
+        "xai/grok-4.7": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "openai/gpt-5.6-luna": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "openai/gpt-6-luna": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "anthropic/claude-haiku-5-5": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "xiaomi/mimo-v2.6-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "xiaomi/mimo-v2.6-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "minimax/MiniMax-M3": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "minimax/MiniMax-M3.1-Flash": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "alibaba/qwen3.8-max": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "alibaba/qwen3.8-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 30,
+          "per": "month"
+        },
+        "alibaba/qwen3.7-plus": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.1-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "google/gemini-4-argon": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "tencent/hy4": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "alibaba/qwen4-max": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "meituan/longcat-2.5": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "stepfun/step-5": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "tencent/hy4-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 100,
+          "per": "month"
+        },
+        "zhipuai/glm-5.4": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "minimax/MiniMax-M4": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "meta/muse-ember-1.1": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.2-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 15,
+          "per": "month"
+        },
+        "subquadratic/subq-savant-1.4": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "subquadratic/subq-savant-1.5": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        }
+      }
+    },
+    {
+      "id": "opencode-go-plus",
+      "name": "Go Plus",
+      "price": {
+        "amount": 40,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "percent_of_month",
+        "amount": 100,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "share_of_period": 0.2,
+            "starts": "first use"
+          },
+          {
+            "name": "week",
+            "share_of_period": 0.5,
+            "resets": "Monday 00:00 UTC"
+          },
+          {
+            "name": "month"
+          }
+        ]
+      },
+      "by_model": {
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "unit": "usd_at_list_price",
+          "amount": 200,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3": {
+          "unit": "usd_at_list_price",
+          "amount": 400,
+          "per": "month"
+        },
+        "xai/grok-4.7": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 180,
+          "per": "month"
+        },
+        "openai/gpt-5.6-luna": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "openai/gpt-6-luna": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "anthropic/claude-haiku-5-5": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "xiaomi/mimo-v2.6-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 120,
+          "per": "month"
+        },
+        "xiaomi/mimo-v2.6-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "minimax/MiniMax-M3": {
+          "unit": "usd_at_list_price",
+          "amount": 180,
+          "per": "month"
+        },
+        "minimax/MiniMax-M3.1-Flash": {
+          "unit": "usd_at_list_price",
+          "amount": 80,
+          "per": "month"
+        },
+        "alibaba/qwen3.8-max": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "alibaba/qwen3.8-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 90,
+          "per": "month"
+        },
+        "alibaba/qwen3.7-plus": {
+          "unit": "usd_at_list_price",
+          "amount": 180,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.1-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 120,
+          "per": "month"
+        },
+        "google/gemini-4-argon": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "tencent/hy4": {
+          "unit": "usd_at_list_price",
+          "amount": 240,
+          "per": "month"
+        },
+        "alibaba/qwen4-max": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "meituan/longcat-2.5": {
+          "unit": "usd_at_list_price",
+          "amount": 240,
+          "per": "month"
+        },
+        "stepfun/step-5": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "tencent/hy4-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 200,
+          "per": "month"
+        },
+        "zhipuai/glm-5.4": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "minimax/MiniMax-M4": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "meta/muse-ember-1.1": {
+          "unit": "usd_at_list_price",
+          "amount": 240,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.2-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 60,
+          "per": "month"
+        },
+        "subquadratic/subq-savant-1.4": {
+          "unit": "usd_at_list_price",
+          "amount": 240,
+          "per": "month"
+        },
+        "subquadratic/subq-savant-1.5": {
+          "unit": "usd_at_list_price",
+          "amount": 240,
+          "per": "month"
+        }
+      }
+    },
+    {
+      "id": "opencode-go-teams",
+      "name": "Go Teams",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "per member"
+      },
+      "allowance": {
+        "unit": "percent_of_month",
+        "amount": 100,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "share_of_period": 0.2,
+            "starts": "first use"
+          },
+          {
+            "name": "week",
+            "share_of_period": 0.5,
+            "resets": "Monday 00:00 UTC"
+          },
+          {
+            "name": "month"
+          }
+        ]
+      },
+      "by_model": {
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "unit": "usd_at_list_price",
+          "amount": 105,
+          "per": "month"
+        },
+        "deepseek/deepseek-v4-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3": {
+          "unit": "usd_at_list_price",
+          "amount": 205,
+          "per": "month"
+        },
+        "xai/grok-4.7": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "zhipuai/glm-5.3-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "openai/gpt-5.6-luna": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "openai/gpt-6-luna": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "anthropic/claude-haiku-5-5": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "xiaomi/mimo-v2.6-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "xiaomi/mimo-v2.6-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "minimax/MiniMax-M3": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "minimax/MiniMax-M3.1-Flash": {
+          "unit": "usd_at_list_price",
+          "amount": 25,
+          "per": "month"
+        },
+        "alibaba/qwen3.8-max": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "alibaba/qwen3.8-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 35,
+          "per": "month"
+        },
+        "alibaba/qwen3.7-plus": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.1-pro": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "google/gemini-4-argon": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "tencent/hy4": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "alibaba/qwen4-max": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "meituan/longcat-2.5": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "stepfun/step-5": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "tencent/hy4-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 105,
+          "per": "month"
+        },
+        "zhipuai/glm-5.4": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "minimax/MiniMax-M4": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "meta/muse-ember-1.1": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "moonshotai/kimi-k3.2-flash": {
+          "unit": "usd_at_list_price",
+          "amount": 20,
+          "per": "month"
+        },
+        "subquadratic/subq-savant-1.4": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        },
+        "subquadratic/subq-savant-1.5": {
+          "unit": "usd_at_list_price",
+          "amount": 65,
+          "per": "month"
+        }
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "One allowance shared by all paid models. Each model has its own monthly dollar limit, so the same dollar uses a different share on different models.",
+    "source": "https://opencode.ai/docs/console/go/",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "5 hours from first use; Monday 00:00 UTC; monthly on the billing day.",
+    "source": "https://opencode.ai/docs/console/go/",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Read the list from the models address; it changes.",
+    "source": "https://opencode.ai/docs/console/go/",
+    "read": "2026-12-30",
+    "ids": {
+      "deepseek/deepseek-v4.1-flash-1214": "deepseek-v4.1-flash",
+      "deepseek/deepseek-v4-pro": "deepseek-v4-pro",
+      "zhipuai/glm-5.3": "glm-5.3",
+      "xai/grok-4.7": "grok-4.7",
+      "zhipuai/glm-5.3-flash": "glm-5.3-flash",
+      "openai/gpt-5.6-luna": "gpt-5.6-luna",
+      "openai/gpt-6-luna": "gpt-6-luna",
+      "anthropic/claude-haiku-5-5": "claude-haiku-5-5",
+      "moonshotai/kimi-k3": "kimi-k3",
+      "xiaomi/mimo-v2.6-flash": "mimo-v2.6-flash",
+      "xiaomi/mimo-v2.6-pro": "mimo-v2.6-pro",
+      "minimax/MiniMax-M3": "minimax-m3",
+      "minimax/MiniMax-M3.1-Flash": "minimax-m3.1-flash",
+      "alibaba/qwen3.8-max": "qwen3.8-max",
+      "alibaba/qwen3.8-flash": "qwen3.8-flash",
+      "alibaba/qwen3.7-plus": "qwen3.7-plus",
+      "moonshotai/kimi-k3.1-pro": "kimi-k3.1-pro",
+      "google/gemini-4-argon": "gemini-4-argon",
+      "tencent/hy4": "hy4",
+      "alibaba/qwen4-max": "qwen4-max",
+      "meituan/longcat-2.5": "longcat-2.5",
+      "stepfun/step-5": "step-5",
+      "tencent/hy4-flash": "hy4-flash",
+      "zhipuai/glm-5.4": "glm-5.4",
+      "minimax/MiniMax-M4": "minimax-m4",
+      "meta/muse-ember-1.1": "muse-ember-1.1",
+      "moonshotai/kimi-k3.2-flash": "kimi-k3.2-flash",
+      "subquadratic/subq-savant-1.4": "subq-savant-1.4",
+      "subquadratic/subq-savant-1.5": "subq-savant-1.5"
+    }
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://opencode.ai/docs/console/go/",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://opencode.ai/docs/console/go/",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "no",
+      "text": "Go and Plus cover the member who subscribes. Teams gives each member their own limits.",
+      "source": "https://opencode.ai/docs/console/go/",
+      "read": "2026-12-30"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "Differs by model: most keep nothing, some keep 30 or 55 days. By default, paid models that train on requests are blocked. The free Beam Contributor and Iceman Contributor models use what is sent.",
+    "source": "https://opencode.ai/docs/console/go/",
+    "read": "2026-12-30"
+  },
+  "by_model_source": {
+    "is": "stated",
+    "text": "Read as data from OpenCode's own models address. Using one model spends the shared allowance in proportion.",
+    "source": "https://opencode.ai/inference/go/v1/models",
+    "read": "2026-12-30"
+  },
+  "offers": [
+    {
+      "id": "jev-half",
+      "text": "Jev 1.16 is half price.",
+      "until": "2026-12-31",
+      "multiplier": 0.5,
+      "models": [
+        "typesafe/jev-1.16.0"
+      ],
+      "source": "https://opencode.ai/docs/console/go/",
+      "read": "2026-12-30"
+    }
+  ],
+  "routes": [
+    {
+      "id": "opencode-go/opencode",
+      "name": "OpenCode itself",
+      "tools": {
+        "is": "limited",
+        "text": "OpenCode's own program.",
+        "source": "https://opencode.ai/docs/console/go/",
+        "read": "2026-12-30",
+        "names": [
+          "opencode"
+        ],
+        "needs": [
+          "tool:on-list"
+        ],
+        "names_complete": true
+      },
+      "rules": {
+        "own_software": {
+          "is": "no",
+          "text": "This route is OpenCode's own program. For another program use the key.",
+          "source": "https://opencode.ai/docs/console/go/",
+          "read": "2026-12-30"
+        }
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "stated",
+          "text": "Run /connect in OpenCode and sign in.",
+          "source": "https://opencode.ai/docs/console/go/",
+          "read": "2026-12-30"
+        },
+        "endpoints": [],
+        "list_models": "https://opencode.ai/inference/go/v1/models",
+        "usage_url": "https://opencode.ai/inference/go/v1/usage"
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Stops, unless 'Use balance' is on, when it spends the pay-as-you-go balance. Go Teams starts with it ON.",
+          "source": "https://opencode.ai/docs/console/go/",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "OpenCode Console, Go subscription",
+            "setting": "Use balance (also shown as Extra Usage)",
+            "value": "off"
+          }
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "Percent used and the reset time for 5 hours, week and month.",
+        "source": "https://opencode.ai/docs/console/go/",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Run /connect in OpenCode, choose OpenCode, and sign in."
+        }
+      ]
+    },
+    {
+      "id": "opencode-go/key",
+      "name": "Go key, in another coding agent",
+      "tools": {
+        "is": "yes",
+        "text": "Coding agents that name themselves and send a session number. These have been checked by OpenCode.",
+        "source": "https://opencode.ai/docs/console/go/",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code",
+          "codex",
+          "pi",
+          "openclaw",
+          "hermes"
+        ]
+      },
+      "rules": {
+        "own_software": {
+          "is": "limited",
+          "text": "For coding agents and programs that send the same kind of request. The program must name itself and send a steady session number. Traffic is watched for abuse.",
+          "source": "https://opencode.ai/docs/console/go/",
+          "read": "2026-12-30",
+          "needs": [
+            "app:coding-agent-traffic",
+            "app:sends-session-id"
+          ]
+        }
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "Every text model works through each style. Requests need the header x-opencode-session.",
+          "source": "https://opencode.ai/docs/console/go/",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://opencode.ai/inference/go/openai/v1"
+          }
+        ],
+        "headers": [
+          {
+            "name": "x-opencode-session",
+            "value": "one steady id for each conversation"
+          },
+          {
+            "name": "user-agent",
+            "value": "the program's own name and version"
+          }
+        ],
+        "list_models": "https://opencode.ai/inference/go/v1/models",
+        "usage_url": "https://opencode.ai/inference/go/v1/usage"
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Stops, unless 'Use balance' is on, when it spends the pay-as-you-go balance. Go Teams starts with it ON.",
+          "source": "https://opencode.ai/docs/console/go/",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "OpenCode Console, Go subscription",
+            "setting": "Use balance (also shown as Extra Usage)",
+            "value": "off"
+          }
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "Percent used and the reset time for 5 hours, week and month.",
+        "source": "https://opencode.ai/docs/console/go/",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in to the OpenCode Console, open Go subscription, choose a plan and pay."
+        },
+        {
+          "who": "person",
+          "do": "On the same page, check 'Use balance' is off."
+        },
+        {
+          "who": "person",
+          "do": "Create a personal API key and put it straight into the app's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Read the models address, choose a model, and send x-opencode-session with every request."
+        },
+        {
+          "who": "agent",
+          "do": "Read the usage address before and after one short test."
+        }
+      ]
+    }
+  ]
+}

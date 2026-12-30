@@ -1,0 +1,17 @@
+{
+ "plan:vercel-pro": "The Vercel team is on the paid Pro plan.",
+ "tool:on-list": "The tool is one the company names as supported.",
+ "app:open-source": "Your app is open source.",
+ "app:runs-locally": "Your app runs on its owner's own machine, not on your servers.",
+ "app:coding-agent-traffic": "Your app works like a coding agent and sends the same kind of requests.",
+ "app:sends-session-id": "Your app names itself and sends one steady session number for each conversation.",
+ "app:uses-copilot-sdk": "Your app is built on GitHub's Copilot SDK.",
+ "app:google-eligible": "Google counts your app as eligible for its trial.",
+ "use:personal": "The work is personal, not for a business.",
+ "use:ordinary-individual": "The use is what one person would ordinarily do.",
+ "person:present": "A person is there while it runs.",
+ "terms:kilo-end-users": "Your use of Kilo's API keeps to its terms for bringing it to your own users.",
+ "no-credits-held": "The account holds no bought credits, and no automatic top-up is on.",
+ "no-auto-top-up": "Automatic top-up is off.",
+ "share:inside-one-team": "Only people in the same team share it."
+}

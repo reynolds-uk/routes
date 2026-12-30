@@ -1,0 +1,1028 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Routes registry, version 2 (draft)",
+ "description": "A plan is what you pay for. A route is one way of using it. A route's own rules win over the plan's. Every fact says how it is known.",
+ "$defs": {
+  "unread": {
+   "type": "object",
+   "required": [
+    "is"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "is": {
+     "const": "not_checked"
+    },
+    "text": {
+     "type": "string",
+     "maxLength": 600
+    }
+   }
+  },
+  "fact": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/unread"
+    },
+    {
+     "type": "object",
+     "required": [
+      "is",
+      "source",
+      "read"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "is": {
+       "enum": [
+        "stated",
+        "secondhand",
+        "not_said"
+       ]
+      },
+      "text": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "source": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "read": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "conflict": {
+       "type": "boolean"
+      },
+      "quiet_hours": {
+       "type": "object",
+       "required": [
+        "multiplier",
+        "peak_utc"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "multiplier": {
+         "type": "number"
+        },
+        "peak_utc": {
+         "type": "string",
+         "maxLength": 600
+        },
+        "only": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "maxLength": 600
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "rule": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/unread"
+    },
+    {
+     "type": "object",
+     "required": [
+      "is",
+      "source",
+      "read"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "is": {
+       "enum": [
+        "yes",
+        "no",
+        "not_said"
+       ]
+      },
+      "text": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "source": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "read": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "conflict": {
+       "type": "boolean"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "is",
+      "text",
+      "source",
+      "read",
+      "needs"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "is": {
+       "const": "limited"
+      },
+      "text": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "source": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "read": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "conflict": {
+       "type": "boolean"
+      },
+      "needs": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 600
+       },
+       "minItems": 1
+      },
+      "via": {
+       "const": "secondhand"
+      }
+     }
+    }
+   ]
+  },
+  "tools": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/unread"
+    },
+    {
+     "type": "object",
+     "required": [
+      "is",
+      "source",
+      "read"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "is": {
+       "enum": [
+        "yes",
+        "no",
+        "not_said",
+        "limited"
+       ]
+      },
+      "text": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "source": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "read": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "conflict": {
+       "type": "boolean"
+      },
+      "names": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 600
+       }
+      },
+      "names_complete": {
+       "type": "boolean"
+      },
+      "needs": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 600
+       }
+      }
+     }
+    }
+   ]
+  },
+  "rules": {
+   "type": "object",
+   "required": [],
+   "additionalProperties": false,
+   "properties": {
+    "own_software": {
+     "$ref": "#/$defs/rule"
+    },
+    "unattended": {
+     "$ref": "#/$defs/rule"
+    },
+    "business": {
+     "$ref": "#/$defs/rule"
+    },
+    "sharing": {
+     "$ref": "#/$defs/rule"
+    }
+   }
+  },
+  "amount": {
+   "type": "object",
+   "required": [
+    "unit",
+    "amount",
+    "per"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "unit": {
+     "enum": [
+      "usd_at_list_price",
+      "credits",
+      "input_tokens"
+     ]
+    },
+    "amount": {
+     "type": "number"
+    },
+    "per": {
+     "enum": [
+      "week",
+      "month"
+     ]
+    }
+   }
+  },
+  "window": {
+   "type": "object",
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "enum": [
+      "5 hours",
+      "week",
+      "month"
+     ]
+    },
+    "hours": {
+     "type": "number"
+    },
+    "amount": {
+     "type": "number"
+    },
+    "share_of_period": {
+     "type": "number"
+    },
+    "starts": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "resets": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 600
+    }
+   }
+  },
+  "tier": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "price"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "price": {
+     "type": "object",
+     "required": [
+      "amount",
+      "currency",
+      "per",
+      "tax"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "amount": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "currency": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "per": {
+       "enum": [
+        "month",
+        "year"
+       ]
+      },
+      "tax": {
+       "enum": [
+        "extra",
+        "included",
+        "not_said"
+       ]
+      },
+      "note": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "secondhand": {
+       "type": "object",
+       "required": [
+        "source",
+        "read"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "source": {
+         "type": "string",
+         "maxLength": 600
+        },
+        "read": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+       }
+      }
+     }
+    },
+    "allowance": {
+     "type": "object",
+     "required": [
+      "unit",
+      "amount",
+      "amount_is",
+      "windows"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "unit": {
+       "enum": [
+        "usd_at_list_price",
+        "credits",
+        "input_tokens",
+        "messages",
+        "percent_of_month",
+        "relative"
+       ]
+      },
+      "amount": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "amount_is": {
+       "enum": [
+        "exact",
+        "up_to",
+        "estimate",
+        "relative",
+        "not_said"
+       ]
+      },
+      "note": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "windows": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/window"
+       }
+      }
+     }
+    },
+    "by_model": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/amount"
+     }
+    }
+   }
+  },
+  "setting": {
+   "type": "object",
+   "required": [
+    "by",
+    "where",
+    "setting",
+    "value"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "by": {
+     "enum": [
+      "person",
+      "agent"
+     ]
+    },
+    "where": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "setting": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "value": {
+     "type": "string",
+     "maxLength": 600
+    }
+   }
+  },
+  "connect": {
+   "type": "object",
+   "required": [
+    "sign_in",
+    "fact",
+    "endpoints"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "sign_in": {
+     "enum": [
+      "key",
+      "oauth",
+      "own_app"
+     ]
+    },
+    "fact": {
+     "$ref": "#/$defs/fact"
+    },
+    "endpoints": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "style",
+       "base"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "style": {
+        "type": "string",
+        "maxLength": 600
+       },
+       "base": {
+        "type": "string",
+        "pattern": "^(https://|http://localhost[:/])"
+       }
+      }
+     }
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 600
+     }
+    },
+    "headers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 600
+       },
+       "value": {
+        "type": "string",
+        "maxLength": 600
+       }
+      }
+     }
+    },
+    "must_send": {
+     "type": "object"
+    },
+    "must_not_send": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 600
+     }
+    },
+    "list_models": {
+     "type": "string",
+     "pattern": "^https://"
+    },
+    "usage_url": {
+     "type": "string",
+     "pattern": "^https://"
+    }
+   }
+  },
+  "route": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "tools",
+    "connect",
+    "spending",
+    "usage",
+    "steps"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "status": {
+     "enum": [
+      "preview",
+      "trial"
+     ]
+    },
+    "from": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+    },
+    "until": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+    },
+    "models_from": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "models": {
+     "type": "object",
+     "additionalProperties": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "rules": {
+     "$ref": "#/$defs/rules"
+    },
+    "tools": {
+     "$ref": "#/$defs/tools"
+    },
+    "connect": {
+     "$ref": "#/$defs/connect"
+    },
+    "spending": {
+     "type": "object",
+     "required": [
+      "at_limit",
+      "fact"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "at_limit": {
+       "enum": [
+        "stops",
+        "spends",
+        "unknown"
+       ]
+      },
+      "fact": {
+       "$ref": "#/$defs/fact"
+      },
+      "prevent": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/setting"
+       }
+      },
+      "needs": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 600
+       }
+      }
+     }
+    },
+    "usage": {
+     "$ref": "#/$defs/fact"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "who",
+       "do"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "who": {
+        "enum": [
+         "person",
+         "agent"
+        ]
+       },
+       "do": {
+        "type": "string",
+        "maxLength": 600
+       }
+      }
+     }
+    },
+    "proof": {
+     "type": "object",
+     "required": [
+      "state"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "state": {
+       "enum": [
+        "documented",
+        "tested"
+       ]
+      },
+      "day": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "by": {
+       "type": "string",
+       "maxLength": 600
+      },
+      "what": {
+       "type": "string",
+       "maxLength": 600
+      }
+     }
+    }
+   }
+  },
+  "offer": {
+   "type": "object",
+   "required": [
+    "id",
+    "text",
+    "until",
+    "source",
+    "read"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "text": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "from": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+    },
+    "until": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+    },
+    "multiplier": {
+     "type": "number"
+    },
+    "models": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 600
+     }
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "read": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+   }
+  },
+  "plan": {
+   "type": "object",
+   "required": [
+    "id",
+    "name",
+    "company",
+    "kind",
+    "models_dev",
+    "price",
+    "tiers",
+    "allowance",
+    "resets",
+    "models",
+    "rules",
+    "data",
+    "routes"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "company": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "kind": {
+     "enum": [
+      "allowance",
+      "prepaid_credit"
+     ]
+    },
+    "models_dev": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 600
+     }
+    },
+    "models_from": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "price": {
+     "$ref": "#/$defs/fact"
+    },
+    "tiers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/tier"
+     },
+     "minItems": 1
+    },
+    "allowance": {
+     "$ref": "#/$defs/fact"
+    },
+    "resets": {
+     "$ref": "#/$defs/fact"
+    },
+    "models": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/unread"
+      },
+      {
+       "type": "object",
+       "required": [
+        "is",
+        "source",
+        "read"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "is": {
+         "enum": [
+          "stated",
+          "secondhand",
+          "not_said"
+         ]
+        },
+        "text": {
+         "type": "string",
+         "maxLength": 600
+        },
+        "source": {
+         "type": "string",
+         "maxLength": 600
+        },
+        "read": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "conflict": {
+         "type": "boolean"
+        },
+        "ids": {
+         "type": "object",
+         "additionalProperties": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "complete": {
+         "type": "boolean"
+        },
+        "makers": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "maxLength": 600
+         }
+        }
+       }
+      }
+     ]
+    },
+    "rules": {
+     "$ref": "#/$defs/rules"
+    },
+    "data": {
+     "$ref": "#/$defs/fact"
+    },
+    "by_model_source": {
+     "$ref": "#/$defs/fact"
+    },
+    "credit_rates": {
+     "type": "object",
+     "required": [
+      "per_tokens",
+      "models",
+      "fact"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "per_tokens": {
+       "type": "number"
+      },
+      "models": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       }
+      },
+      "fact": {
+       "$ref": "#/$defs/fact"
+      }
+     }
+    },
+    "offers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/offer"
+     }
+    },
+    "routes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/route"
+     },
+     "minItems": 1
+    }
+   }
+  }
+ },
+ "type": "object",
+ "required": [
+  "version",
+  "built",
+  "review_days",
+  "needs",
+  "carriers",
+  "upstream",
+  "plans",
+  "changes"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "version": {
+   "const": 2
+  },
+  "built": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "note": {
+   "type": "string",
+   "maxLength": 600
+  },
+  "review_days": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "needs": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "maxLength": 600
+   }
+  },
+  "carriers": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "upstream": {
+   "type": "object",
+   "required": [
+    "source",
+    "licence",
+    "read"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "source": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "licence": {
+     "type": "string",
+     "maxLength": 600
+    },
+    "read": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+   }
+  },
+  "plans": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/plan"
+   }
+  },
+  "changes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "day",
+     "id",
+     "kind",
+     "path"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "day": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 600
+     },
+     "kind": {
+      "type": "string",
+      "maxLength": 600
+     },
+     "path": {
+      "type": "string",
+      "maxLength": 600
+     },
+     "before": {},
+     "after": {}
+    }
+   }
+  }
+ }
+}

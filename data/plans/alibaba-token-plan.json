@@ -1,0 +1,214 @@
+{
+  "id": "alibaba-token-plan",
+  "name": "Token Plan, Personal Edition",
+  "company": "Alibaba Cloud",
+  "kind": "allowance",
+  "models_dev": [
+    "alibaba-token-plan"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "New users may see half price on Lite and Essential.",
+    "source": "https://www.alibabacloud.com/help/en/model-studio/token-plan-personal-overview",
+    "read": "2026-12-28"
+  },
+  "tiers": [
+    {
+      "id": "alibaba-token-lite",
+      "name": "Lite",
+      "price": {
+        "amount": 6,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 20000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "alibaba-token-essential",
+      "name": "Essential",
+      "price": {
+        "amount": 10,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 45000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "alibaba-token-standard",
+      "name": "Standard",
+      "price": {
+        "amount": 18,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 80000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "alibaba-token-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 43,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 200000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Credits for the month. There is no 5-hour limit, and the weekly one was removed on the 22nd of September 2026.",
+    "source": "https://www.alibabacloud.com/help/en/model-studio/token-plan-personal-overview",
+    "read": "2026-12-28"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Each subscription month. Nothing carries over.",
+    "source": "https://www.alibabacloud.com/help/en/model-studio/token-plan-personal-overview",
+    "read": "2026-12-28"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Qwen, Wan, DeepSeek, Zhipu GLM and HappyHorse families.",
+    "source": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/token-plan-faq",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "own_software": {
+      "is": "no",
+      "text": "Not for the back end of a custom application. Only coding and agent tools.",
+      "source": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/token-plan-faq",
+      "read": "2026-12-30"
+    },
+    "unattended": {
+      "is": "no",
+      "text": "Interactive use only: no scripts and no batches.",
+      "source": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/token-plan-faq",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://www.alibabacloud.com/help/en/model-studio/token-plan-personal-overview",
+      "read": "2026-12-28"
+    },
+    "sharing": {
+      "is": "no",
+      "text": "Your own devices only.",
+      "source": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/token-plan-faq",
+      "read": "2026-12-30"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "The personal plan's data use is set by its service agreement, which was not read. Runs in Singapore; what is sent crosses borders.",
+    "source": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/token-plan-faq",
+    "read": "2026-12-30"
+  },
+  "models_from": "alibaba-token-plan",
+  "routes": [
+    {
+      "id": "alibaba-token-plan/key",
+      "name": "Token Plan key, in a coding or agent tool",
+      "tools": {
+        "is": "yes",
+        "text": "Any coding or agent tool with its own address and key settings, used by a person.",
+        "source": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/token-plan-faq",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code",
+          "cline",
+          "qwen-code",
+          "qoder",
+          "openclaw"
+        ]
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "secondhand",
+          "text": "Address and tool set-up as models.dev records them (its note is dated the 1st of December 2026).",
+          "source": "https://github.com/anomalyco/models.dev/blob/dev/providers/alibaba-token-plan/provider.toml",
+          "read": "2026-12-30"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Stops until the next month. Extra bundles are a separate purchase, $15 for 20,000 credits.",
+          "source": "https://www.alibabacloud.com/help/en/model-studio/token-plan-personal-overview",
+          "read": "2026-12-28"
+        }
+      },
+      "usage": {
+        "is": "not_said",
+        "source": "https://www.alibabacloud.com/help/en/model-studio/token-plan-personal-overview",
+        "read": "2026-12-28",
+        "text": "Shown in the console. No address for software was found on the pages read."
+      },
+      "steps": [
+        {
+          "who": "agent",
+          "do": "Check a person will be there while it runs, in a coding or agent tool. If not, stop: the plan forbids it."
+        },
+        {
+          "who": "person",
+          "do": "Subscribe in the Model Studio console and turn off automatic renewal if wanted."
+        },
+        {
+          "who": "person",
+          "do": "Create a plan key and put it straight into the tool."
+        },
+        {
+          "who": "agent",
+          "do": "Set the plan's address in that tool."
+        }
+      ]
+    }
+  ]
+}

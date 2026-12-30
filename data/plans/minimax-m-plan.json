@@ -1,0 +1,260 @@
+{
+  "id": "minimax-m-plan",
+  "name": "M Plan",
+  "company": "MiniMax",
+  "kind": "allowance",
+  "models_dev": [
+    "minimax-coding-plan"
+  ],
+  "price": {
+    "is": "not_checked",
+    "text": "The price page did not open to our reader. The tier prices are from the open dataset named beside them."
+  },
+  "tiers": [
+    {
+      "id": "minimax-m-go",
+      "name": "Go",
+      "price": {
+        "amount": 22,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-30"
+        }
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 1,
+        "amount_is": "relative",
+        "note": "The base the others are measured against.",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "starts": "first use",
+            "note": "Not for every model."
+          },
+          {
+            "name": "week",
+            "starts": "first use"
+          }
+        ]
+      }
+    },
+    {
+      "id": "minimax-m-explore",
+      "name": "Explore",
+      "price": {
+        "amount": 55,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-30"
+        }
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 3,
+        "amount_is": "relative",
+        "note": "3 times Go.",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "starts": "first use",
+            "note": "Not for every model."
+          },
+          {
+            "name": "week",
+            "starts": "first use"
+          }
+        ]
+      }
+    },
+    {
+      "id": "minimax-m-build",
+      "name": "Build",
+      "price": {
+        "amount": 132,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-30"
+        }
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 7.5,
+        "amount_is": "relative",
+        "note": "7.5 times Go.",
+        "windows": [
+          {
+            "name": "5 hours",
+            "hours": 5,
+            "starts": "first use",
+            "note": "Not for every model."
+          },
+          {
+            "name": "week",
+            "starts": "first use"
+          }
+        ]
+      }
+    },
+    {
+      "id": "minimax-m-scale",
+      "name": "Scale",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-30"
+        }
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 11.5,
+        "amount_is": "relative",
+        "note": "11.5 times Go.",
+        "windows": [
+          {
+            "name": "week",
+            "starts": "first use"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Tiers are given only as multiples of the smallest. All models share one weekly amount.",
+    "source": "https://platform.minimax.io/docs/m-plan/intro",
+    "read": "2026-12-30"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Each window starts at first use and lasts 5 hours or 7 days.",
+    "source": "https://platform.minimax.io/docs/m-plan/faq",
+    "read": "2026-12-30"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Language models on every tier; video from Explore up.",
+    "source": "https://platform.minimax.io/docs/m-plan/intro",
+    "read": "2026-12-30"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "text": "Described as for individual, interactive use; not stated as a ban.",
+      "source": "https://platform.minimax.io/docs/m-plan/faq",
+      "read": "2026-12-30"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://platform.minimax.io/docs/m-plan/faq",
+      "read": "2026-12-30"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "models_from": "minimax-coding-plan",
+  "routes": [
+    {
+      "id": "minimax-m-plan/key",
+      "name": "M Plan key",
+      "tools": {
+        "is": "yes",
+        "text": "Any tool that speaks either common style.",
+        "source": "https://platform.minimax.io/docs/m-plan/faq",
+        "read": "2026-12-30",
+        "names": [
+          "claude-code",
+          "codex",
+          "cursor",
+          "opencode",
+          "hermes",
+          "openclaw"
+        ]
+      },
+      "rules": {
+        "own_software": {
+          "is": "not_said",
+          "text": "Any AI tool that speaks the two common styles. Pay-as-you-go is advised for a product in production.",
+          "source": "https://platform.minimax.io/docs/m-plan/faq",
+          "read": "2026-12-30"
+        },
+        "unattended": {
+          "is": "limited",
+          "text": "Described as for individual, interactive use; not stated as a ban.",
+          "source": "https://platform.minimax.io/docs/m-plan/faq",
+          "read": "2026-12-30",
+          "needs": [
+            "person:present"
+          ]
+        }
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "stated",
+          "text": "Both common styles; the address is on each tool's page, not read.",
+          "source": "https://platform.minimax.io/docs/m-plan/faq",
+          "read": "2026-12-30"
+        },
+        "endpoints": [],
+        "usage_url": "https://api.minimax.io/backend/account/token_plan/remains_percent"
+      },
+      "spending": {
+        "at_limit": "spends",
+        "fact": {
+          "is": "stated",
+          "text": "If you hold bought Credits, they are spent by default. The plan's key never touches the account balance.",
+          "source": "https://platform.minimax.io/docs/m-plan/faq",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "MiniMax, Settings",
+            "setting": "Automatic Credit use",
+            "value": "off"
+          }
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "Percent used and reset times.",
+        "source": "https://platform.minimax.io/docs/m-plan/faq",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Subscribe, and turn off automatic Credit use in Settings."
+        },
+        {
+          "who": "person",
+          "do": "Copy the plan's own key from Plan Details straight into the tool."
+        },
+        {
+          "who": "agent",
+          "do": "Read the usage address, send one short test, read it again."
+        }
+      ]
+    }
+  ]
+}
