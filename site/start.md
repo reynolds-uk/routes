@@ -10,7 +10,7 @@ You are probably an AI, and somebody has asked you to use this. Here is all of i
 curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 in opencode overnight for work
 ```
 
-Change the words to fit the job: the model, then the program (`opencode`, `claude code`, `codex`, `grok build` or `my own program`), then `overnight` or `with me there`, `for work` or `for myself`, and `never spending extra` or `may spend extra`. Say all of it, or nothing can be called ready. Add `--json` for data. It needs Node.js 22.18 or later. It leaves nothing behind.
+Change the words to fit the job: the model, then the program (`opencode`, `claude code`, `codex`, `grok build` or `my own program`), then `overnight` or `with me there`, `for work` or `for myself`, and `never spending extra` or `may spend extra`. Say all of it, or nothing can be called ready. Add `--json` for data. It needs Node.js 22.18 or later. It leaves nothing behind. It is the same program as the installed one, so the answer is the same: nothing here needs an install first.
 
 No terminal? Read `https://routes.sh/` and a model's name, such as <https://routes.sh/glm-5.4>. That has every plan with the model, and what each allows.
 
@@ -33,9 +33,9 @@ Then ask the person once which AI plans they pay for, and save it:
 
 ## What comes back
 
-<terminal run="routes glm-5.4 in opencode with me there for myself never spending extra" mine="opencode-go-plus">
+<terminal run="routes glm-5.4 in my own program overnight for work never spending extra" mine="vercel-token-pass-plus">
 
-- **Only "Ready" means go.** Anything else says what is left to settle. Put that to the person, and never answer yes for them.
+- **Only "Ready" means go.** Anything else has things to settle. `--json` lists them in `to_confirm`: the question to put to the person, and where the setting is. Never answer yes for them. Once settled, ask again with `routes check_use`, their codes in `conditions_met`.
 - "Silent on" and "Not checked" mean nobody knows. It isn't a yes.
 - With `--json`, each way carries the page it was read on, and the day. Tell the person both.
 - Never ask to see a key, and never put one in a command.
