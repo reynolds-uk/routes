@@ -45,7 +45,7 @@ const APP = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex"
 export function mapHtml(x, model, chosen, job = {}) {
   const rows = ways(x); if (!rows.length) return "";
   const heads = [`Carries ${modelName(model)}`, `${APP[job.application] ?? "This program"} allowed`, job.unattended ? "Nobody there" : "You there", job.business ? "For a business" : "For yourself", job.no_extra_spend === false ? "Spending" : "No extra spending", "Set up"];
-  return `<div class="map"><ol class="stops" aria-hidden="true">${heads.map((h) => `<li>${esc(h)}</li>`).join("")}</ol><ul>${rows.map((r) => `<li class="p-${esc(r.plan)} ${r.state} s${r.stop}"><button type="button" data-way="${esc(r.id)}" aria-pressed="${r.id === chosen}"><span class="band"><span class="who"><b>${esc(r.name.replace(", Personal Edition", ""))}</b><small>${r.owned ? "yours, " : ""}${esc(r.sub)}</small></span></span><span class="end">${esc(r.label)}<small class="which">${esc(r.sub)}</small></span></button></li>`).join("")}</ul></div>`;
+  return `<div class="map"><ol class="stops" aria-hidden="true">${heads.map((h) => `<li>${esc(h)}</li>`).join("")}</ol><ul>${rows.map((r) => `<li class="p-${esc(r.plan)} ${r.state} s${r.stop}"><button type="button" data-way="${esc(r.id)}" aria-pressed="${r.id === chosen}"><span class="who"><b>${esc(r.name.replace(", Personal Edition", ""))}</b><small>${r.owned ? "yours, " : ""}${esc(r.sub)}</small></span><span class="band"></span><span class="end">${esc(r.label)}<small class="which">${esc(r.sub)}</small></span></button></li>`).join("")}</ul></div>`;
 }
 /** One way in, in full: what it needs, or why it stops. */
 export function wayHtml(row, live = true) {
