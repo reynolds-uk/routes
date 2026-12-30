@@ -28,6 +28,14 @@ It looks when it is used, at most once a day, and keeps a copy on your machine. 
 
 An old yes becomes `uncertain`. An old no stays no.
 
-## How a fact is changed
+If no line about money, terms or access has changed on a page since we read it, its facts stay good for longer, but never past 90 days. If such lines have changed, everything resting on that page turns `uncertain` until it is read again.
 
-Every page is looked at by a program. **It can't change a fact or renew its date:** it says which page to read again. A change is then proposed with words that are on the page, and rules, prices, spending, sign-in, addresses and privacy need a second person's name. Each step is kept.
+## What a program does alone, once a day
+
+| It | Then |
+|---|---|
+| Looks at every page a fact came from | Says "the same" or "in doubt". It never changes a price, a rule or an address |
+| Reads the tables of end dates that Anthropic, OpenAI and Google publish | Puts the dates in, with their source. A page that has lost most of its rows isn't believed |
+| Looks in [models.dev](https://models.dev) for models that came or went, and for plans we don't hold | Lists them for somebody to read |
+
+What it does alone can make an answer more careful, or add a company's own date. **Anything else takes somebody reading the page:** a change is proposed with words that are on it now, and rules, prices, spending, sign-in, addresses and privacy need a second name. Each step is kept.

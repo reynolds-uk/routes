@@ -17,6 +17,8 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 - At a limit: `check_use` again, with the plan in `used_up`.
 - Something like a plan: `find_alternatives`. Two side by side: `compare_tiers`.
 - Setting one up: `get_connection`. Doubts: `get_evidence`. News: `get_changes`.
+- Before building on a model, or when one is missing: `whats_ending`. A plan can drop a model long before its maker does.
+- If `plans_from_this_machine` is there, the person already saved what they pay for. Don't ask again.
 
 ## What to do with the answer
 

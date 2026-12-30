@@ -1,0 +1,2 @@
+// One colour for each plan, the same in the terminal and on the site.
+export const COLOURS: Record<string, string> = { "opencode-go": "#0aa574", "vercel-token-pass": "#7a6ae0", "ollama-cloud": "#e08a1e", "alibaba-token-plan": "#d6453d", "anthropic-claude": "#b5652b", "github-copilot": "#2f7fd6", "google-ai": "#3a9aa8", "kilo-pass": "#c0409a", "kimi-code": "#687888", "minimax-m-plan": "#dc6680", "mistral-vibe": "#b08d00", nanogpt: "#4f9c30", "openai-chatgpt": "#17898a", synthetic: "#9050c9", "zai-glm-coding-plan": "#4467cc" };

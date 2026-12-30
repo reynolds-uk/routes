@@ -705,6 +705,13 @@
        "maxLength": 600
       }
      }
+    },
+    "leaving": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Models that models.dev marks deprecated here."
     }
    }
   },
@@ -1080,6 +1087,76 @@
      },
      "before": {},
      "after": {}
+    }
+   }
+  },
+  "endings": {
+   "type": "array",
+   "description": "The day a model stops, at its maker or on one plan. 'set': the company has given the day. 'not_before': it says no sooner than this.",
+   "items": {
+    "type": "object",
+    "required": [
+     "model",
+     "at",
+     "on",
+     "is",
+     "source",
+     "read"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "model": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string",
+      "description": "'maker', or the id of a plan."
+     },
+     "on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "is": {
+      "enum": [
+       "set",
+       "not_before"
+      ]
+     },
+     "instead": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "but": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string",
+      "pattern": "^https://"
+     },
+     "read": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    }
+   }
+  },
+  "looks": {
+   "type": "object",
+   "description": "What the daily look last saw of each page. 'same': no line about money, terms or access differed from the day it was read. 'doubt': some do.",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "same": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "doubt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
     }
    }
   }

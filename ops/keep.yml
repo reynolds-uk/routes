@@ -1,0 +1,49 @@
+# NOT SWITCHED ON. It sits here, and not in .github/workflows, because we run no GitHub Actions in private repositories.
+# In a public repository of its own organisation, move it to .github/workflows. It then keeps the facts and the site going with nobody there.
+# It never writes to main. What it remembers is on the branch "memory", which also keeps the timer alive: GitHub stops one after 60 quiet days.
+name: keep
+on:
+  schedule: [{ cron: "37 5 * * *" }]
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write, issues: write, pages: write, id-token: write }
+concurrency: { group: keep, cancel-in-progress: true }
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: github-pages, url: "${{ steps.out.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Bring back what it remembers
+        run: |
+          mkdir -p /tmp/memory
+          if git fetch --depth 1 origin memory; then git show FETCH_HEAD:memory.json > /tmp/memory/memory.json; fi
+      - name: One turn
+        id: turn
+        shell: bash
+        run: |
+          git clone --depth 1 --quiet https://github.com/anomalyco/models.dev /tmp/models.dev || true
+          node tools/keep.ts /tmp/memory "$([ -d /tmp/models.dev/providers ] && echo /tmp/models.dev)" | tee "$GITHUB_STEP_SUMMARY"
+      - name: The tests, and the site from today's facts
+        run: |
+          npm test
+          PUBLIC=yes REGISTRY=/tmp/memory/registry.json node tools/site.ts
+          echo routes.sh > site-out/CNAME; touch site-out/.nojekyll
+      - name: Say so, if somebody should read something
+        if: steps.turn.outputs.act == 'true'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tail -n +2 /tmp/memory/report.md | head -c 60000 > /tmp/body.md
+          gh issue create --title "$(head -1 /tmp/memory/report.md)" --body-file /tmp/body.md
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site-out }
+      - id: out
+        uses: actions/deploy-pages@v4
+      - name: Remember, only once it is out
+        run: |
+          cd /tmp/memory && git init -q -b memory && git add memory.json
+          git -c user.name="routes" -c user.email="noreply@routes.sh" commit -q -m "Seen $(date -u +%F)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64 -w0)" push -q -f "https://github.com/${{ github.repository }}" memory

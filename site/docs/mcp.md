@@ -2,14 +2,18 @@
 
 Routes speaks the Model Context Protocol (MCP), over the program's own input and output. Any AI program that can start a local MCP server can use it.
 
+## The quick way
+
+`routes connect` adds it to Claude Code, OpenCode, Codex, Gemini CLI and Cursor when it finds them. For any other, use the settings below.
+
 ## The settings
 
-Most take this. Use the full path to your copy.
+Most take this. Use the full path.
 
 ```json
 {
   "mcpServers": {
-    "routes": { "command": "node", "args": ["/path/to/routes/src/cli.ts", "mcp"] }
+    "routes": { "command": "/Users/you/.local/bin/routes", "args": ["mcp"] }
   }
 }
 ```
@@ -21,7 +25,7 @@ Most take this. Use the full path to your copy.
 | Gemini CLI | `~/.gemini/settings.json` | No |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | No |
 
-These places come from each program's own documents, which can change. A program with its own window may need the full path to Node, which `command -v node` prints.
+These places come from each program's own documents, which can change. A program with its own window may need the full path to Node, which `command -v node` prints: then the command is that, and `~/.routes/app/dist/cli.js` comes before `mcp`.
 
 ## See it answer
 

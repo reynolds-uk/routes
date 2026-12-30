@@ -16,47 +16,36 @@ export const SPEND = { no: "Can't spend beyond the plan", yes: "Can spend beyond
 export const TRAIT = { subscription: "A fixed monthly plan", "many-makers": "Several makers' models", "coding-tools": "Works in other coding tools", "own-software": "Your own software", "spending-stop": "Can be set never to spend extra", "usage-by-software": "Software can read what's left", "no-training": "Not used for training" };
 export const HAS = { yes: "Yes", no: "No", varies: "It depends", not_known: "Not known" };
 /** Each plan keeps one colour, on every page. */
-export const COLOURS = { "opencode-go": "#0aa574", "vercel-token-pass": "#7a6ae0", "ollama-cloud": "#e08a1e", "alibaba-token-plan": "#d6453d", "anthropic-claude": "#b5652b", "github-copilot": "#2f7fd6", "google-ai": "#3a9aa8", "kilo-pass": "#c0409a", "kimi-code": "#687888", "minimax-m-plan": "#dc6680", "mistral-vibe": "#b08d00", nanogpt: "#4f9c30", "openai-chatgpt": "#17898a", synthetic: "#9050c9", "zai-glm-coding-plan": "#4467cc" };
+import { COLOURS } from "../src/colours.ts";
+export { COLOURS };
 export const colour = (plan) => COLOURS[plan] ?? "#687888";
 
 const ABOUT = { own_software: "your own software", unattended: "unattended use", business: "business use", spending: "spending past the limit", model: "this model", tool: "this program" };
-const list = (a) => [...new Set(a)].join(" and ");
+const list = (a) => [...new Set(a)].join(", ").replace(/, ([^,]*)$/, " and $1");
+/** The questions a job must pass, in order. A line runs as far as the first it doesn't. */
+const STOP = { route: 0, model: 0, plan: 0, tool: 1, own_software: 1, unattended: 2, business: 3, spending: 4, allowance: 4 };
+const reach = (state, why) => state === "ready" ? 6 : state === "if" || state === "stopped" ? 5 : Math.min(...why.map((w) => STOP[w.about] ?? 0));
 /** One line on the map for each way in, always in the same order, so a change moves the line and not the page. */
 export function ways(x) {
   const [name, sub] = [(n) => n.split(": ")[0], (n) => n.split(": ").slice(1).join(": ")], plan = (r) => r.route.split("/")[0];
   const live = (x.routes ?? []).map((r) => {
     const wrong = (r.to_confirm ?? []).filter((c) => c.known_to_be_wrong), n = (r.to_confirm ?? []).length, why = r.not_certain?.[0]?.why, about = list((r.not_certain ?? []).map((u) => ABOUT[u.about] ?? u.about));
     const state = r.status === "ready" ? "ready" : r.status === "uncertain" ? "maybe" : wrong.length ? "stopped" : "if";
-    const label = state === "ready" ? "Ready" : state === "stopped" ? wrong[0].code.startsWith("allowance:") ? "Nothing left until it starts again" : wrong[0].set ? `Set ${wrong[0].set.replace(/ \(.*?\)/, "")}` : wrong[0].code.startsWith("own:") ? "You don't pay for this" : "Not connected yet" : state === "if" ? `${n} thing${n > 1 ? "s" : ""} to settle` : { not_said: "Doesn't say about ", not_checked: "Not checked: ", old: "Due to be read again: ", conflict: "Sources disagree on ", secondhand: "Only second-hand on " }[why] + about;
-    return { id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state, label, owned: r.tiers.some((t) => t.owned), r };
+    const label = state === "ready" ? "Ready" : state === "stopped" ? wrong[0].code.startsWith("allowance:") ? "Nothing left until it starts again" : wrong[0].set ? `Set ${wrong[0].set.replace(/ \(.*?\)/, "")}` : wrong[0].code.startsWith("own:") ? "You don't pay for this" : "Not connected yet" : state === "if" ? `${n} thing${n > 1 ? "s" : ""} to settle` : { ending: "Leaving: ", page_changed: "Page changed: ", not_said: "Silent on ", not_checked: "Not checked: ", old: "Due to be read again: ", conflict: "Sources disagree on ", secondhand: "Only second-hand on " }[why] + about;
+    return { id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state, label, stop: reach(state, r.not_certain ?? []), owned: r.tiers.some((t) => t.owned), r };
   });
-  const out = (x.ruled_out ?? []).map((r) => { const w = r.because[0]; return { id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state: "no", owned: !!r.owned, r, label: w.why === "used_up" ? "Nothing left until it starts again" : w.why === "not_owned" ? "You don't pay for this" : w.why === "ended" ? "This has ended" : w.why === "spends" ? "Goes on to spend more" : `Not for ${list(r.because.map((b) => ABOUT[b.about] ?? b.about))}` }; });
+  const out = (x.ruled_out ?? []).map((r) => { const w = r.because[0]; return { id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state: "no", stop: reach("no", r.because), owned: !!r.owned, r, label: w.why === "used_up" ? "Nothing left until it starts again" : w.why === "not_owned" ? "You don't pay for this" : w.why === "ended" ? w.about === "model" ? "Has left this plan" : "This has ended" : w.why === "spends" ? "Goes on to spend more" : `Not for ${list(r.because.map((b) => ABOUT[b.about] ?? b.about))}` }; });
   return [...live, ...out].sort((a, b) => a.name.localeCompare(b.name) || a.sub.localeCompare(b.sub));
 }
 const CAPS = { glm: "GLM", gpt: "GPT", oss: "OSS", deepseek: "DeepSeek", minimax: "MiniMax", mimo: "MiMo", longcat: "LongCat" };
 /** glm-5.4 -> GLM 5.4 */
 export const modelName = (m) => m.split("-").map((w) => CAPS[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-const ROW = 46;
-/** The drawing. `w` is its real width, so the bends stay at 45 degrees and nothing is stretched. */
-export function drawing(rows, id, w) {
-  const model = modelName(id);
-  const h = rows.length * ROW, box = 176, end = w - box, mid = h / 2, through = rows.map((r, i) => ({ ...r, y: i * ROW + ROW / 2 })).filter((r) => r.state === "ready" || r.state === "if"), gap = Math.min(10, 120 / Math.max(1, through.length)), tall = Math.max(64, through.length * gap + 22), size = Math.min(19, 148 / (model.length * 0.55));
-  const port = (r) => mid + (through.findIndex((t) => t.id === r.id) - (through.length - 1) / 2) * gap;
-  const line = rows.map((r, i) => {
-    const y = i * ROW + ROW / 2, c = colour(r.plan), s = `stroke="${c}" stroke-width="${r.state === "ready" ? 5 : 3}" fill="none"`, go = r.state === "ready" || r.state === "if";
-    if (go) { const p = port(r), stop = r.state === "ready" ? end : end - 15, turn = Math.max(200, end - 34 - Math.abs(p - y)), d = `M0 ${y}H${turn}L${Math.min(turn + Math.abs(p - y), end - 34)} ${p}H${stop}`; return `<path class="run" d="${d}" ${s}/>${r.state === "if" ? `<circle cx="${end - 11}" cy="${p}" r="${Math.min(4, gap / 2 - .6)}" fill="var(--paper)" stroke="${c}" stroke-width="2"/><circle cx="22" cy="${y}" r="6" fill="var(--paper)" stroke="${c}" stroke-width="3"/>` : `<circle cx="22" cy="${y}" r="7" fill="${c}"/>`}`; }
-    if (r.state === "maybe") return `<path d="M0 ${y}H22" ${s}/><circle cx="22" cy="${y}" r="6" fill="var(--paper)" stroke="${c}" stroke-width="3" stroke-dasharray="3.2 3.1"/>`;
-    return `<path d="M0 ${y}H22M22 ${y - 9}V${y + 9}" ${s}/>`;
-  }).join("");
-  return `<svg class="lines" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${line}<rect x="${end}" y="${mid - tall / 2}" width="${box}" height="${tall}" rx="4" fill="var(--ink)"/><text x="${end + box / 2}" y="${mid + size * .34}" font-size="${size}" text-anchor="middle" font-weight="600" fill="var(--paper)">${esc(model)}</text></svg>`;
-}
-const short = (r) => `<svg class="strip" viewBox="0 0 300 18" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><g stroke="${colour(r.plan)}" stroke-width="3" fill="none">${r.state === "ready" ? '<path d="M0 9H286" stroke-width="5"/>' : r.state === "if" ? '<path d="M0 9H266"/><circle cx="272" cy="9" r="5" fill="var(--paper)"/>' : r.state === "maybe" ? '<path d="M0 9H110"/><circle cx="117" cy="9" r="5.5" stroke-dasharray="3 3"/>' : '<path d="M0 9H60M60 1V17"/>'}</g><path d="M290 1V17" stroke="var(--ink)" stroke-width="${r.state === "ready" ? 8 : 3}"/></svg>`;
-/** The map: a list of buttons that reads as a list, with the drawing behind it. */
-export function mapHtml(x, model, chosen, w = 860) {
+const APP = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", custom: "Your own program" };
+/** The map: every way in is a line that starts at the left edge and runs until something stops it. A list of buttons underneath. */
+export function mapHtml(x, model, chosen, job = {}) {
   const rows = ways(x); if (!rows.length) return "";
-  // On a narrow screen: theirs and the picked one, or the first four; the rest are one press away.
-  const mine = rows.filter((r) => r.owned || r.id === chosen), first = new Set((mine.length ? mine : rows.slice(0, 4)).map((r) => r.id)), more = rows.length - first.size;
-  return `<div class="map"><ul>${rows.map((r) => `<li class="${r.state}${first.has(r.id) ? "" : " other"}"><button type="button" data-way="${esc(r.id)}" aria-pressed="${r.id === chosen}"><span class="who"><b>${esc(r.name)}</b><small>${esc(r.sub)}${r.owned ? ", yours" : ""}</small></span>${short(r)}<span class="end">${esc(r.label)}</span></button></li>`).join("")}</ul>${more ? `<p class="more"><button type="button" class="act" data-more>Show the other ${more}</button></p>` : ""}<div class="art">${drawing(rows, model, w)}</div></div>`;
+  const heads = [`Carries ${modelName(model)}`, `${APP[job.application] ?? "This program"} allowed`, job.unattended ? "Nobody there" : "You there", job.business ? "For a business" : "For yourself", job.no_extra_spend === false ? "Spending" : "No extra spending", "Set up"];
+  return `<div class="map"><ol class="stops" aria-hidden="true">${heads.map((h) => `<li>${esc(h)}</li>`).join("")}</ol><ul>${rows.map((r) => `<li class="p-${esc(r.plan)} ${r.state} s${r.stop}"><button type="button" data-way="${esc(r.id)}" aria-pressed="${r.id === chosen}"><span class="band"><span class="who"><b>${esc(r.name.replace(", Personal Edition", ""))}</b><small>${r.owned ? "yours, " : ""}${esc(r.sub)}</small></span></span><span class="end">${esc(r.label)}<small class="which">${esc(r.sub)}</small></span></button></li>`).join("")}</ul></div>`;
 }
 /** One way in, in full: what it needs, or why it stops. */
 export function wayHtml(row, live = true) {
@@ -67,10 +56,10 @@ ${(r.not_certain ?? []).map((n) => `<p>${esc(n.say)}${cite(n)}</p>`).join("")}${
 }
 const note = (x) => `${x.warning ? `<p class="warn">${esc(x.warning)}</p>` : ""}${x.not_recognised ? `<p class="warn">Not matched to a plan: ${esc(x.not_recognised.join(", "))}</p>` : ""}`;
 /** The answer to check_use: the map, and the way that was picked. */
-export function useHtml(x, model, chosen, live = true, w) {
+export function useHtml(x, model, chosen, live = true, job) {
   if (x.found === false) return `<p class="answer">${esc(x.answer)}</p>`;
-  const rows = ways(x), row = rows.find((r) => r.id === chosen) ?? rows.find((r) => r.owned) ?? rows.find((r) => r.state === "if" || r.state === "ready") ?? rows[0];
-  return `<p class="answer" role="status">${esc(x.answer)}</p>${note(x)}${mapHtml(x, model, row?.id, w)}<div class="picked">${wayHtml(row, live)}</div>`;
+  const rows = ways(x), row = rows.find((r) => r.id === chosen) ?? rows.find((r) => r.owned && r.id.endsWith(`/${job?.application}`)) ?? rows.find((r) => r.owned) ?? rows.find((r) => r.state === "if" || r.state === "ready") ?? rows[0];
+  return `<p class="answer" role="status">${esc(x.answer)}</p>${note(x)}${mapHtml(x, model, row?.id, job)}<div class="picked">${wayHtml(row, live)}</div>`;
 }
 
 const FRACTION = [[.1, "a tenth"], [.2, "a fifth"], [.25, "a quarter"], [1 / 3, "a third"], [.5, "half"], [2 / 3, "two thirds"], [.75, "three quarters"]];
@@ -103,11 +92,18 @@ export function sideHtml(x, A, B) {
 <div class="scroll"><table class="side"><thead><tr><td></td><th scope="col" class="p-${esc(A.plan)}">${esc(A.name)}</th><th scope="col" class="p-${esc(B.plan)}">${esc(B.name)}</th></tr></thead><tbody>${row("Price", esc(dollars(x.a.price)), esc(dollars(x.b.price)))}${row("Models both carry", m.shared, m.shared)}${row("Models only here", m.only_a ?? "Not known", m.only_b ?? "Not known")}${Object.keys(TRAIT).filter((k) => x.traits.a[k] !== x.traits.b[k]).map((k) => row(TRAIT[k], HAS[x.traits.a[k]], HAS[x.traits.b[k]])).join("")}</tbody></table></div>${same.length ? `<p>The same on both: ${same.join("; ")}.</p>` : ""}
 ${x.by_model.length ? `<h2>What each gives, by model</h2><p>What you'd get in a month if you used only that model, at its list price.</p><div class="scroll"><table class="side amounts"><thead><tr><th scope="col">Model</th><th scope="col">${esc(A.name)}</th><th scope="col">${esc(B.name)}</th></tr></thead><tbody>${x.by_model.map((r) => `<tr><th scope="row">${esc(r.model.split("/").pop())}</th>${bar(r.a, A.plan)}${bar(r.b, B.plan)}</tr>`).join("")}</tbody></table></div>` : `<p>Neither has allowances held by model, so how much each gives can't be set side by side.</p>`}`;
 }
-const WHAT = { price: "The price", allowance: "How much you get", models: "The models", rules: "What is allowed", connect: "How to connect", spending: "What happens at the limit", offers: "An offer", dates: "When it starts or ends", words: "The wording", added: "Added", removed: "Gone" };
+const WHAT = { price: "The price", allowance: "How much you get", models: "The models", rules: "What is allowed", connect: "How to connect", spending: "What happens at the limit", offers: "An offer", dates: "The day it starts or stops", words: "The wording", added: "Added", removed: "Gone" };
 const MEANS = { price: "Compare it again with what you pay.", allowance: "A job may reach its limit sooner or later than before.", models: "Check any job that uses the model.", rules: "Check any job on this plan again before it runs.", connect: "Check where the key goes before using it.", spending: "Check the setting that stops extra spending.", dates: "Look at the dates before relying on it.", removed: "Move any job that used it.", added: "A new way in to consider.", offers: "It may change what you get for now." };
 const val = (v) => v === undefined || v === null ? "nothing" : typeof v === "object" ? "changed" : String(v).replaceAll("_", " ");
 /** What changed, newest first: what it was, what it is, why it matters, and where to read it. */
 export function changesHtml(changes, nameOf, sourceOf) {
   const kept = changes.filter((c) => c.kind !== "words"), days = [...new Set(kept.map((c) => c.day))].sort().reverse();
   return days.map((d) => `<section><h2>${day(d)}</h2><ul class="changes">${kept.filter((c) => c.day === d).map((c) => { const p = c.id.split("/")[0], src = sourceOf(c); return `<li class="p-${esc(p)}"><h3><a href="/plans/${esc(p)}/">${esc(nameOf(c.id))}</a></h3><div><p><b>${WHAT[c.kind] ?? "Changed"}</b>${c.kind === "added" || c.kind === "removed" ? "." : `${c.path.includes("zhipuai/") || c.path.includes("/") ? ` for ${esc(c.path.split("/").pop().split(".").filter((s) => s !== "amount").join("."))}` : ""}: was ${esc(val(c.before))}, now ${esc(val(c.after))}.`}</p><p>${MEANS[c.kind] ?? ""}${cite(src)}</p></div></li>`; }).join("")}</ul></section>`).join("");
+}
+/** What stops and when, soonest first. */
+export function endingHtml(all, planOf) {
+  // Models that stop on one day, for the same reason, are one entry.
+  const by = new Map(); for (const e of all) { const k = e.what === "model" ? JSON.stringify([e.on, e.stops_at, e.carried_by, e.company_suggests, e.but, e.source]) : JSON.stringify(e); by.set(k, [...(by.get(k) ?? []), e]); }
+  const rows = [...by.values()].map((g) => ({ ...g[0], names: g.map((e) => modelName(e.name.split("/").pop())).join(", ") }));
+  return `<ul class="ends">${rows.map((e) => { const plans = (e.carried_by ?? []); return `<li><b class="when">${day(e.on)}</b><div><h3>${esc(e.what === "model" ? e.names : e.what === "offer" ? e.name.replace(/\.$/, "") : e.name)}</h3><p>${e.what === "model" ? `Stops at ${esc(e.stops_at)}.` : e.what === "offer" ? `An offer on ${esc(e.stops_at)}.` : `A ${esc(e.what)} on ${esc(e.stops_at)}.`}${plans.length ? ` Carried here by ${plans.map((p) => { const id = planOf(p); return id ? `<a href="/plans/${esc(id)}/">${esc(p)}</a>` : esc(p); }).join(", ")}.` : ""}${e.company_suggests ? ` The company suggests ${e.company_suggests.map((m) => esc(modelName(m.split("/").pop()))).join(" or ")}.` : ""}${e.but ? ` ${esc(e.but)}` : ""}${cite(e)}</p></div></li>`; }).join("")}</ul>`;
 }

@@ -9,11 +9,12 @@ import { join } from "node:path";
 import { MATERIAL, type Change } from "../src/index.ts";
 
 export interface Cited { plan: string; path: string; kind: Change["kind"]; material: boolean; read: string }
-export interface PageState { looked: string; first: string; failures: number; lines: Record<string, [seen: string, matters: 0 | 1, missed: number]>; marks: string[] }
+export interface PageState { looked: string; first: string; failures: number; lines: Record<string, [seen: string, matters: 0 | 1, missed: number]>; marks: string[]; base?: { day: string; lines: string[] }; differs?: number }
 export type State = { pages: Record<string, PageState>; told?: string };
 export interface Finding { url: string; what: "new" | "same" | "page_changed" | "fact_may_have_changed" | "unreadable"; why: string[]; lines: string[]; facts: Cited[]; material: boolean }
 
-const DAYS = 864e5, AGENT = "routes-sh-pages/0.1 (reads each page once a day; https://routes.sh)";
+const DAYS = 864e5;
+export const AGENT = "routes-sh-pages/0.1 (reads each page once a day; https://routes.sh)";
 const hash = (s: string) => createHash("sha256").update(s).digest("base64url").slice(0, 12);
 /** Words that show a line is about money, limits, permission, sign-in or dates. */
 const MATTERS = /[$€£¥]\s?\d|\d\s?%|\b\d[\d,.]*\s?(k|m|million|requests?|tokens?|credits?|messages?|hours?|days?|weeks?|months?|usd)\b|\b(allow|permit|prohibit|forbid|must not|may not|not (?:be )?(?:use|share)|automat|unattended|script|commercial|business|personal|resell|shar(?:e|ing)|third.party|terms|limit|quota|allowance|overage|top.?up|balance|credit|bill|charg|refund|price|pricing|free|trial|deprecat|retire|discontinu|sunset|no longer|until|starting|effective|api key|oauth|sign.in|base.?url|endpoint|header|train|retain|retention)\w*/i;
@@ -49,6 +50,21 @@ export function cited(plans: any[]): { pages: Map<string, Cited[]>; marks: Map<s
 }
 const has = (lines: string[], mark: string) => lines.some((l) => { const t = l.replaceAll(",", "").replace(/\$\s+/g, "$"), n = mark.slice(1).replace(".", "\\."); return new RegExp(`\\$${n}(?!\\d|\\.\\d*[1-9])|(?<![\\d.])${n}(?:\\.0+)? ?(?:USD|US dollars)\\b|\\b(?:USD|US\\$) ?${n}(?!\\d|\\.\\d*[1-9])`, "i").test(t); });
 
+/** The lines about money, terms or access on the day the facts were read, to set every later look against. */
+function against(before: PageState | undefined, next: PageState, facts: Cited[], day: string): PageState {
+  const now = Object.entries(next.lines).filter(([, l]) => l[1] && l[2] === 0).map(([h]) => h).sort(), newest = facts.map((f) => f.read).sort().at(-1) ?? "";
+  if (!before?.base || before.base.day < newest) return { ...next, base: { day, lines: now }, differs: 0 };
+  return { ...next, base: before.base, differs: now.length === before.base.lines.length && now.every((h, i) => h === before.base!.lines[i]) ? 0 : (before.differs ?? 0) + 1 };
+}
+/** What the registry may say of each page. "same": every such line is as it was when the facts were read, not merely that the page loaded.
+ *  "doubt": they differ, two looks running, so nothing resting on the page is a yes until it is read again. Otherwise nothing is said. */
+export function looks(plans: any[], state: State): Record<string, { same?: string; doubt?: string }> {
+  const out: Record<string, { same?: string; doubt?: string }> = {};
+  for (const [url, facts] of cited(plans).pages) { const s = state.pages[url]; if (!s?.base || !s.looked) continue; const oldest = facts.map((f) => f.read).sort()[0]!;
+    if (s.differs === 0 && Date.parse(s.base.day) - Date.parse(oldest) <= 7 * DAYS) out[url] = { same: s.looked }; else if ((s.differs ?? 0) >= 2) out[url] = { doubt: s.looked }; }
+  return out;
+}
+
 /** Sets one look against what was seen before. Pure. */
 export function weigh(url: string, lines: string[] | string, before: PageState | undefined, facts: Cited[], marks: string[], day: string): { finding: Finding; state: PageState } {
   const out = (what: Finding["what"], why: string[], shown: string[] = []): Finding => ({ url, what, why, lines: shown, facts, material: what === "fact_may_have_changed" && facts.some((f) => f.material) });
@@ -62,7 +78,7 @@ export function weigh(url: string, lines: string[] | string, before: PageState |
   if (!before || !had) {
     for (const [h, l] of now) next.lines[h] = [day, MATTERS.test(l) ? 1 : 0, 0];
     const absent = marks.filter((m) => !next.marks.includes(m));
-    return { finding: out("new", absent.length ? [`First look. Prices we hold that aren't plain on the page: ${absent.join(", ")}`] : ["First look."]), state: next };
+    return { finding: out("new", absent.length ? [`First look. Prices we hold that aren't plain on the page: ${absent.join(", ")}`] : ["First look."]), state: against(before, next, facts, day) };
   }
   const added: string[] = []; let gone = 0;
   for (const [h, l] of now) { const old = blank.lines[h]; if (!old || old[2] >= 2) added.push(l); next.lines[h] = [day, MATTERS.test(l) ? 1 : 0, 0]; }
@@ -73,8 +89,8 @@ export function weigh(url: string, lines: string[] | string, before: PageState |
   if (terms.length) why.push(`${terms.length} new line${terms.length > 1 ? "s" : ""} about amounts, terms or access`);
   if (gone) why.push(`${gone} line${gone > 1 ? "s" : ""} about amounts, terms or access gone for two looks`);
   const cut = (a: string[]) => a.slice(0, 12).map((l) => l.length > 200 ? `${l.slice(0, 200)}...` : l);
-  if (why.length) return { finding: out("fact_may_have_changed", why, cut(terms)), state: next };
-  return { finding: added.length ? out("page_changed", [`${added.length} new lines, none about amounts, terms or access`]) : out("same", []), state: next };
+  if (why.length) return { finding: out("fact_may_have_changed", why, cut(terms)), state: against(before, next, facts, day) };
+  return { finding: added.length ? out("page_changed", [`${added.length} new lines, none about amounts, terms or access`]) : out("same", []), state: against(before, next, facts, day) };
 }
 
 /** A plain-text address for the same page, where one is known. */

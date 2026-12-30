@@ -1,43 +1,28 @@
 # OpenCode
 
-You need [a copy of Routes](/docs/quickstart/) and OpenCode, on macOS or Linux.
+You need [Routes on your machine](/docs/quickstart/) and OpenCode.
 
 ## Add it
 
 ```sh by-hand
-opencode mcp add routes --global -- node "$HOME/routes/src/cli.ts" mcp
+routes connect opencode
 ```
 
-`--global` makes it available in every project. Or write it in `opencode.json` yourself, with the full path:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "routes": { "type": "local", "command": ["node", "/path/to/routes/src/cli.ts", "mcp"] }
-    }
-  }
-}
-```
-
-## See that it's there
+It shows what it will do and asks first. It does two things: adds Routes with OpenCode's own command, and writes a short skill file that tells it when to ask without being told. To do only the first yourself:
 
 ```sh by-hand
-opencode mcp list
+opencode mcp add routes --global -- "$HOME/.local/bin/routes" mcp
 ```
-
-Look for `routes`. This only shows that it's set up.
 
 ## See it answer
 
-Start OpenCode again and ask:
+Start OpenCode again and ask something real. Don't name Routes:
 
 ```text
-Use Routes. I have OpenCode Go Plus. What else can reach GLM 5.4, and what do the rules allow?
+I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GLM 5.4 without spending more?
 ```
 
-**The proof is a Routes tool in the activity,** and an answer with sources and days. An answer in general words didn't come from Routes.
+**The proof is a Routes tool in the activity,** and an answer with sources and days. An answer in general words didn't come from Routes. `opencode mcp list` only shows that it's set up.
 
 ## Three different things
 
@@ -51,6 +36,6 @@ Use Routes. I have OpenCode Go Plus. What else can reach GLM 5.4, and what do th
 
 ## Take it out
 
-Delete the `routes` entry from `opencode.json`. Its pages give no command for this.
+`routes disconnect` removes the skill file. Delete the `routes` entry from `~/.config/opencode/opencode.json` yourself: OpenCode's pages give no command for it.
 
-Next: [make it a habit](/docs/keep-checking/). If it doesn't work: [Troubleshooting](/docs/troubleshooting/). See also [OpenCode on MCP](https://opencode.ai/docs/mcp-servers/).
+If it doesn't work: [Troubleshooting](/docs/troubleshooting/). See also [OpenCode on MCP](https://opencode.ai/docs/mcp-servers/).

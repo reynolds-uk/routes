@@ -5,9 +5,9 @@ The same engine inside your own app. No network is needed to answer, no key, and
 ## Ask
 
 ```sh
-cd "$HOME/routes"
+cd "$HOME/.routes/app"
 node --input-type=module <<'JS'
-import { open } from './src/open.ts'
+import { open } from './dist/open.js'
 const live = await open()
 for (const a of live.routes.evaluate({ model: 'glm-5.4', application: 'custom', unattended: true, business: true, noExtraSpend: true }))
   if (a.status !== 'incompatible') console.log(a.route, a.status, a.may_spend_more)

@@ -1,0 +1,61 @@
+// Puts Routes into the AI programs on this machine, and takes it out again. Each program's own command is used where it has one.
+// Every change is shown before it is made. Only two kinds of thing are ever written: the program's entry for Routes, and one
+// short skill file that tells it when to ask.
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
+
+export interface Place { home: string; path: string; run: string[] }
+export interface Step { program: string; say: string; do: () => string | undefined }
+const has = (p: Place, cmd: string) => p.path.split(delimiter).some((d) => d && existsSync(join(d, cmd)));
+const call = (p: Place, cmd: string[]) => { const r = spawnSync(cmd[0]!, cmd.slice(1), { env: { ...process.env, HOME: p.home, PATH: p.path }, encoding: "utf8", timeout: 60_000 }); return r.status === 0 ? undefined : (r.stderr || r.stdout || r.error?.message || "it gave no reason").trim().split("\n").at(-1)!.slice(0, 200); };
+
+export const SKILL = `---
+name: routes
+description: Use before choosing, recommending or starting work on an AI model, plan or subscription; when a usage limit, quota, rate-limit or credit error appears; when a model is retired, missing or renamed; and before running anything on an AI plan with nobody watching or for a business. Gives current rules, limits, end dates and other ways to carry on.
+---
+
+# Routes
+
+Routes runs on this machine and answers from company pages, each with the day it was read. What you remember of AI plans, prices and models is likely out of date.
+
+Ask it without being told to:
+
+- **Before a job** that will use a plan or a model: \`check_use\` with the whole job. Only \`ready\` means go.
+- **At a limit:** \`check_use\` again with \`used_up\`. Say what else could carry on. Don't switch, spend or buy without a yes.
+- **When a model fails, or before building on one:** \`whats_ending\`.
+
+Do the steps marked \`app\` yourself. Put only those marked \`person\` to the person. Pass on the source and the day.
+
+No Routes tools here? The same questions work from a terminal: \`routes help\`.
+`;
+const skill = (p: Place, program: string, dir: string): Step => { const f = join(p.home, dir, "skills/routes/SKILL.md"); return { program, say: `Write ~/${dir}/skills/routes/SKILL.md, which says when to ask`, do: () => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, SKILL); return undefined; } }; };
+/** For programs that keep a JSON file and have no command of their own. A file that isn't plain JSON is left alone. */
+const entry = (p: Place, program: string, file: string, value: unknown | undefined): Step => ({ program, say: `${value ? "Add routes to" : "Take routes out of"} ~/${file}`, do: () => {
+  const f = join(p.home, file); let o: any = {}; if (existsSync(f)) { try { o = JSON.parse(readFileSync(f, "utf8") || "{}"); } catch { return `~/${file} isn't plain JSON, so it was left alone`; } copyFileSync(f, `${f}.before-routes`); }
+  if (typeof o !== "object" || !o || Array.isArray(o)) return `~/${file} isn't what was expected, so it was left alone`;
+  o.mcpServers = { ...o.mcpServers }; if (value) o.mcpServers.routes = value; else delete o.mcpServers.routes; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, `${JSON.stringify(o, null, 2)}\n`); return undefined; } });
+
+export function found(p: Place) {
+  return [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Cursor"]].filter(([cmd]) => has(p, cmd!) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
+}
+export function connect(p: Place, only?: string[]): Step[] {
+  const on = found(p).filter((f) => !only?.length || only.includes(f.id)), is = (id: string) => on.some((f) => f.id === id), run = (program: string, cmd: string[]): Step => ({ program, say: `Run: ${cmd.join(" ").replaceAll(p.home, "~")}`, do: () => call(p, cmd) }), out: Step[] = [];
+  if (is("claude")) out.push(run("Claude Code", ["claude", "mcp", "add", "--scope", "user", "routes", "--", ...p.run]), skill(p, "Claude Code", ".claude"));
+  if (is("opencode")) out.push(run("OpenCode", ["opencode", "mcp", "add", "routes", "--global", "--", ...p.run]));
+  if (is("codex")) out.push(run("Codex", ["codex", "mcp", "add", "routes", "--", ...p.run]));
+  if (is("opencode") || is("codex")) out.push(skill(p, [is("opencode") && "OpenCode", is("codex") && "Codex"].filter(Boolean).join(" and "), ".agents"));
+  if (is("gemini")) out.push(run("Gemini CLI", ["gemini", "mcp", "add", "--scope", "user", "routes", ...p.run]));
+  if (is("cursor")) out.push(entry(p, "Cursor", ".cursor/mcp.json", { command: p.run[0], args: p.run.slice(1) }));
+  return out;
+}
+export function disconnect(p: Place): Step[] {
+  const on = found(p), is = (id: string) => on.some((f) => f.id === id), out: Step[] = [];
+  if (is("claude")) out.push({ program: "Claude Code", say: "Run: claude mcp remove --scope user routes", do: () => call(p, ["claude", "mcp", "remove", "--scope", "user", "routes"]) });
+  if (is("codex")) out.push({ program: "Codex", say: "Run: codex mcp remove routes", do: () => call(p, ["codex", "mcp", "remove", "routes"]) });
+  if (is("gemini")) out.push({ program: "Gemini CLI", say: "Run: gemini mcp remove --scope user routes", do: () => call(p, ["gemini", "mcp", "remove", "--scope", "user", "routes"]) });
+  if (is("cursor") && existsSync(join(p.home, ".cursor/mcp.json"))) out.push(entry(p, "Cursor", ".cursor/mcp.json", undefined));
+  if (is("opencode")) out.push({ program: "OpenCode", say: "Its pages give no command for this", do: () => "take the routes entry out of ~/.config/opencode/opencode.json yourself" });
+  for (const d of [".claude", ".agents"]) if (existsSync(join(p.home, d, "skills/routes/SKILL.md"))) out.push({ program: "Skill", say: `Delete ~/${d}/skills/routes`, do: () => { rmSync(join(p.home, d, "skills/routes"), { recursive: true }); return undefined; } });
+  return out;
+}

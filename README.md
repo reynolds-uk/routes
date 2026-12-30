@@ -2,13 +2,15 @@
 
 Every route to AI, answered on your own machine. `routes.sh`. **Draft: not published.**
 
-Ask it what a plan allows, what else is like it, whether a use is ready to run, and what has changed. One registry, one engine, three ways in:
+```
+curl -fsSL https://routes.sh/install | sh     # once it is published. Until then: npm run site, then the command it shows
+routes glm-5.4                                # every way to reach a model, and where each one stops
+routes mine add "OpenCode Go Plus"            # say what you pay for
+routes connect                                # give it to the AIs on this machine: they then ask for themselves
+routes check                                  # check the jobs in routes.json; fails if one can't run
+```
 
-| For | Use |
-|---|---|
-| An AI program | `routes mcp` (Model Context Protocol, over stdio, read-only). How to connect each one: `site/docs/` |
-| Your own software | `import { open } from "@routes-sh/core/open"` |
-| A terminal or script | `routes check_use model=glm-5.4 application=custom unattended=true` |
+One registry, one engine, three ways in: the command line (words for people, `--json` for software), `routes mcp` for an AI program, and `import { open } from "@routes-sh/core/open"` for your own software.
 
 ```ts
 const live = await open();          // the registry that came with the package, or the newer copy on this machine
@@ -45,13 +47,15 @@ live.watch({ flows: myJobs, onNews: tellMyApp }); // for an app that runs for we
 
 ## Keeping it true
 
-A page that loads proves nothing about the facts on it. So there are four separate things:
+`node tools/keep.ts <folder> [a copy of models.dev]` is one turn of the service, once a day. It needs Node, the internet and a folder to remember things in, so it can run anywhere. `ops/README.md` says where, and what happens if nobody is there.
 
 | | Who | What happens |
 |---|---|---|
-| A page has changed | `npm run pages`, once a day | Noted. Nothing in the registry moves |
-| A fact may have changed | The same, by its amounts, terms and addresses | It names the facts that rest on the page |
-| A proposed change | `npm run review -- propose ...` | Kept apart, with words that must be on the page now |
+| A page is as it was, in every line about money, terms or access | The daily turn | Its facts stay good for longer, up to 90 days from the day they were read |
+| Such lines have changed, two looks running | The daily turn | Everything resting on that page turns `uncertain`. No fact is changed |
+| A maker's table gives an end date, or moves one | The daily turn | The date goes in, with its source |
+| A plan we don't hold | The daily turn | A lead for somebody to read. `data/leads.json` keeps what was decided |
+| A proposed change of fact | `npm run review -- propose ...` | Kept apart, with words that must be on the page now |
 | A checked change | `npm run review -- accept ...` | Applied, dated and written to `data/history.jsonl`. Rules, prices, spending, sign-in, addresses and privacy need a second name |
 
 The day a fact was read moves only through `review`, with a quote from the page. The names are what people type: this is a record, not a lock.

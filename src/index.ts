@@ -7,13 +7,15 @@ export interface Setting { code: string; ask: string; by: "person" | "agent"; wh
 export interface Amount { unit: string; amount: number; per: string }
 export interface Tier { id: string; name: string; price: { amount: number | null; currency: string; per: string; tax: string; note?: string; secondhand?: { source: string; read: string } }; allowance?: { unit: string; amount: number | null; amount_is: string; note?: string; windows: Record<string, unknown>[] }; by_model?: Record<string, Amount> }
 export interface Route {
-  id: string; name: string; status?: string; from?: string; until?: string; models: Record<string, string | null>; rules?: Partial<Record<RuleName, Fact>>; tools: Fact;
+  id: string; name: string; status?: string; from?: string; until?: string; models: Record<string, string | null>; leaving?: string[]; rules?: Partial<Record<RuleName, Fact>>; tools: Fact;
   connect: { sign_in: string; fact: Fact; endpoints: { style: string; base: string }[]; scopes?: string[]; headers?: { name: string; value: string }[]; must_send?: Record<string, unknown>; must_not_send?: string[]; list_models?: string; usage_url?: string };
   spending: { at_limit: "stops" | "spends" | "unknown"; fact: Fact; prevent?: Setting[]; needs?: string[] }; usage: Fact; steps: { who: string; do: string }[]; proof: { state: "documented" | "tested"; day?: string; by?: string; what?: string };
 }
 export interface Offer { id: string; text: string; from?: string; until: string; multiplier?: number; models?: string[]; source: string; read: string }
 export interface Plan { id: string; name: string; company: string; kind: string; price: Fact; tiers: Tier[]; allowance: Fact; resets: Fact; models: Fact & { complete?: boolean; makers?: string[] }; rules: Partial<Record<RuleName, Fact>>; data: Fact; privacy: { trains_on_it: string; keeps_it: string }; offers?: Offer[]; routes: Route[]; by_model_source?: Fact }
-export interface Registry { version: 2; built: string; review_days: Record<string, number>; needs: Record<string, { say: string; ask: string; who: "app" | "person" }>; carriers: Record<string, number>; upstream: { source: string; licence: string; read: string }; plans: Plan[]; changes: (Change & { day: string })[] }
+/** The day a model stops: at its maker, or on one plan. "set": the company gave the day. "not_before": it says no sooner than this. */
+export interface Ending { model: string; at: string; on: string; is: "set" | "not_before"; instead?: string[]; but?: string; source: string; read: string }
+export interface Registry { version: 2; endings?: Ending[]; looks?: Record<string, { same?: string; doubt?: string }>; built: string; review_days: Record<string, number>; needs: Record<string, { say: string; ask: string; who: "app" | "person" }>; carriers: Record<string, number>; upstream: { source: string; licence: string; read: string }; plans: Plan[]; changes: (Change & { day: string })[] }
 export type RuleName = "own_software" | "unattended" | "business" | "sharing";
 
 export interface Need {
@@ -33,7 +35,7 @@ export interface Need {
   mine?: { tier: string; left?: number }[];
   onlyMine?: boolean;
 }
-export interface Reason { about: string; why: "refused" | "ended" | "not_offered" | "spends" | "condition" | "not_said" | "not_checked" | "old" | "conflict" | "secondhand" | "used_up" | "not_owned"; say: string; code?: string; source?: string; read?: string }
+export interface Reason { about: string; why: "refused" | "ended" | "not_offered" | "spends" | "condition" | "not_said" | "not_checked" | "old" | "conflict" | "secondhand" | "used_up" | "not_owned" | "page_changed" | "ending"; say: string; code?: string; source?: string; read?: string }
 /** One thing that stands between a route and use. `who` can settle it: the app by itself, or only a person. */
 export interface ToConfirm { code: string; kind: "unasked" | "condition" | "setting" | "plan" | "connection" | "allowance"; ask: string; who: "app" | "person"; known: "not_yet" | "wrong" | "contradicted"; setting?: Setting }
 export interface Answer {
@@ -57,7 +59,7 @@ export interface Answer {
 /** How far to trust what is held on a route: the same words wherever a route or plan is shown. */
 export interface Standing { freshness: "current" | "old"; oldest_read?: string; old: string[]; not_known: string[]; second_hand: string[]; disputed: string[]; tried_for_real: boolean }
 
-const DAY = 864e5;
+const DAY = 864e5, LONGEST = 90;
 const UNSAID: Record<string, string> = { own_software: "whether your own software may use it", unattended: "whether it may run with nobody there", business: "whether it may be used for a business", tool: "whether this program may use it" };
 const end = (d: string) => Date.parse(d.length === 10 ? `${d}T23:59:59.999Z` : d);
 const start = (d: string) => Date.parse(d);
@@ -87,6 +89,22 @@ export class Routes {
 
   all(): { plan: Plan; route: Route }[] { return this.registry.plans.flatMap((plan) => plan.routes.map((route) => ({ plan, route }))); }
   route(id: string) { return this.all().find((x) => x.route.id === id); }
+
+  /** Why a fact can't be leaned on for now, or undefined. A page that hasn't changed in any line about money, terms or access
+   *  keeps its facts good for longer, but never past 90 days from the day they were really read. */
+  private worn(f: Fact | undefined, kind: string): "old" | "page_changed" | undefined {
+    if (!f?.read) return undefined;
+    const now = this.clock(), l = f.source ? this.registry.looks?.[f.source] : undefined;
+    if (l?.doubt && l.doubt >= f.read) return "page_changed";
+    const same = l?.same && l.same > f.read && now - start(f.read) <= LONGEST * DAY ? l.same : f.read;
+    return now - start(same) > this.registry.review_days[kind]! * DAY ? "old" : undefined;
+  }
+
+  /** The days models stop, soonest first. For a plan: what its maker and the plan itself say of the models it carries. */
+  endings(o: { plan?: string; model?: string } = {}): (Ending & { days_left: number })[] {
+    const model = o.model && this.model(o.model), p = o.plan ? this.registry.plans.find((x) => x.id === o.plan) : undefined, carried = p && new Set(p.routes.flatMap((r) => Object.keys(r.models)));
+    return (this.registry.endings ?? []).filter((e) => (!o.model || e.model === model) && (!o.plan || e.at === o.plan || (e.at === "maker" && carried?.has(e.model)))).map((e) => ({ ...e, days_left: Math.ceil((end(e.on) - this.clock()) / DAY) - 1 })).sort((a, b) => a.on.localeCompare(b.on) || a.model.localeCompare(b.model));
+  }
 
   /** Every route we hold to a model, and an honest word on what we don't hold. */
   to(name: string) {
@@ -124,7 +142,7 @@ export class Routes {
       if (f.source && f.read) evidence.push({ about, source: f.source, read: f.read });
       if (f.conflict) unsure.push({ about, why: "conflict", say: f.text ?? "The sources disagree.", ...cite(f) });
       if (f.is === "secondhand" || f.via === "secondhand") unsure.push({ about, why: "secondhand", say: "Not read on the company's own page.", ...cite(f) });
-      if (f.read && now - start(f.read) > this.registry.review_days[kind]! * DAY) unsure.push({ about, why: "old", say: `Last read ${f.read}.`, ...cite(f) });
+      const w = this.worn(f, kind); if (w) unsure.push({ about, why: w, say: w === "old" ? `Last read ${f.read}.` : `Read ${f.read}. The page has changed since, in lines about money, terms or access.`, ...cite(f) });
     };
     const rule = (about: string, f: Fact | undefined) => {
       if (!f || f.is === "not_checked") return void unsure.push({ about, why: "not_checked", say: `Nobody has checked yet ${UNSAID[about] ?? "what is said on this"}.` });
@@ -146,6 +164,13 @@ export class Routes {
       else if (plan.models.complete === false && (!model || !plan.models.makers || plan.models.makers.includes(model.split("/")[0]!))) unsure.push({ about: "model", why: "not_checked", say: "Our list of this plan's models is not complete.", ...cite(plan.models) });
       else no.push({ about: "model", why: "not_offered", say: "Not among this route's models.", ...cite(plan.models) });
     }
+    for (const e of model ? this.registry.endings ?? [] : []) {
+      if (e.model !== model || (e.at !== "maker" && e.at !== plan.id)) continue;
+      const gone = e.is === "set" && now > end(e.on), src = { source: e.source, read: e.read }, or = e.instead?.length ? ` The company suggests ${e.instead.map((m) => m.split("/").pop()).join(" or ")}.` : "";
+      if (e.at !== "maker") { if (gone && !e.but) no.push({ about: "model", why: "ended", say: `This plan stopped carrying it on ${e.on}.${or}`, ...src }); else if (gone) unsure.push({ about: "model", why: "ending", say: `This plan stopped carrying it on ${e.on}. ${e.but}`, ...src }); else if (e.is === "set") notes.push({ about: "model", why: "ending", say: `Leaves this plan on ${e.on}.${or}`, ...src }); }
+      else if (e.is === "set") notes.push({ about: "model", why: "ending", say: gone ? `Its maker stopped serving it on ${e.on}. Others may still carry it.${or}` : `Its maker stops serving it on ${e.on}. A plan may drop it sooner, or keep it.${or}`, ...src });
+    }
+    if (model && route.leaving?.includes(model)) unsure.push({ about: "model", why: "ending", say: `${this.registry.upstream.source} marks it as leaving, or gone from, this plan. No day is held.`, source: this.registry.upstream.source, read: this.registry.upstream.read });
     if (need.application === "custom") rule("own_software", route.rules?.own_software ?? plan.rules.own_software);
     else if (need.application) {
       const t = route.tools;
@@ -177,7 +202,7 @@ export class Routes {
     if ((!held.length && !known(`own:${plan.id}`)) || both.has(`own:${plan.id}`)) to_confirm.push({ code: `own:${plan.id}`, kind: "plan", ask: `Do you pay for ${plan.name.includes(plan.company) ? "" : `${plan.company} `}${plan.name}?`, who: "person", known: wrong(`own:${plan.id}`) });
     if (held.length && held.every((t) => t.mine!.left !== undefined && t.mine!.left <= 0)) to_confirm.push({ code: `allowance:${plan.id}`, kind: "allowance", ask: `Has ${plan.name}'s allowance started again?`, who: "app", known: "wrong" });
     if (!known(`connected:${route.id}`)) to_confirm.push({ code: `connected:${route.id}`, kind: "connection", ask: "Is this route connected, and has it answered a test?", who: "app", known: wrong(`connected:${route.id}`) });
-    const sp = route.spending, settled = (sp.prevent ?? []).every((x) => known(x.code)) && (sp.needs ?? []).every(known), oldSpend = !!sp.fact.read && now - start(sp.fact.read) > this.registry.review_days.spending! * DAY;
+    const sp = route.spending, settled = (sp.prevent ?? []).every((x) => known(x.code)) && (sp.needs ?? []).every(known), oldSpend = !!this.worn(sp.fact, "spending");
     const may_spend_more = sp.at_limit === "unknown" || oldSpend ? "unknown" as const : sp.prevent?.length || sp.needs?.length ? settled ? "no" as const : "unless_set" as const : sp.at_limit === "spends" ? "yes" as const : "no" as const;
     const status = no.length ? "incompatible" as const : unsure.some((r) => r.why !== "condition") ? "uncertain" as const : to_confirm.length ? "requires_configuration" as const : "ready" as const;
     return { route: route.id, plan: plan.id, name: `${plan.name.includes(plan.company) ? "" : `${plan.company} `}${plan.name}: ${route.name}`, verdict: no.length ? "does_not_fit" : unsure.length ? "unsure" : "fits", status, to_confirm, standing: this.standing(plan.id, route.id)!, may_spend_more, not_asked, evidence, no, unsure, notes, must_do, ...(model_id !== undefined ? { model_id } : {}), tiers, offers, proof: route.proof };
@@ -195,14 +220,14 @@ export class Routes {
   standing(planId: string, routeId?: string): Standing | undefined {
     const p = this.registry.plans.find((x) => x.id === planId), r = routeId ? p?.routes.find((x) => x.id === routeId) : undefined;
     if (!p || (routeId && !r)) return undefined;
-    const days = this.registry.review_days, now = this.clock(), s: Standing = { freshness: "current", old: [], not_known: [], second_hand: [], disputed: [], tried_for_real: r?.proof.state === "tested" };
+    const s: Standing = { freshness: "current", old: [], not_known: [], second_hand: [], disputed: [], tried_for_real: r?.proof.state === "tested" };
     const look = (about: string, f: Fact | undefined, kind: string) => {
       if (!f || f.is === "not_checked" || f.is === "not_said") s.not_known.push(about);
       if (f?.is === "secondhand" || f?.via) s.second_hand.push(about);
       if (f?.conflict) s.disputed.push(about);
       if (!f?.read) return;
       if (!s.oldest_read || f.read < s.oldest_read) s.oldest_read = f.read;
-      if (now - start(f.read) > days[kind]! * DAY) s.old.push(about);
+      if (this.worn(f, kind)) s.old.push(about);
     };
     look("price", p.price, "price"); look("allowance", p.allowance, "allowance"); look("models", p.models.is === "not_checked" ? { is: "stated", read: this.registry.upstream.read } : p.models, "models"); look("data use", p.data, "data");
     if (p.tiers.some((t) => t.price.secondhand) && !s.second_hand.includes("price")) s.second_hand.push("price");
@@ -231,14 +256,14 @@ export class Routes {
   unknowns(routeId: string): Reason[] {
     const x = this.route(routeId);
     if (!x) return [];
-    const out: Reason[] = [], now = this.clock();
+    const out: Reason[] = [];
     const look = (about: string, f: Fact | undefined, kind: string) => {
       const c = { ...(f?.source ? { source: f.source } : {}), ...(f?.read ? { read: f.read } : {}) };
       if (!f || f.is === "not_checked") return void out.push({ about, why: "not_checked", say: f?.text ?? "We have not looked." });
       if (f.is === "not_said") out.push({ about, why: "not_said", say: f.text ?? "The company does not say.", ...c });
       if (f.is === "secondhand" || f.via) out.push({ about, why: "secondhand", say: f.text ?? "", ...c });
       if (f.conflict) out.push({ about, why: "conflict", say: f.text ?? "", ...c });
-      if (f.read && now - start(f.read) > this.registry.review_days[kind]! * DAY) out.push({ about, why: "old", say: `Last read ${f.read}.`, ...c });
+      const w = this.worn(f, kind); if (w) out.push({ about, why: w, say: w === "old" ? `Last read ${f.read}.` : `The page has changed since ${f.read}.`, ...c });
     };
     const { plan: p, route: r } = x;
     for (const k of ["price", "allowance", "resets", "models", "data"] as const) look(k, p[k], k === "resets" ? "allowance" : k);
@@ -249,7 +274,7 @@ export class Routes {
 }
 
 export interface Change { id: string; kind: "added" | "removed" | "price" | "allowance" | "models" | "rules" | "connect" | "spending" | "offers" | "dates" | "words"; path: string; before?: unknown; after?: unknown }
-const KIND: Record<string, Change["kind"]> = { price: "price", tiers: "allowance", allowance: "allowance", resets: "allowance", credit_rates: "allowance", models: "models", rules: "rules", tools: "rules", connect: "connect", spending: "spending", offers: "offers", from: "dates", until: "dates", status: "dates" };
+const KIND: Record<string, Change["kind"]> = { price: "price", tiers: "allowance", allowance: "allowance", resets: "allowance", credit_rates: "allowance", models: "models", rules: "rules", tools: "rules", connect: "connect", spending: "spending", offers: "offers", from: "dates", until: "dates", status: "dates", endings: "dates", leaving: "dates" };
 /** Changes to what is allowed, how to sign in, where a key goes, what it costs or whether it can spend. The rest are ordinary. */
 export const MATERIAL: ReadonlySet<Change["kind"]> = new Set(["removed", "price", "rules", "connect", "spending", "dates"]);
 const QUIET = new Set(["read", "source"]);
@@ -265,7 +290,9 @@ export function diff(before: Registry, after: Registry): Change[] {
     const kind = leaf === "text" || leaf === "note" || leaf === "name" || top === "steps" ? "words" : top === "tiers" && path.includes(".price.") ? "price" : KIND[top] ?? "words";
     out.push({ id, kind, path, before: a, after: b });
   };
-  const index = (r: Registry) => new Map<string, any>([...r.plans.map((p) => { const { routes, ...rest } = p; return [p.id, { ...rest, tiers: Object.fromEntries(p.tiers.map((t) => [t.id, t])), offers: Object.fromEntries((p.offers ?? []).map((o) => [o.id, o])) }] as const; }), ...r.plans.flatMap((p) => p.routes.map((x) => [x.id, x] as const))]);
+  // The first registry to hold end dates begins that record: nothing in the market changed that day.
+  const ends = (r: Registry, at: string) => before.endings && after.endings ? Object.fromEntries((r.endings ?? []).filter((e) => e.at === at).map((e) => [e.model, { on: e.on, is: e.is }])) : {}, made = [...new Set([...(before.endings ?? []), ...(after.endings ?? [])].filter((e) => e.at === "maker").map((e) => e.model))];
+  const index = (r: Registry) => new Map<string, any>([...made.map((m) => [m, { endings: Object.fromEntries(Object.entries(ends(r, "maker")).filter(([k]) => k === m)) }] as const), ...r.plans.map((p) => { const { routes, ...rest } = p; return [p.id, { ...rest, endings: ends(r, p.id), tiers: Object.fromEntries(p.tiers.map((t) => [t.id, t])), offers: Object.fromEntries((p.offers ?? []).map((o) => [o.id, o])) }] as const; }), ...r.plans.flatMap((p) => p.routes.map((x) => [x.id, x] as const))]);
   const A = index(before), B = index(after);
   for (const id of new Set([...A.keys(), ...B.keys()])) {
     const a = A.get(id), b = B.get(id);
@@ -282,7 +309,7 @@ export function affected(before: Registry, after: Registry, flows: Workflow[], n
   return flows.flatMap((f) => {
     const a = A.one(f.route, f.need), b = B.one(f.route, f.need), plan = f.route.split("/")[0];
     const model = f.need.model && (B.model(f.need.model) ?? A.model(f.need.model));
-    const touching = changes.filter((c) => (c.id === f.route || c.id === plan) && !((c.path.startsWith("models.") || c.path.includes(".by_model.")) && model && !c.path.includes(model)));
+    const touching = changes.filter((c) => (c.id === f.route || c.id === plan || c.id === model) && !(c.path.startsWith("endings.") && c.path !== `endings.${model}` && !c.path.startsWith(`endings.${model}.`)) && !((c.path.startsWith("models.") || c.path.includes(".by_model.")) && model && !c.path.includes(model)));
     if (!touching.length && a?.status === b?.status) return [];
     return [{ flow: f.id, route: f.route, before: a?.status ?? "gone" as const, after: b?.status ?? "gone" as const, because: b ? [...b.no, ...b.unsure] : [], changes: touching, others_that_fit: b?.verdict === "fits" ? [] : B.evaluate(f.need).filter((x) => x.verdict === "fits" && x.route !== f.route).map((x) => x.route) }];
   });

@@ -142,7 +142,7 @@ test("18. the build refuses faults of form, source, sense and tidiness", () => {
   assert.match(run((a) => { p(a, "kilo-pass").price.source += "?ref=me"; }), /referral/); assert.match(run((a) => { p(a, "kilo-pass").routes[0].spending.needs = ["made-up"]; }), /not explained/);
 });
 test("19. the registry on disk is what the data builds, and passes the schema", () => {
-  const x = parts(); assert.deepEqual({ ...assemble(x.plans, x.up, x.needs, {}, registry.built).registry, changes: registry.changes }, registry); assert.deepEqual(check(registry, schema), []);
+  const x = parts(); assert.deepEqual({ ...assemble(x.plans, x.up, x.needs, {}, registry.built, undefined, { endings: JSON.parse(readFileSync(new URL("../data/endings.json", import.meta.url), "utf8")) }).registry, changes: registry.changes }, registry); assert.deepEqual(check(registry, schema), []);
   assert.match(check({}, { type: "object", oneOf: [] })[0]!, /does not know/);
 });
 test("20. the library opens no connection of its own", () => {

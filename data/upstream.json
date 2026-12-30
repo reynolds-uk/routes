@@ -492,6 +492,26 @@
    "zhipuai/glm-5.4": "glm-5.4"
   }
  },
+ "leaving": {
+  "alibaba-token-plan": [
+   "alibaba/qwen4-max-preview",
+   "minimax/MiniMax-M2.5",
+   "moonshotai/kimi-k2.5",
+   "zhipuai/glm-5"
+  ],
+  "kilo": [
+   "alibaba/qwen3.5-9b",
+   "google/gemini-2.5-flash",
+   "google/gemini-2.5-flash-lite",
+   "google/gemini-2.5-pro"
+  ],
+  "kimi-code-plan-global": [
+   "moonshotai/kimi-k3"
+  ],
+  "minimax-coding-plan": [
+   "minimax/MiniMax-M3.1-Flash-Preview"
+  ]
+ },
  "carriers": {
   "aion-labs/aion-2.0": 4,
   "aion-labs/aion-3.0": 5,

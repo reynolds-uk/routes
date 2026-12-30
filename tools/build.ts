@@ -3,12 +3,12 @@
 // It can't tell whether a fact is TRUE. That takes reading the page; whether a route WORKS takes a real try (data/proof.json).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { check } from "../src/schema.ts";
-import { diff, type Registry } from "../src/index.ts";
+import { diff, type Ending, type Registry } from "../src/index.ts";
 const KEEP_DAYS = 90;
 const at = (p: string) => new URL(`../${p}`, import.meta.url), json = (p: string) => JSON.parse(readFileSync(at(p), "utf8"));
 export const REVIEW = { price: 14, allowance: 14, models: 14, spending: 14, rules: 30, connect: 30, data: 90 };
 
-export function assemble(plans: any[], upstream: any, needs: Registry["needs"], proof: Record<string, any>, today: string, before?: Registry): { registry: Registry; problems: string[] } {
+export function assemble(plans: any[], upstream: any, needs: Registry["needs"], proof: Record<string, any>, today: string, before?: Registry, more: { endings?: Ending[]; looks?: Registry["looks"] } = {}): { registry: Registry; problems: string[] } {
   const problems: string[] = [], bad = (s: string) => problems.push(s), ids = new Set<string>(), used = new Set<string>();
   plans = structuredClone(plans).sort((a, b) => a.id.localeCompare(b.id));
   const once = (id: string) => { if (ids.has(id)) bad(`${id}: used twice`); ids.add(id); };
@@ -20,6 +20,7 @@ export function assemble(plans: any[], upstream: any, needs: Registry["needs"], 
       const from = r.models_from ?? p.models_from;
       if (from && !upstream.providers[from]) bad(`${r.id}: ${from} is not in upstream.json`);
       r.models = p.models.ids && !r.models_from ? p.models.ids : upstream.providers[from] ?? {};
+      const out = (p.models.ids && !r.models_from ? [] : upstream.leaving?.[from] ?? []).filter((m: string) => m in r.models); if (out.length) r.leaving = out;
       r.proof = proof[r.id] ?? { state: "documented" };
       if (r.from && r.until && r.from > r.until) bad(`${r.id}: ends before it starts`);
       if (r.spending.at_limit === "stops" && r.spending.fact.is === "not_checked") bad(`${r.id}: says it stops, but nobody has checked`);
@@ -27,6 +28,12 @@ export function assemble(plans: any[], upstream: any, needs: Registry["needs"], 
       if (!r.rules?.own_software && !p.rules.own_software) bad(`${r.id}: no word on use from your own software`);
     }
     for (const o of p.offers ?? []) if (o.from && o.from > o.until) bad(`${o.id}: ends before it starts`);
+  }
+  const ends = new Set<string>();
+  for (const e of more.endings ?? []) {
+    const k = `${e.model} at ${e.at}`; if (ends.has(k)) bad(`${k}: two end dates`); ends.add(k);
+    if (e.at !== "maker" && !plans.some((p) => p.id === e.at)) bad(`${k}: no such plan`);
+    if (e.read > today) bad(`${k}: read in the future`);
   }
   for (const r of Object.keys(proof)) if (!ids.has(r)) bad(`proof for ${r}, which is not here`);
   const walk = (v: any, where: string): void => {
@@ -47,7 +54,7 @@ export function assemble(plans: any[], upstream: any, needs: Registry["needs"], 
   for (const p of plans) walk(p, p.id);
   for (const n of Object.keys(needs)) if (!used.has(n)) bad(`needs.json: "${n}" is not used`);
   const strip = plans.map((p) => { const { ids: _i, ...models } = p.models; return { ...p, models, models_from: undefined, routes: p.routes.map((r: any) => ({ ...r, models_from: undefined })) }; });
-  const registry = JSON.parse(JSON.stringify({ version: 2, built: today, note: "Draft, not published. In order of id, not of merit. Read the company's page before paying.", review_days: REVIEW, needs, carriers: upstream.carriers, upstream: { source: upstream.source, licence: upstream.licence, read: upstream.read }, plans: strip, changes: [] })) as Registry;
+  const registry = JSON.parse(JSON.stringify({ version: 2, built: today, note: "Draft, not published. In order of id, not of merit. Read the company's page before paying.", review_days: REVIEW, needs, carriers: upstream.carriers, upstream: { source: upstream.source, licence: upstream.licence, read: upstream.read }, plans: strip, ...(more.endings ? { endings: more.endings.filter((e) => e.model in upstream.carriers) } : {}), ...(more.looks ? { looks: more.looks } : {}), changes: [] })) as Registry;
   if (before) {
     const from = new Date(Date.parse(today) - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
     registry.changes = [...before.changes, ...diff(before, registry).map((c) => ({ day: today, ...c }))].filter((c) => c.day >= from);
@@ -58,7 +65,7 @@ export function assemble(plans: any[], upstream: any, needs: Registry["needs"], 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   const today = process.argv[2] ?? new Date().toISOString().slice(0, 10);
   const plans = readdirSync(at("data/plans/")).filter((f) => f.endsWith(".json")).map((f) => json(`data/plans/${f}`));
-  const { registry, problems } = assemble(plans, json("data/upstream.json"), json("data/needs.json"), existsSync(at("data/proof.json")) ? json("data/proof.json") : {}, today, existsSync(at("v2/registry.json")) ? json("v2/registry.json") : undefined);
+  const { registry, problems } = assemble(plans, json("data/upstream.json"), json("data/needs.json"), existsSync(at("data/proof.json")) ? json("data/proof.json") : {}, today, existsSync(at("v2/registry.json")) ? json("v2/registry.json") : undefined, { endings: json("data/endings.json") });
   if (problems.length) { problems.forEach((p) => console.error("WRONG", p)); process.exit(1); }
   mkdirSync(at("v2/"), { recursive: true });
   writeFileSync(at("v2/registry.json"), JSON.stringify(registry) + "\n");

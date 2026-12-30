@@ -39,7 +39,7 @@ test("a whole look, with pages that load perfectly, changes no fact and renews n
   const d = due(P, REVIEW, "2027-01-21"); assert.ok(d.some((x) => x.kind === "price") && !d.some((x) => x.path === "data")); assert.match(report(b.findings, d, [], "2027-01-21").body, /Due to be read again/);
   assert.doesNotMatch(readFileSync(new URL("../tools/pages.ts", import.meta.url), "utf8"), /writeFileSync\((?!stateFile|reportFile|process\.env\.GITHUB_OUTPUT)/);
 });
-test("a company's page can't write into our report", () => { const f = weigh(U, [...page, "Free limit `</code> @reynolds-uk <img src=x>"], see([page]).s, F, [], "2027-01-02").finding; const b = report([f], [], [], "d").body; assert.doesNotMatch(b, /<img|@reynolds|`<\/code/); });
+test("a company's page can't write into our report", () => { const f = weigh(U, [...page, "Free limit `</code> @somebody <img src=x>"], see([page]).s, F, [], "2027-01-02").finding; const b = report([f], [], [], "d").body; assert.doesNotMatch(b, /<img|@somebody|`<\/code/); });
 test("every fact with a page is watched, and what matters most is marked", () => {
   const c = cited(P).pages.get("https://opencode.ai/docs/console/go/")!; assert.ok(c.some((x) => x.kind === "price") && c.some((x) => x.kind === "rules")); assert.deepEqual(cited(P).marks.get("https://opencode.ai/docs/console/go/"), ["$10", "$40", "$20"]);
   assert.ok(material("rules>unattended") && material("routes>opencode-go/key>connect>endpoints") && material("tiers>opencode-go>price>amount") && material("privacy>trains_on_it")); assert.ok(!material("allowance") && !material("tiers>opencode-go>by_model"));
@@ -51,7 +51,7 @@ test("a fact is confirmed or changed only with words that are on the page, and b
   await assert.rejects(review(d, ["confirm", "opencode-go", "price"], { by: "a" }), /--quote/); await assert.rejects(review(d, ["confirm", "opencode-go", "price"], { by: "a", quote: "Go costs $99 a month" }), /aren't on/); assert.equal(plan().price.read, "2026-12-30");
   await review(d, ["confirm", "opencode-go", "price"], { by: "a", quote: "Go Plus costs $40 a month" }); assert.equal(plan().price.read, "2027-01-05");
   await review(d, ["propose", "opencode-go", "tiers>opencode-go>price>amount", "12"], { by: "AI", quote: "Go costs $12 a month" }); assert.equal(plan().tiers[0].price.amount, 10); assert.match(await review(d, ["list"], {}), /MATERIAL/);
-  await assert.rejects(review(d, ["accept", "2027-01-05-opencode-go-1"], { by: "ai " }), /someone other/i); await review(d, ["accept", "2027-01-05-opencode-go-1"], { by: "David" }); assert.equal(plan().tiers[0].price.amount, 12);
-  const h = readFileSync(new URL("history.jsonl", dir), "utf8").trim().split("\n").map((x) => JSON.parse(x)); assert.deepEqual(h.map((x) => x.what), ["confirmed", "proposed", "accepted"]); assert.deepEqual([h[2].before, h[2].after, h[2].proposed_by, h[2].by], [10, 12, "AI", "David"]);
+  await assert.rejects(review(d, ["accept", "2027-01-05-opencode-go-1"], { by: "ai " }), /someone other/i); await review(d, ["accept", "2027-01-05-opencode-go-1"], { by: "Sam" }); assert.equal(plan().tiers[0].price.amount, 12);
+  const h = readFileSync(new URL("history.jsonl", dir), "utf8").trim().split("\n").map((x) => JSON.parse(x)); assert.deepEqual(h.map((x) => x.what), ["confirmed", "proposed", "accepted"]); assert.deepEqual([h[2].before, h[2].after, h[2].proposed_by, h[2].by], [10, 12, "AI", "Sam"]);
   await assert.rejects(review(d, ["confirm", "../../x", "price"], { by: "a" }), /isn't an id/); await assert.rejects(review(d, ["propose", "opencode-go", "__proto__>x", "1"], { by: "a", quote: "x" }));
 });

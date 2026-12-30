@@ -1,0 +1,19 @@
+// What the owner has told Routes, kept in one file on their own machine: the plans they pay for and the settings they have made.
+// It never leaves the machine. `routes mine` shows and changes it; deleting the file forgets it.
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { runTool, TOOLS } from "./tools.ts";
+import type { Routes } from "./index.ts";
+
+export interface Mine { tiers: string[]; met: string[] }
+export const mineFile = (home = process.env.ROUTES_HOME ?? join(homedir(), ".routes")) => join(home, "mine.json");
+const words = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 100) : [];
+export function readMine(file = mineFile()): Mine { try { const m = JSON.parse(readFileSync(file, "utf8")); return { tiers: words(m.tiers), met: words(m.met) }; } catch { return { tiers: [], met: [] }; } }
+export function writeMine(m: Mine, file = mineFile()): void { if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); const part = `${file}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify({ tiers: [...new Set(m.tiers)], met: [...new Set(m.met)] }, null, 2)}\n`, { mode: 0o600 }); renameSync(part, file); }
+
+/** Asks a question, filling in the plans the owner saved here if the caller named none, and saying so. */
+export function askWith(r: Routes, name: string, args: Record<string, unknown>, mine: Mine) {
+  const t = TOOLS.find((x) => x.name === name), fill = !!t?.inputSchema.properties.owned_tiers && args.owned_tiers === undefined && mine.tiers.length > 0, x = runTool(r, name, fill ? { ...args, owned_tiers: mine.tiers } : args);
+  return fill && !x.error ? { ...x, result: { ...x.result, plans_from_this_machine: mine.tiers } } : x;
+}

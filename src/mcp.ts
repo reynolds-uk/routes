@@ -2,6 +2,7 @@
 // Two eras, as in AGNTI: revision 2026-07-28 (each request carries its version) and the older ones that begin with `initialize`.
 import type { Routes } from "./index.ts";
 import type { Live } from "./open.ts";
+import { askWith, type Mine } from "./mine.ts";
 import { personQuestions, runTool, TOOLS } from "./tools.ts";
 
 const MODERN = "2026-07-28", OLDER = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"], SUPPORTED = [MODERN, ...OLDER];
@@ -9,7 +10,7 @@ const VERSION = "io.modelcontextprotocol/protocolVersion", SERVER = "io.modelcon
 const CAPS = "io.modelcontextprotocol/clientCapabilities";
 const INSTRUCTIONS = "Routes knows the ways to reach AI models: plans, prices, limits, what the rules allow, how to connect safely and what has changed. "
   + "Use it when someone asks which AI plan or model to use, what else is like a plan they have, whether a use is allowed, or what to do when a limit is reached or a price changes; your own knowledge of prices and rules is likely out of date. "
-  + "Start with start_here and what the person pays for. Before you recommend or run anything, use check_use with the whole job (model, application, unattended, business, no_extra_spend): only status 'ready' means go. At a limit, ask it again with used_up. "
+  + "Start with start_here and what the person pays for. Before you recommend or run anything, use check_use with the whole job (model, application, unattended, business, no_extra_spend): only status 'ready' means go. At a limit, ask it again with used_up. Before building on a model, or when one is missing, use whats_ending. "
   + "Every answer has `answer` to pass on, `trust` for how far to rely on it, and `next` for what to do now: do the 'app' steps yourself, and ask the person only the 'person' ones. "
   + "It is read-only and runs on this machine. It never needs a key. Give the source and the day it was read.";
 type Obj = Record<string, unknown>;
@@ -31,7 +32,7 @@ const fill = (r: Routes, args: Obj, reply: Reply): Obj => {
 };
 
 /** One message in, one message out. `ask` puts a form to the person over the older protocol; the newer one needs no help. */
-export async function answer(message: unknown, live: Live, version: string, ask?: Ask): Promise<Obj | undefined> {
+export async function answer(message: unknown, live: Live, version: string, ask?: Ask, mine?: () => Mine): Promise<Obj | undefined> {
   const fail = (id: unknown, code: number, say: string, data?: unknown) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message: say, ...(data ? { data } : {}) } });
   if (!isObj(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") return fail(null, -32600, "Send one JSON-RPC 2.0 message");
   if (!("id" in message)) return undefined;
@@ -56,7 +57,7 @@ export async function answer(message: unknown, live: Live, version: string, ask?
       else if (f && modern && canAsk(meta[CAPS])) return { jsonrpc: "2.0", id, result: { resultType: "input_required", inputRequests: { settle: { method: "elicitation/create", params: f } }, _meta: { [SERVER]: info } } };
       else if (f && !modern && ask) args = fill(live.routes, args, await ask(f));
     }
-    const x = runTool(live.routes, String(params.name), args);
+    const x = isObj(args) || args === undefined ? askWith(live.routes, String(params.name), (args ?? {}) as Obj, mine?.() ?? { tiers: [], met: [] }) : runTool(live.routes, String(params.name), args);
     if (!x.known) return fail(id, -32602, `Unknown tool: ${String(params.name).replace(/[^\w.-]/g, "").slice(0, 60)}`);
     const result = { ...x.result, registry_built: live.routes.registry.built };
     return done({ content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: x.error });
@@ -65,7 +66,7 @@ export async function answer(message: unknown, live: Live, version: string, ask?
 }
 
 /** A whole conversation over one pipe: keeps reading while a person has a form open, so other questions are still answered. */
-export function session(live: Live, version: string, send: (m: Obj) => void, patience = 300_000) {
+export function session(live: Live, version: string, send: (m: Obj) => void, patience = 300_000, mine?: () => Mine) {
   const waiting = new Map<string, (r: Reply) => void>(), busy = new Set<Promise<void>>(); let n = 0, forms = false;
   const ask: Ask = (params) => new Promise((resolve) => {
     const id = `routes-${++n}`, end = (r: Reply) => { clearTimeout(t); waiting.delete(id); resolve(r); }, t = setTimeout(() => end(undefined), patience);
@@ -75,7 +76,7 @@ export function session(live: Live, version: string, send: (m: Obj) => void, pat
     receive(message: unknown): Promise<void> {
       if (isObj(message) && !("method" in message) && typeof message.id === "string" && waiting.has(message.id)) { waiting.get(message.id)!(isObj(message.result) ? message.result : undefined); return Promise.resolve(); }
       if (isObj(message) && message.method === "initialize" && isObj(message.params)) forms = canAsk(message.params.capabilities);
-      const p = answer(message, live, version, forms ? ask : undefined).then((r) => { if (r) send(r); }).finally(() => busy.delete(p));
+      const p = answer(message, live, version, forms ? ask : undefined, mine).then((r) => { if (r) send(r); }).finally(() => busy.delete(p));
       busy.add(p); return p;
     },
     /** The other side has gone: stop waiting for a person, and finish what is under way. */

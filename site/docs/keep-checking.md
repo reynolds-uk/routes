@@ -4,7 +4,7 @@ Connect once, and go on being told. Rules and prices change, limits run out and 
 
 ## In an AI
 
-A connected tool is used when something tells the AI to. Put this in `AGENTS.md`, or the file yours reads, such as `CLAUDE.md` or `GEMINI.md`:
+`routes connect` writes a short file that tells your AI when to ask, so you needn't do more. For a program it doesn't know, put this in `AGENTS.md`, or the file yours reads, such as `CLAUDE.md` or `GEMINI.md`:
 
 ```text
 ## Which AI plan may be used for what
@@ -18,17 +18,22 @@ with the whole job: model, application, unattended, business, no_extra_spend.
 - "uncertain" or "incompatible": don't use it. Tell me why, with the source.
 
 When a plan reaches its limit, call check_use again with that plan in used_up.
+Before building on a model, or when one is missing, call whats_ending.
 Don't switch provider, sign in or spend without my yes.
 ```
+
+## In a script, with no AI and no code
+
+List the jobs in a `routes.json` and run `routes check` before them, or on a timer. It ends with an error if one can't run. See [the command line](/docs/cli/).
 
 ## In an app: before every job
 
 Ask, and go only on `ready`. This runs as it is:
 
 ```sh
-cd "$HOME/routes"
+cd "$HOME/.routes/app"
 node --input-type=module <<'JS'
-import { open } from './src/open.ts'
+import { open } from './dist/open.js'
 const live = await open()
 const job = {
   id: 'nightly review', route: 'vercel-token-pass/restricted-key',
@@ -48,9 +53,9 @@ It pauses, because nobody has said the key is connected. When your app has sent 
 Say how much is left, from 0 to 1. A plan with nothing left is never ready, and the others are weighed as usual.
 
 ```sh
-cd "$HOME/routes"
+cd "$HOME/.routes/app"
 node --input-type=module <<'JS'
-import { open } from './src/open.ts'
+import { open } from './dist/open.js'
 const live = await open()
 const left = live.routes.evaluate({
   model: 'glm-5.4', application: 'opencode', unattended: false, business: false, noExtraSpend: true, onlyMine: true,
@@ -65,9 +70,9 @@ JS
 `watch` runs for as long as your app does. It tells you only about your own jobs, when the market changes or when a fact grows old.
 
 ```sh
-cd "$HOME/routes"
+cd "$HOME/.routes/app"
 node --input-type=module <<'JS'
-import { open } from './src/open.ts'
+import { open } from './dist/open.js'
 const live = await open()
 const jobs = [{ id: 'by hand', route: 'opencode-go/opencode', need: { model: 'glm-5.4', application: 'opencode', unattended: false, business: false, noExtraSpend: true } }]
 const watch = live.watch({

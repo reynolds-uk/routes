@@ -1,38 +1,28 @@
 # Codex
 
-You need [a copy of Routes](/docs/quickstart/) and the Codex command line, on macOS or Linux.
+You need [Routes on your machine](/docs/quickstart/) and Codex.
 
 ## Add it
 
 ```sh by-hand
-codex mcp add routes -- node "$HOME/routes/src/cli.ts" mcp
+routes connect codex
 ```
 
-Or write it in `~/.codex/config.toml` yourself, with the full path:
-
-```toml
-[mcp_servers.routes]
-command = "node"
-args = ["/path/to/routes/src/cli.ts", "mcp"]
-```
-
-## See that it's there
+It shows what it will do and asks first. It does two things: adds Routes with Codex's own command, and writes a short skill file that tells it when to ask without being told. To do only the first yourself:
 
 ```sh by-hand
-codex mcp list
+codex mcp add routes -- "$HOME/.local/bin/routes" mcp
 ```
-
-Look for `routes`. This only shows that it's set up.
 
 ## See it answer
 
-Start Codex again and ask:
+Start Codex again and ask something real. Don't name Routes:
 
 ```text
-Use Routes. I have OpenCode Go Plus. What else can reach GLM 5.4, and what do the rules allow?
+I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GLM 5.4 without spending more?
 ```
 
-**The proof is a Routes tool in the activity,** and an answer with sources and days. An answer in general words didn't come from Routes.
+**The proof is a Routes tool in the activity,** and an answer with sources and days. An answer in general words didn't come from Routes. `codex mcp list` only shows that it's set up.
 
 ## Three different things
 
@@ -46,6 +36,6 @@ Use Routes. I have OpenCode Go Plus. What else can reach GLM 5.4, and what do th
 
 ## Take it out
 
-Delete the `mcp_servers.routes` part from `~/.codex/config.toml`, or put `enabled = false` in it.
+`routes disconnect`, or delete the `mcp_servers.routes` part from `~/.codex/config.toml`.
 
-Next: [make it a habit](/docs/keep-checking/). If it doesn't work: [Troubleshooting](/docs/troubleshooting/). See also [OpenAI on MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+If it doesn't work: [Troubleshooting](/docs/troubleshooting/). See also [OpenAI on MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).

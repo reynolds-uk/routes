@@ -3,11 +3,14 @@
 First ask Routes something without your AI. That shows whether the trouble is in Routes or in the connection.
 
 ```sh
-cd "$HOME/routes"
 node --version
-node src/cli.ts --version
-node src/cli.ts find_models search=glm
+routes --version
+routes glm-5.4
 ```
+
+## The command isn't found
+
+It is at `~/.local/bin/routes`. Use that, or add `~/.local/bin` to your PATH.
 
 ## Node can't start it
 
@@ -19,7 +22,7 @@ Routes needs Node.js 22.18 or later. In an app with its own window, give the ful
 
 ## It's in the list, but the AI doesn't use it
 
-Start the AI program again. Then ask for it by name: "Use Routes". To have it used without asking, add the words in [Keep checking](/docs/keep-checking/).
+Start the AI program again. Then ask for it by name: "Use Routes". To have it used without asking, run `routes connect` again: it writes the file that says when to ask. Or add the words in [Keep checking](/docs/keep-checking/).
 
 ## A plan isn't recognised
 

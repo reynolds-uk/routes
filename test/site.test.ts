@@ -1,7 +1,7 @@
 // The website can't drift from the engine: every link, request, command and reference page is checked against it.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,8 +28,10 @@ test("every request in the guides runs, and every live example has an answer on 
   assert.ok(n >= TOOLS.length); for (const [p, b] of html) for (const [, inner] of b.matchAll(/class="try-(?:check|like)"[^>]*>([\s\S]{0,200})/g)) assert.match(inner!, /class="answer"/, p);
 });
 test("every command in the guides that isn't marked by-hand really runs", () => {
-  const home = mkdtempSync(join(tmpdir(), "routes-site-")); symlinkSync(root, join(home, "routes")); let n = 0;
-  for (const [f, b] of guides) for (const [, c] of b.matchAll(/```sh\n([\s\S]*?)\n```/g)) { const out = execFileSync("bash", ["-euo", "pipefail", "-c", c!], { env: { ...process.env, HOME: home, ROUTES_HOME: join(home, ".routes"), ROUTES_ADDRESS: "off" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); assert.ok(out.trim(), f); n++; if (f === "keep-checking.md" && c!.includes("nightly")) assert.match(out, /^pause nightly review requires_configuration \[ 'connected:vercel-token-pass\/restricted-key' \]/); }
+  const home = mkdtempSync(join(tmpdir(), "routes-site-")); mkdirSync(join(home, ".routes"), { recursive: true }); mkdirSync(join(home, ".local/bin"), { recursive: true });
+  // The very file people install, unpacked as the installer does it.
+  execFileSync("tar", ["-xzf", "-", "-C", home], { input: all.get("get/routes.tgz") as Buffer }); renameSync(join(home, "routes"), join(home, ".routes/app")); symlinkSync(join(home, ".routes/app/dist/cli.js"), join(home, ".local/bin/routes")); let n = 0;
+  for (const [f, b] of guides) for (const [, c] of b.matchAll(/```sh\n([\s\S]*?)\n```/g)) { const out = execFileSync("bash", ["-euo", "pipefail", "-c", c!], { env: { ...process.env, HOME: home, PATH: `${join(home, ".local/bin")}:${process.env.PATH}`, ROUTES_HOME: join(home, ".routes"), ROUTES_ADDRESS: "off" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); assert.ok(out.trim(), f); n++; if (f === "keep-checking.md" && c!.includes("nightly")) assert.match(out, /^pause nightly review requires_configuration \[ 'connected:vercel-token-pass\/restricted-key' \]/); }
   assert.ok(n >= 7, String(n));
 });
 test("each question the engine answers has a page with all its arguments, and no page is for one that's gone", () => {
@@ -64,6 +66,6 @@ test("every plan has a colour of its own, and the map tells every state apart", 
 });
 test("the changes page says what it was, what it is, what it means and where, for a real change", () => {
   const next = structuredClone(registry); next.changes = [{ day: "2027-01-05", id: "opencode-go", kind: "price", path: "tiers.opencode-go.price.amount", before: 10, after: 12 }, { day: "2027-01-05", id: "vercel-token-pass", kind: "rules", path: "rules.unattended.is", before: "yes", after: "no" }];
-  const page = text(build(next, false, now)).get("changes/index.html")!; assert.match(page, /5th January 2027/); assert.match(page, /was 10, now 12/); assert.match(page, /was yes, now no/); assert.match(page, /Check any job on this plan again/); assert.match(page, /token-pass-use-cases/); assert.doesNotMatch(page, /Nothing in it has changed/); assert.match(files.get("changes/index.html")!, /Nothing in it has changed yet/);
+  const page = text(build(next, false, now)).get("ending/index.html")!; assert.match(page, /5th January 2027/); assert.match(page, /was 10, now 12/); assert.match(page, /was yes, now no/); assert.match(page, /Check any job on this plan again/); assert.match(page, /token-pass-use-cases/); assert.doesNotMatch(page, /Nothing in it has changed/); assert.match(files.get("ending/index.html")!, /Nothing in it has changed yet/);
   assert.equal(changesHtml([], String, () => undefined), ""); assert.match(allowanceWords({ compared: 2, smaller: 1, same: 0, larger: 1, times: [.5, 2] }, "X"), /More than X on 1 model, less on 1/); assert.match(allowanceWords(undefined, "X"), /isn't held/);
 });

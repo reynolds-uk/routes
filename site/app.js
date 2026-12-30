@@ -1,5 +1,5 @@
 // What makes the pages answer. The engine and the registry load only when something needs them; no question leaves the page.
-import { useHtml, wayHtml, ways, likeHtml, sideHtml, esc, TRAIT } from "./view.js";
+import { useHtml, wayHtml, ways, likeHtml, sideHtml, endingHtml, esc, TRAIT } from "./view.js";
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
 let engine; const load = () => engine ??= (async () => { const [{ Routes, affected }, tools, { tierName }, r] = await Promise.all([import("./engine/index.js"), import("./engine/tools.js"), import("./engine/alternatives.js"), fetch("/v2/registry.json").then((x) => x.json())]); const make = (reg) => { const routes = new Routes(reg); return (n, a) => tools.runTool(routes, n, a); }; return { r, tierName, affected, make, TOOLS: tools.TOOLS, ask: make(r), tiers: r.plans.flatMap((p) => p.tiers.map((t) => ({ id: t.id, plan: p.id, name: tierName(p, t) }))).sort((a, b) => a.name.localeCompare(b.name)) }; })();
 const say = (s) => { const t = $("#toast"); t.textContent = s; clearTimeout(say.t); say.t = setTimeout(() => { t.textContent = ""; }, 1800); };
@@ -9,13 +9,13 @@ const data = (name, args, out) => `<details class="data"><summary>See the reques
 const query = new URLSearchParams(location.search), pick = (v, w, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(w)}</option>`;
 const APPS = [["custom", "my own program"], ["opencode", "OpenCode"], ["claude-code", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"]];
 /** A select as wide as the words it shows, so the sentence reads as one. */
-const fit = (s) => { const c = fit.c ??= document.createElement("canvas").getContext("2d"), t = s.tagName === "SELECT" ? s.selectedOptions[0]?.text ?? "" : s.value || s.placeholder; { const g = getComputedStyle(s); c.font = `${g.fontWeight} ${g.fontSize} ${g.fontFamily}`; } s.style.width = `${Math.ceil(c.measureText(t).width) + (s.tagName === "SELECT" ? 24 : 8)}px`; };
+const fit = (s) => { const c = fit.c ??= document.createElement("canvas").getContext("2d"), t = s.tagName === "SELECT" ? s.selectedOptions[0]?.text ?? "" : s.value || s.placeholder; { const g = getComputedStyle(s); c.font = `${g.fontWeight} ${g.fontSize} ${g.fontFamily}`; } s.style.width = `${Math.ceil(c.measureText(t).width) + (s.tagName === "SELECT" ? 6 : 8)}px`; };
 
 document.fonts?.ready.then(() => $$(".sentence select,.sentence input:not([type=checkbox])").forEach(fit));
 
 // The three moments. The third changes a copy of the registry in this page, and says so.
 const MOMENTS = {
-  before: { words: "Before a job, ask which way is allowed. Answer what it asks, and the line arrives.", model: "glm-5.4", application: "opencode", unattended: "no", business: "no", noExtra: "yes", owned: ["opencode-go-plus"] },
+  before: { words: "Each line is a way in. It runs until something stops it. Pick one to see what it needs.", model: "glm-5.4", application: "opencode", unattended: "no", business: "no", noExtra: "yes", owned: ["opencode-go-plus"] },
   limit: { words: "OpenCode Go Plus has run out halfway through. Its lines stop. What else could carry on, without spending more?", model: "glm-5.4", application: "opencode", unattended: "no", business: "no", noExtra: "yes", owned: ["opencode-go-plus", "ollama-pro"], used: ["opencode-go-plus"] },
   change: { words: "A nightly job runs on Vercel Token Pass, set up and tested. Make Vercel change its rules, and see what happens to the job.", model: "glm-5.4", application: "custom", unattended: "yes", business: "yes", noExtra: "yes", owned: ["vercel-token-pass-plus"], met: ["plan:vercel-pro", "set:vercel-token-pass-only", "connected:vercel-token-pass/restricted-key"], chosen: "vercel-token-pass/restricted-key", rule: true },
 };
@@ -28,35 +28,35 @@ async function check(el) {
   if (st.moment) set(st.moment);
   const frame = () => {
     el.innerHTML = `${home ? `<div class="moments" role="group" aria-label="When it's asked">${[["before", "Before a job"], ["limit", "At a limit"], ["change", "When things change"]].map(([k, w]) => `<button type="button" data-moment="${k}" aria-pressed="${st.moment === k}">${w}</button>`).join("")}</div><p class="moment"></p>` : ""}
-<form class="sentence"><label><span class="hide">Model</span>I want to use <input name="model" list="models" value="${esc(st.model)}" autocomplete="off" spellcheck="false" size="8"></label> <label>in <select name="application" aria-label="Which program">${APPS.map(([v, w]) => pick(v, w, v === st.application)).join("")}</select></label>, <select name="unattended" aria-label="Is somebody there">${pick("no", "with me there", st.unattended === "no")}${pick("yes", "with nobody there", st.unattended === "yes")}</select>, <select name="business" aria-label="Personal or business">${pick("no", "for myself", st.business === "no")}${pick("yes", "for a business", st.business === "yes")}</select>, <select name="noExtra" aria-label="Extra spending">${pick("yes", "never spending extra", st.noExtra === "yes")}${pick("no", "and may spend extra", st.noExtra === "no")}</select>. <span class="pay">I pay for <span class="mine"></span> <select name="add" aria-label="Add a plan you pay for"></select></span> <label class="only"><input type="checkbox" name="only"${st.only ? " checked" : ""}> Show only what I pay for</label><datalist id="models">${known.map((m) => `<option value="${esc(m.split("/").pop())}">`).join("")}</datalist></form><div class="out"></div>`;
+<form class="sentence cmd"><label><span class="hide">Model</span><span class="ps">$</span> routes <input name="model" list="models" value="${esc(st.model)}" autocomplete="off" spellcheck="false" size="8"></label> <label>in <select name="application" aria-label="Which program">${APPS.map(([v, w]) => pick(v, w, v === st.application)).join("")}</select></label> <select name="unattended" aria-label="Is somebody there">${pick("no", "with me there", st.unattended === "no")}${pick("yes", "with nobody there", st.unattended === "yes")}</select> <select name="business" aria-label="Personal or business">${pick("no", "for myself", st.business === "no")}${pick("yes", "for a business", st.business === "yes")}</select> <select name="noExtra" aria-label="Extra spending">${pick("yes", "never spending extra", st.noExtra === "yes")}${pick("no", "and may spend extra", st.noExtra === "no")}</select><span class="pay"><span class="ps">$</span> routes mine <span class="mine"></span> <select name="add" aria-label="Add a plan you pay for"></select></span> <label class="only"><input type="checkbox" name="only"${st.only ? " checked" : ""}> Show only what I pay for</label><datalist id="models">${known.map((m) => `<option value="${esc(m.split("/").pop())}">`).join("")}</datalist></form><div class="out"></div>`;
     draw();
   };
   const draw = () => {
     const f = $("form", el), out = $(".out", el), nm = (id) => tiers.find((t) => t.id === id)?.name ?? id;
     $(".mine", el).innerHTML = [...st.mine].map((id) => `<button type="button" data-drop="${esc(id)}" aria-label="Take out ${esc(nm(id))}" title="Take out">${esc(nm(id))}${st.used.has(id) ? " (run out)" : ""}</button>`).map((b, i, all) => `<span>${b}${i < all.length - 1 ? ", " : ""}</span>`).join("");
-    f.add.innerHTML = `${pick("", st.mine.size ? "and another" : "nothing yet: add a plan")}${tiers.filter((t) => !st.mine.has(t.id)).map((t) => pick(t.id, t.name)).join("")}`; $$("select,input:not([type=checkbox])", f).forEach(fit);
+    f.add.innerHTML = `${pick("", st.mine.size ? "add another" : "add a plan you pay for")}${tiers.filter((t) => !st.mine.has(t.id)).map((t) => pick(t.id, t.name)).join("")}`; $$("select,input:not([type=checkbox])", f).forEach(fit);
     if (home) { $$("[data-moment]", el).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.moment === st.moment))); const m = MOMENTS[st.moment], p = $(".moment", el); p.innerHTML = m ? `${esc(m.words)}${m.rule ? ` <button type="button" class="act" data-rule>${st.changed ? "Put the rule back" : "Vercel stops unattended use"}</button>` : ""}` : ""; }
     if (st.only && !st.mine.size) { out.innerHTML = '<p class="answer" role="status">Add a plan you pay for, or show every plan.</p>'; return; }
     const args = { model: st.model, application: st.application, unattended: st.unattended === "yes", business: st.business === "yes", no_extra_spend: st.noExtra === "yes", ...(st.mine.size ? { owned_tiers: [...st.mine] } : {}), ...(st.used.size ? { used_up: [...st.used] } : {}), ...(st.only ? { only_owned: true } : {}), ...(st.met.size ? { conditions_met: [...st.met] } : {}), ...(st.not.size ? { conditions_not_met: [...st.not] } : {}) };
-    const x = ask("check_use", args).result, open = $("details.data", out)?.open, wide = out.clientWidth >= 820, w = Math.max(320, out.clientWidth - 262);
-    out.innerHTML = `${st.changed ? '<p class="made-up"><b>Made up, to show it.</b> Vercel hasn\'t done this. One of your jobs is touched: the nightly job stops, and its owner is asked. Nothing is moved without a yes.</p>' : ""}${useHtml(x, st.model.split("/").pop(), st.chosen, true, w)}${st.met.size + st.not.size && !MOMENTS[st.moment]?.met ? '<p><button type="button" class="act" data-undo>Forget my answers</button></p>' : ""}${data("check_use", args, x)}`;
-    el.classList.toggle("wide", wide); if (open) $("details.data", out).open = true; st.last = x; st.w = out.clientWidth; place();
+    const x = ask("check_use", args).result, open = $("details.data", out)?.open, was = new Map($$(".map li:has(>[data-way])", out).map((l) => [$("[data-way]", l).dataset.way, l.className]));
+    out.innerHTML = `${st.changed ? '<p class="made-up"><b>Made up, to show it.</b> Vercel hasn\'t done this. One of your jobs is touched: the nightly job stops, and its owner is asked. Nothing is moved without a yes.</p>' : ""}${useHtml(x, st.model.split("/").pop(), st.chosen, true, args)}${st.met.size + st.not.size && !MOMENTS[st.moment]?.met ? '<p><button type="button" class="act" data-undo>Forget my answers</button></p>' : ""}${data("check_use", args, x)}`;
+    if (open) $("details.data", out).open = true; st.last = x; place();
+    // A line whose answer has changed is seen to move from where it was to where it stops now.
+    const moved = $$(".map li:has(>[data-way])", out).filter((l) => was.has($("[data-way]", l).dataset.way) && was.get($("[data-way]", l).dataset.way) !== l.className); const to = moved.map((l) => l.className); moved.forEach((l) => { l.className = was.get($("[data-way]", l).dataset.way); }); if (moved.length) { void out.offsetWidth; moved.forEach((l, i) => { l.className = to[i]; }); }
   };
-  /** On a narrow screen the way that was picked opens under its own line. */
-  const place = () => { const p = $(".picked", el), b = $('[data-way][aria-pressed="true"]', el); if (!p || !b) return; if (el.classList.contains("wide")) $(".map", el).after(p); else b.closest("li").append(p); };
+  /** The way that was picked opens under its own line. */
+  const place = () => { const p = $(".picked", el), b = $('[data-way][aria-pressed="true"]', el); if (p && b) b.closest("li").append(p); };
   el.addEventListener("submit", (e) => { e.preventDefault(); draw(); });
   el.addEventListener("change", (e) => { const { name, value, checked } = e.target; if (name === "add") { if (value) st.mine.add(value); } else if (name === "only") st.only = checked; else st[name] = value.trim(); if (name === "model") st.chosen = ""; if (st.changed || name !== "only") { ask = E.ask; st.changed = false; st.moment = ""; } draw(); });
   el.addEventListener("input", (e) => { if (e.target.name === "model") fit(e.target); });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.classList.contains("copy")) return; const { yes, no, drop, moment, way } = b.dataset;
-    if (way) { st.chosen = way; $$("[data-way]", el).forEach((q) => q.setAttribute("aria-pressed", String(q === b))); const p = $(".picked", el); p.innerHTML = wayHtml(ways(st.last).find((z) => z.id === way)); place(); if (!el.classList.contains("wide")) return; p.scrollIntoView({ block: "nearest" }); return; }
-    if ("more" in b.dataset) { b.closest(".map").classList.add("all"); return; }
+    if (way) { st.chosen = way; $$("[data-way]", el).forEach((q) => q.setAttribute("aria-pressed", String(q === b))); const p = $(".picked", el); p.innerHTML = wayHtml(ways(st.last).find((z) => z.id === way)); place(); return; }
     st.chosen = $('[data-way][aria-pressed="true"]', el)?.dataset.way ?? st.chosen;
     if (yes) { st.met.add(yes); st.not.delete(yes); } else if (no) { st.not.add(no); st.met.delete(no); } else if (drop) { st.mine.delete(drop); st.used.delete(drop); st.moment = ""; } else if (moment) { set(moment); return frame(); } else if ("undo" in b.dataset) { st.met.clear(); st.not.clear(); }
     else if ("rule" in b.dataset) { st.changed = !st.changed; if (st.changed) { const c = structuredClone(r); c.plans.find((p) => p.id === "vercel-token-pass").rules.unattended = { is: "no", text: "Made up for this page: no longer allowed with nobody there." }; ask = E.make(c); } else ask = E.ask; } else return;
     draw(); if (yes || no) ($('[data-way][aria-pressed="true"]', el))?.focus({ preventScroll: true });
   });
-  addEventListener("resize", () => { const out = $(".out", el); if (out && Math.abs(out.clientWidth - (st.w ?? 0)) > 4) draw(); });
   frame();
 }
 async function like(el) {
