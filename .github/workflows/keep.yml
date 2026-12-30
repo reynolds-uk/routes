@@ -1,0 +1,54 @@
+# The daily turn: looks at every page our facts came from, reads the makers' end dates, and looks for plans we don't hold.
+# It changes no price, rule or address. It puts a new registry on main only when a reader would see a difference, or a week has gone by.
+# The site and the installed copies follow by themselves. What waits for somebody to read is in one open issue, "to-read".
+# What it remembers (marks of each page, not its words) is on the branch "memory", one commit deep.
+name: keep
+on:
+  schedule: [{ cron: "37 5 * * *" }]
+  workflow_dispatch:
+permissions: { contents: write, issues: write }
+concurrency: { group: keep, cancel-in-progress: true }
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - name: Bring back what it remembers
+        run: |
+          mkdir -p /tmp/memory
+          if git fetch -q --depth 1 origin memory; then git show FETCH_HEAD:memory.json > /tmp/memory/memory.json; fi
+      - name: One turn
+        id: turn
+        shell: bash
+        run: |
+          git clone --depth 1 --quiet https://github.com/anomalyco/models.dev /tmp/models.dev || true
+          node tools/keep.ts /tmp/memory $([ -d /tmp/models.dev/providers ] && echo /tmp/models.dev) --write | tee "$GITHUB_STEP_SUMMARY"
+      - name: Put it out, once the tests pass
+        if: steps.turn.outputs.written != ''
+        env: { WHY: "${{ steps.turn.outputs.written }}" }
+        run: |
+          npm test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data v2
+          git commit -q -m "Facts, $(date -u +%F): $WHY"
+          git push -q origin HEAD:main
+      - name: Remember
+        run: |
+          B=$(git hash-object -w /tmp/memory/memory.json)
+          T=$(printf '100644 blob %s\tmemory.json\n' "$B" | git mktree)
+          C=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$T" -m "Seen $(date -u +%F)")
+          git push -q -f origin "$C:refs/heads/memory"
+      - name: Keep the one list of what waits to be read
+        env: { GH_TOKEN: "${{ github.token }}", ACT: "${{ steps.turn.outputs.act }}" }
+        run: |
+          gh label create to-read --color 0aa574 --description "Pages that somebody should read again" 2>/dev/null || true
+          tail -n +2 /tmp/memory/report.md | head -c 60000 > /tmp/body.md
+          TITLE=$(head -1 /tmp/memory/report.md)
+          N=$(gh issue list --label to-read --state open --json number --jq '.[0].number // empty')
+          if [ "$ACT" = true ]; then
+            if [ -n "$N" ]; then gh issue edit "$N" --title "$TITLE" --body-file /tmp/body.md; else gh issue create --label to-read --title "$TITLE" --body-file /tmp/body.md; fi
+          elif [ -n "$N" ]; then gh issue close "$N" --comment "Nothing waits to be read."; fi
