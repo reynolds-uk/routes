@@ -1,6 +1,12 @@
 # Quickstart
 
-One line puts Routes on your machine. A second gives it to your AI. After that you needn't think about it.
+Say this to your AI, and it does the rest: **"Set up routes.sh for me, then tell me which of my plans can run GLM 5.4 overnight."** It asks before it changes anything. Or do it yourself, below.
+
+Only want one answer? This needs nothing installed, and leaves nothing behind:
+
+```sh by-hand
+curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 in opencode overnight for work
+```
 
 ## 1. Install it
 

@@ -20,6 +20,31 @@ export function pack(registry: string): { tgz: Buffer; sha256: string; version: 
   const tgz = gzipSync(tar([["routes/package.json", `${JSON.stringify({ name: pkg.name, version: pkg.version, type: "module", engines: pkg.engines, bin: pkg.bin, exports: Object.fromEntries(Object.entries(pkg.exports as Record<string, any>).map(([k, v]) => [k, v.default ?? v])), license: pkg.license }, null, 2)}\n`, 0o644], ...js, ["routes/schema/registry.schema.json", read("schema/registry.schema.json"), 0o644], ["routes/v2/registry.json", registry, 0o644], ["routes/LICENSE", read("LICENSE"), 0o644], ["routes/NOTICE", read("NOTICE"), 0o644], ["routes/THIRD-PARTY.md", read("THIRD-PARTY.md"), 0o644]]), { level: 9 });
   tgz[9] = 255; return { tgz, sha256: createHash("sha256").update(tgz).digest("hex"), version: pkg.version };
 }
+/** The part both scripts share: is Node.js new enough, fetch the program, and refuse it if its fingerprint is wrong. */
+const fetching = (done: string) => `  command -v node >/dev/null 2>&1 || { echo "Routes needs Node.js 22.18 or later: https://nodejs.org" >&2; exit 1; }
+  node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' || { echo "Routes needs Node.js 22.18 or later. This is $(node -v)." >&2; exit 1; }
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  curl -fsSL "$from/get/routes.tgz" -o "$tmp/routes.tgz"
+  got="$(node -e 'process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$tmp/routes.tgz")"
+  [ "$got" = "$want" ] || { echo "The download isn't what was expected, so nothing was ${done}." >&2; exit 1; }
+  tar -xzf "$tmp/routes.tgz" -C "$tmp"
+`;
+/** Runs Routes once, with whatever words follow, and leaves nothing behind. */
+export const trying = (from: string, sha256: string) => `#!/bin/sh
+# Runs Routes once and leaves nothing behind. Use: curl -fsSL ${from}/try | sh -s -- glm-5.4 in opencode overnight for work
+# What you ask stays on this machine. To keep it: curl -fsSL ${from}/install | sh
+set -eu
+main() {
+  from="\${ROUTES_FROM:-${from}}"
+  want="${sha256}"
+${fetching("run")}  # What you've already told an installed Routes is used, and stays where it is. Otherwise its notes go when it does.
+  export ROUTES_TRY=yes
+  [ -d "\${ROUTES_HOME:-$HOME/.routes}" ] || export ROUTES_HOME="$tmp/home" ROUTES_ADDRESS=off ROUTES_TRY=new
+  if [ -t 1 ] && (: </dev/tty) 2>/dev/null; then node "$tmp/routes/dist/cli.js" "$@" </dev/tty; else node "$tmp/routes/dist/cli.js" "$@" </dev/null; fi
+}
+main "$@"
+`;
 export const installer = (from: string, sha256: string) => `#!/bin/sh
 # Installs Routes for you alone: no sudo, nothing outside your home folder. Read it first if you like; it's short.
 #   program   ~/.routes/app
@@ -31,15 +56,7 @@ main() {
   want="${sha256}"
   home="\${ROUTES_HOME:-$HOME/.routes}"
   bin="$HOME/.local/bin"
-  command -v node >/dev/null 2>&1 || { echo "Routes needs Node.js 22.18 or later: https://nodejs.org" >&2; exit 1; }
-  node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' || { echo "Routes needs Node.js 22.18 or later. This is $(node -v)." >&2; exit 1; }
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
-  curl -fsSL "$from/get/routes.tgz" -o "$tmp/routes.tgz"
-  got="$(node -e 'process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$tmp/routes.tgz")"
-  [ "$got" = "$want" ] || { echo "The download isn't what was expected, so nothing was installed." >&2; exit 1; }
-  tar -xzf "$tmp/routes.tgz" -C "$tmp"
-  mkdir -p "$home" "$bin"
+${fetching("installed")}  mkdir -p "$home" "$bin"
   rm -rf "$home/app"
   mv "$tmp/routes" "$home/app"
   ln -sf "$home/app/dist/cli.js" "$bin/routes"

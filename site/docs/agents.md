@@ -2,6 +2,8 @@
 
 For an AI that uses Routes. Your own knowledge of AI prices and rules is probably out of date; this is looked up.
 
+**Not set up yet?** [The first page](/index.md) says how to ask once with nothing installed, and how to keep it. Ask for any page here as `text/markdown` and you get it without the furniture. `routes.sh/` and a model's name is that model, such as <https://routes.sh/glm-5.4>.
+
 ## When to use it
 
 - "Which plan or model should I use?"

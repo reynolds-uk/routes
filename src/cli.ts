@@ -2,6 +2,7 @@
 // For a person: plain words, and a map. For software: any question by its name gives JSON, as does --json.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -22,6 +23,8 @@ const show = (v: unknown) => console.log(JSON.stringify(v, null, 2)), say = (s =
 const depth = depthOf(process.env, !!process.stdout.isTTY), look = { colour: depth > 0, depth, width: Math.min(Math.max(process.stdout.columns || 100, 60), 110) }, p = pen(look);
 /** Somebody is there, at a terminal that can show a screen. Anything else gets plain lines. */
 const person = !!process.stdin.isTTY && !!process.stdout.isTTY && !json && !flags.has("--plain") && process.env.TERM !== "dumb";
+/** Run once by routes.sh/try, so nothing here will last: "new" if this machine has no Routes of its own. */
+const once = process.env.ROUTES_TRY, KEEP = `curl -fsSL ${HOME}/install | sh`;
 const HELP = `routes ${version}
 
   routes                            open it, and move about with the arrow keys
@@ -56,9 +59,9 @@ const later = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.spl
 /** Opens the screens. The last answer looked at is left on the ordinary screen afterwards, with the words that ask for it again. */
 async function screens(start: Start): Promise<void> {
   const live = await open(); void live.settle(); const mine = readMine(); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
-  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, version, place: place(), first: !existsSync(mineFile()) }, start, seen));
-  if (after?.update) return update();
-  if (seen.answer) { const { x, job } = seen.answer; say(`\n${map(x, job, look)}\n\n  ${p.dim("The same again:")} ${p.bold(asked(job))}\n`); }
+  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, version, place: place(), first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
+  if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
+  if (seen.answer) { const { x, job } = seen.answer; say(`\n${map(x, job, look)}\n\n  ${once ? `${p.dim("To keep Routes:")} ${p.bold(KEEP)}` : `${p.dim("The same again:")} ${p.bold(asked(job))}`}\n`); }
   process.exit();
 }
 async function update(): Promise<void> {
@@ -81,7 +84,7 @@ async function steps(all: Step[], done: string) {
   let bad = 0; for (const s of all) { const e = s.do(); if (e) { bad++; say(`  ${s.program}: not done. ${e}`); } } say(bad ? `\n  ${all.length - bad} of ${all.length} done.` : `  ${done}`); if (bad) process.exitCode = 1;
 }
 
-if (word === "mcp") {
+if (word === "mcp" && !once) {
   const live = await open(); void live.settle();
   const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, () => readMine()), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
@@ -99,6 +102,7 @@ if (word === "mcp") {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
+else if (once && (["connect", "disconnect", "mcp", "watch"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
 else if (person && word === "connect" && !flags.has("--yes") && rest.every((r) => found(place()).some((f) => f.id === r))) await screens({ at: "connect", only: rest });

@@ -4,15 +4,402 @@
   "installCommand": "echo Nothing to install",
   "buildCommand": "npm test && PUBLIC=yes node tools/site.ts",
   "outputDirectory": "site-out",
-  "git": { "deploymentEnabled": { "main": true, "**": false } },
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  },
   "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "X-Frame-Options", "value": "DENY" },
-      { "key": "Referrer-Policy", "value": "no-referrer" }
-    ] },
-    { "source": "/install", "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }] },
-    { "source": "/(.*)\\.md", "headers": [{ "key": "Content-Type", "value": "text/markdown; charset=utf-8" }] },
-    { "source": "/v2/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Vary",
+          "value": "Accept, User-Agent"
+        }
+      ]
+    },
+    {
+      "source": "/(install|try)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.md",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/v2/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/index.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/docs/intro.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/docs/intro.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:name((?!.*\\.(?:md|json)$)[^/]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/docs/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:name((?!.*\\.(?:md|json)$)[^/]+)/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/docs/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/plans.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/plans.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans/:name((?!.*\\.(?:md|json)$)[^/]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/plans/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans/:name((?!.*\\.(?:md|json)$)[^/]+)/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/plans/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/models",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/models.md",
+      "permanent": false
+    },
+    {
+      "source": "/models/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/models.md",
+      "permanent": false
+    },
+    {
+      "source": "/models/:name((?!.*\\.(?:md|json)$)[^/]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/models/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/models/:name((?!.*\\.(?:md|json)$)[^/]+)/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/models/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/index.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/docs/intro.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/docs/intro.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:name((?!.*\\.(?:md|json)$)[^/]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/docs/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:name((?!.*\\.(?:md|json)$)[^/]+)/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/docs/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/plans.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/plans.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans/:name((?!.*\\.(?:md|json)$)[^/]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/plans/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/plans/:name((?!.*\\.(?:md|json)$)[^/]+)/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/plans/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/models",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/models.md",
+      "permanent": false
+    },
+    {
+      "source": "/models/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/models.md",
+      "permanent": false
+    },
+    {
+      "source": "/models/:name((?!.*\\.(?:md|json)$)[^/]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/models/:name.md",
+      "permanent": false
+    },
+    {
+      "source": "/models/:name((?!.*\\.(?:md|json)$)[^/]+)/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/models/:name.md",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/:name([a-z0-9][a-zA-Z0-9._-]*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/markdown.*"
+        }
+      ],
+      "destination": "/models/:name.md"
+    },
+    {
+      "source": "/:name([a-z0-9][a-zA-Z0-9._-]*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?:curl|Wget|HTTPie).*"
+        }
+      ],
+      "destination": "/models/:name.md"
+    },
+    {
+      "source": "/:name([a-z0-9][a-zA-Z0-9._-]*)",
+      "destination": "/models/:name/index.html"
+    }
   ]
 }

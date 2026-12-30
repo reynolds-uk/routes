@@ -6,7 +6,10 @@
 
 ```sh
 curl -fsSL https://routes.sh/install | sh     # macOS or Linux, Node.js 22.18 or later
+curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 in opencode overnight for work     # or ask once, with nothing installed
 ```
+
+Or say to your AI: *Set up routes.sh for me, then tell me which of my plans can run GLM 5.4 overnight.*
 
 ```
 $ routes glm-5.4 in opencode with me there for myself never spending extra

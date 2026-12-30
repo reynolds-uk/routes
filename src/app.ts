@@ -9,7 +9,7 @@ import { alike, APPS, card, day, HOME, jobWords, modelsNamed, planName, plansNam
 import { clip, mark, pad, rgb, shade, until, view, wide, wordmark, type Key, type Screen } from "./screen.ts";
 import { COLOURS } from "./colours.ts";
 
-export interface World { /** The newest facts held. Asked for each time, because they may move on while a screen is open. */ readonly routes: Routes; mine: Mine; version: string; newer?: string; place: Place; /** Nobody has used it on this machine yet. */ first?: boolean; save?: (m: Mine) => void; open?: (url: string) => void }
+export interface World { /** The newest facts held. Asked for each time, because they may move on while a screen is open. */ readonly routes: Routes; mine: Mine; version: string; newer?: string; place: Place; /** Nobody has used it on this machine yet. */ first?: boolean; /** Run once from routes.sh/try, so it offers to stay. */ trying?: boolean; save?: (m: Mine) => void; open?: (url: string) => void }
 /** What was last looked at, to be left on the ordinary screen afterwards; and whether the newer program was asked for. */
 export interface After { answer?: { x: any; job: Job }; update?: boolean }
 export type Start = { at: "home" } | { at: "job"; job: Job } | { at: "mine" } | { at: "connect"; only?: string[] } | { at: "disconnect" };
@@ -19,6 +19,8 @@ function ink(s: Screen) {
   const by = (pair: string[], plain: string) => (t: string) => { if (!s.depth) return t; const c = shade(rgb(pair[s.light ? 1 : 0]!), s.depth); return c ? `${c}${t}\x1b[39m` : `${plain}${t}\x1b[39;22m`; };
   return { go: by(GO, "\x1b[32m"), quiet: by(QUIET, "\x1b[2m"), warn: by(WARN, "\x1b[33m"), bold: (t: string) => s.depth ? `\x1b[1m${t}\x1b[22m` : t, of: (plan: string, t: string) => { const c = COLOURS[plan] ? shade(rgb(COLOURS[plan]!), s.depth) : ""; return c ? `${c}${t}\x1b[39m` : t; } };
 }
+/** The plan each program is most often used with. Its tiers are only listed first: nothing is ticked. */
+const OWN: Record<string, string> = { claude: "anthropic-claude", opencode: "opencode-go", codex: "openai-chatgpt", gemini: "google-ai", cursor: "x-subscription", grok: "x-subscription" };
 type Hint = [key: string, does: string];
 const MOVE: Hint = ["↑ ↓", "move"], BACK: Hint = ["esc", "back"];
 const usd = (t: string) => t.replace(/USD (?=\d)/g, "$"), tail = (m: string) => m.split("/").pop()!;
@@ -119,8 +121,9 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
   /** Which plans are paid for. */
   async function pays(only?: Plan, first = false): Promise<boolean> {
     const c = ink(s), all = tiers().filter((t) => !only || t.plan === only), plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const items = (typed: string): Item<string>[] => { const hit = all.filter((t) => plain(`${t.plan.company} ${t.plan.name} ${t.tier.name} ${t.name}`).includes(plain(typed))), out: Item<string>[] = []; let last: Plan | undefined; for (const t of [...hit].sort((a, b) => planName(a.plan).localeCompare(planName(b.plan)))) { if (t.plan !== last && !only) out.push({ label: `${c.of(t.plan.id, "━━")} ${c.bold(planName(last = t.plan))}`, value: "", head: true }); out.push({ label: t.tier.name, side: t.tier.price.amount === null ? "" : `$${t.tier.price.amount} a ${t.tier.price.per}`, value: t.tier.id }); } return out; };
-    const r = await ticks(s, { where: first ? `Set up${c.quiet(", 1 of 2")}` : only ? planName(only) : "What you pay for", say: [c.bold(only ? `Which ${only.name} do you pay for?` : "Which AI plans do you pay for?"), c.quiet(only ? "Your own plans come first in every answer." : "Your own plans come first in every answer. This is kept on this machine and goes nowhere else.")], items, on: new Set(w.mine.tiers), ...(only ? {} : { typing: "Type a name, such as claude" }), enter: first ? "next" : "save" });
+    const here = new Set(only ? [] : found(w.place).map((f) => OWN[f.id])), order = (p: Plan) => (p.tiers.some((t) => w.mine.tiers.includes(t.id)) ? 0 : here.has(p.id) ? 1 : 2);
+    const items = (typed: string): Item<string>[] => { const hit = all.filter((t) => plain(`${t.plan.company} ${t.plan.name} ${t.tier.name} ${t.name}`).includes(plain(typed))), out: Item<string>[] = []; let last: Plan | undefined; for (const t of [...hit].sort((a, b) => order(a.plan) - order(b.plan) || planName(a.plan).localeCompare(planName(b.plan)))) { if (t.plan !== last && !only) out.push({ label: `${c.of(t.plan.id, "━━")} ${c.bold(planName(last = t.plan))}${here.has(t.plan.id) ? c.quiet("  its program is on this machine") : ""}`, value: "", head: true }); out.push({ label: t.tier.name, side: t.tier.price.amount === null ? "" : `$${t.tier.price.amount} a ${t.tier.price.per}`, value: t.tier.id }); } return out; };
+    const r = await ticks(s, { where: first ? `Set up${c.quiet(", 1 of 2")}` : only ? planName(only) : "What you pay for", say: [c.bold(only ? `Which ${only.name} do you pay for?` : "Which AI plans do you pay for?"), c.quiet(only ? "Your own plans come first in every answer." : w.trying ? "Your own plans come first in every answer. They're forgotten when you leave, unless you keep Routes." : "Your own plans come first in every answer. This is kept on this machine and goes nowhere else.")], items, on: new Set(w.mine.tiers), ...(only ? {} : { typing: "Type a name, such as claude" }), enter: first ? "next" : "save" });
     if (!r) return false; w.mine.tiers = [...r]; keep(); return true;
   }
 
@@ -287,8 +290,8 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
       { label: "Find a way to a model", side: "look through them all", value: "model" }, { label: "Look up a plan", side: `${reg.plans.length} held, with prices and rules`, value: "plan" },
       { label: "Say what you pay for", side: own.length ? `${own.slice(0, 2).join(", ")}${own.length > 2 ? ` and ${own.length - 2} more` : ""}` : "nothing said yet", value: "mine" },
       { label: "See what's ending", side: next ? `next: ${next.what === "model" ? tail(next.name) : `an offer on ${next.stops_at}`}, ${day(next.on).replace(/ 20\d\d$/, "")}` : "", value: "ending" },
-      { label: "Let your AI ask for itself", side: on.length ? `connected: ${on.map((h) => h.name).join(", ")}` : here.length ? `${here.map((h) => h.name).join(", ")} found` : "no AI program found here", value: "connect" },
-      ...(w.newer ? [{ label: "Update Routes", side: `${w.newer} is out`, value: "update" }] : []),
+      w.trying ? { label: "Keep Routes on this machine", side: "then your AI can ask for itself", value: "update" } : { label: "Let your AI ask for itself", side: on.length ? `connected: ${on.map((h) => h.name).join(", ")}` : here.length ? `${here.map((h) => h.name).join(", ")} found` : "no AI program found here", value: "connect" },
+      ...(w.newer && !w.trying ? [{ label: "Update Routes", side: `${w.newer} is out`, value: "update" }] : []),
     ];
   }
 
