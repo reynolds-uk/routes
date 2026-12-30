@@ -50,7 +50,7 @@ Tick them with the space bar. Plans that Claude Code, Codex or OpenCode say you'
 routes connect
 ```
 
-It finds Claude Code, OpenCode, Codex, Gemini CLI and Grok Build (which was Cursor), lets you pick, shows every change, and makes none until you say so. `routes disconnect` takes it out again.
+It finds Claude Code, OpenCode, Codex, Gemini CLI and Grok Build (which was Cursor), lets you pick, shows every change, and makes none until you say so. The first three also tell Routes when they run out. `routes disconnect` takes it out again.
 
 Start your AI again. From now on it can ask for itself: before a job, at a limit, and when a model is on its way out.
 
@@ -67,6 +67,15 @@ routes do "Say in one line what this folder is for" --models glm-5.4,claude-opus
 ```
 
 It runs on a plan you already pay for, and asks once for what it can't know. [Carry a job on](/docs/carry-on/) says what moves it, and what stops it.
+
+## 6. Choose what happens when an AI runs out
+
+```sh by-hand
+routes tell test
+routes rules new
+```
+
+The first shows how you are told. The second asks a few questions, and writes your rules down: tell me, ask me, or go on by itself, and with what. [When an AI runs out](/docs/when-it-runs-out/) has the rest.
 
 ## No AI, only a script?
 

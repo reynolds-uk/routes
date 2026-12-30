@@ -1,6 +1,6 @@
 # Command line
 
-Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do` and `routes run` pass anything on: they give your task to the AI programs you already use.
+Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do`, `routes run` and `routes resume` pass anything on: they give your task to the AI programs you already use.
 
 ## Open it
 
@@ -8,7 +8,7 @@ Plain words for a person, JSON for software, and the same facts in both. Every q
 routes
 ```
 
-Type part of a model or a plan to find it, or move through the list with the arrow keys. From here you can also say what you pay for, see what is left of it, carry a job on, and connect your AI. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
+Type part of a model or a plan to find it, or move through the list with the arrow keys. From here you can also say what you pay for, see what is left of it, carry a job on, choose what happens when an AI runs out, and connect your AI. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
 
 Only a person at a terminal gets screens. In a script, a pipe or a build, and with `--plain` or `--json`, it only prints. Set `ROUTES_STILL=1` for no movement, or `NO_COLOR=1` for no colour.
 
@@ -20,7 +20,7 @@ routes glm-5.4 in opencode with me there for myself never spending extra
 routes glm-5.4 in my own program overnight for work --json
 ```
 
-Say as much of the job as you know. At a terminal it asks for the rest, with choices to pick from. **With a part left out, nothing is ever ready.**
+Say as much of the job as you know. At a terminal it asks for the rest, with choices to pick from. Ordinary English works too: `routes "can I use glm-5.4 while I sleep?"`. No AI reads it, so a part that isn't understood is told, not guessed. **With a part left out, nothing is ever ready.**
 
 ## Look up a plan or a family of models
 
@@ -72,7 +72,28 @@ It runs on a plan you already pay for. When that runs out, or the work doesn't p
 
 Each ends with a number a script can use: 0 for done, 75 for "everything is shut, try later", 130 if you stopped it, and 1 for anything else.
 
+## When an AI runs out
+
+| | |
+|---|---|
+| `routes resume` | Go on with what an AI had to leave in this folder, in another. `--dry` shows what it would be given |
+| `routes rules` | What happens here when one runs out, and what it could use now. `routes rules new` writes your own |
+| `routes tell` | How you are told. `routes tell test` tries it, and `routes tell phone` sets up your phone |
+
+[When an AI runs out](/docs/when-it-runs-out/) has the whole of it.
+
+## What a model costs by use
+
+```sh by-hand
+routes credits glm-5.4
+routes credits openrouter
+routes credits
+```
+
+The first gives who sells a model without a plan, and for how much. The second, what one seller has. The last, what your jobs have spent this month. See [Pay by use](/docs/pay-by-use/).
+
 ## Look after jobs of your own software
+
 
 
 When your own software makes the calls, name the one route it uses, in a `routes.json`:
@@ -123,6 +144,8 @@ routes check_use model=glm-5.4 application=opencode unattended=false business=fa
   | node -e 'const a = JSON.parse(require("fs").readFileSync(0)); console.log(a.routes.some((r) => r.status === "ready") ? "go" : "stop: " + a.answer)'
 ```
 
+A plan in `used_up`, or a code in `conditions_not_met`, that isn't recognised holds everything back until you say which was meant. What speaks against a use is never dropped for a spelling mistake.
+
 A question ends with an error only when it was wrong, or nothing by that name is held. **"No route is ready" is an answer, not an error.** `routes check` is the one that fails.
 
 ## Keep it fresh
@@ -130,6 +153,15 @@ A question ends with an error only when it was wrong, or nothing by that name is
 It looks for newer facts by itself, at most once a day. `routes refresh` looks now, and `routes rollback` goes back one. Only the facts are fetched that way.
 
 For a newer program, run `routes update`. It fetches the same [install script](/install), checks the download against its fingerprint, and keeps your plans.
+
+## Settings
+
+| Setting | Does |
+|---|---|
+| `ROUTES_LISTEN=off` | An AI program started with this tells Routes nothing when it runs out. For programs of yours that handle that themselves |
+| `ROUTES_TELL=off` | No notices and no questions on the screen |
+
+More are in [Registry and updates](/docs/registry/).
 
 ## Take it all away
 

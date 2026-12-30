@@ -21,7 +21,9 @@ This page runs the real engine in your browser. What you choose stays on this pa
 - **I use a coding agent.** [One line installs it, one more connects it](/docs/quickstart/), and it asks for itself.
 - **I live in a terminal.** [The command line](/docs/cli/).
 - **I'm building software.** [Keep checking](/docs/keep-checking/) shows an app that asks before every job.
-- **I want work to go on when a plan runs out.** [Carry a job on](/docs/carry-on/).
+- **My AI runs out in the middle of things.** [Be told, and go on in another](/docs/when-it-runs-out/).
+- **I want a job to go on by itself.** [Carry a job on](/docs/carry-on/).
+- **I pay for tokens, not a plan.** [Pay by use](/docs/pay-by-use/).
 - **I run an AI plan.** [A file for AI companies](/docs/plan-file/).
 - **I want a certain model.** [Pick it](/models/), and see which plans include it.
 - **I want to compare plans.** [See every plan](/plans/), [set two side by side](/compare/), or [find what else is like one](/docs/alternatives/).

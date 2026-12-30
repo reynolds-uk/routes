@@ -8,7 +8,7 @@ You need [Routes on your machine](/docs/quickstart/) and Codex.
 routes connect codex
 ```
 
-It shows what it will do and asks first. It does two things: adds Routes with Codex's own command, and writes a short skill file that tells it when to ask without being told. To do only the first yourself:
+It shows what it will do and asks first. It does three things: adds Routes with Codex's own command, writes a short skill file that tells it when to ask without being told, and lets Codex [tell Routes when it has run out](/docs/when-it-runs-out/). To do only the first yourself:
 
 ```sh by-hand
 codex mcp add routes -- "$HOME/.local/bin/routes" mcp
@@ -33,6 +33,10 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 | A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
 
 **Not tried by us yet.** The commands come from OpenAI's own page.
+
+## When it runs out
+
+Type `/hooks` in Codex once, and trust what Routes added: Codex asks that of any addition. It then tells Routes when it has run out, and the work can go on elsewhere. See [When an AI runs out](/docs/when-it-runs-out/).
 
 ## Take it out
 

@@ -52,6 +52,17 @@ routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --dry
 
 Under the line it says what the program itself said. Run that program by itself in the same folder, with the same model. Codex, for one, refuses to work in a folder without version control. A program that may not change files needs its own words for that, in `args`.
 
+## I wasn't told that my AI ran out
+
+1. `routes connect` again: it puts the listener in, and shows each change.
+2. Start the AI program again. In Codex, type `/hooks` and trust what Routes added.
+3. `routes tell test`. Nothing on a Mac? Look in System Settings, Notifications, for Script Editor.
+4. `routes resume` shows what was noted, even if no notice came.
+
+## My rules aren't followed
+
+`routes rules` says why. They count only once you have agreed to them on this machine, and one line that isn't understood stops all of them.
+
 ## The site or the program seems old
 
 `routes update` fetches the newest program, and `routes refresh` the newest facts. `routes --version` says what you have.

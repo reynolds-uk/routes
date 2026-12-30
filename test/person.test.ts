@@ -67,7 +67,7 @@ test("an old entry that points at something gone is put right", () => {
   const s = connect({ home: h, path: `${bin}:/usr/bin:/bin`, run: ["/n/node", "/r/cli.js", "mcp"] }, ["claude"])[0]!; assert.equal(s.do(), undefined); assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map((l) => l.split(" ")[1]), ["add", "remove", "add"]);
 });
 test("the install file is the same each time, and what doesn't match its fingerprint is refused", () => {
-  const a = pack(reg); assert.equal(a.sha256, pack(reg).sha256); assert.ok(a.tgz.length < 200_000, String(a.tgz.length)); const h = home(), sh = join(h, "bin"); mkdirSync(sh); mkdirSync(join(h, "get")); writeFileSync(join(h, "get/routes.tgz"), a.tgz);
+  const a = pack(reg); assert.equal(a.sha256, pack(reg).sha256); assert.ok(a.tgz.length < 300_000, String(a.tgz.length)); const h = home(), sh = join(h, "bin"); mkdirSync(sh); mkdirSync(join(h, "get")); writeFileSync(join(h, "get/routes.tgz"), a.tgz);
   const run = (sum: string) => spawnSync("sh", ["-c", installer(`file://${h}`, sum)], { env: { ...process.env, HOME: h, ROUTES_HOME: join(h, ".routes") }, encoding: "utf8" });
   const bad = run("0".repeat(64)); assert.equal(bad.status, 1); assert.ok(!existsSync(join(h, ".routes/app"))); const ok = run(a.sha256); assert.equal(ok.status, 0, ok.stderr); assert.match(execFileSync(join(h, ".local/bin/routes"), ["--version"], { encoding: "utf8" }), /^\d/); assert.equal(run(a.sha256).status, 0, "again, over itself");
 });

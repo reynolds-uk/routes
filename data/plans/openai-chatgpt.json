@@ -154,10 +154,10 @@
         "endpoints": []
       },
       "spending": {
-        "at_limit": "unknown",
+        "at_limit": "stops",
         "fact": {
           "is": "stated",
-          "text": "Plus and Pro can automatically use ChatGPT credits the person already holds. Whether credits can top themselves up was not found.",
+          "text": "Plus and Pro can automatically use ChatGPT credits the person already holds, and nothing else to pay with was found. Whether credits can top themselves up was not found, so look for that too.",
           "source": "https://learn.chatgpt.com/docs/pricing",
           "read": "2026-12-30"
         },

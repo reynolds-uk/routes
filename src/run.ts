@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { carry, ladder, noteLeft, Trouble, type Carried, type Job, type Rung, type Step, type Way } from "./carry.ts";
 import type { Found } from "./found.ts";
 import type { Routes } from "./index.ts";
+import { month, usd } from "./credits.ts";
 import { fileLedger, memoryLedger, stateFile, type State } from "./ledger.ts";
 import { codexLeft, drives, inProgram, type Runner } from "./programs.ts";
 import { day, HOME, pen, REPO, wrap, type Look } from "./say.ts";
@@ -13,25 +14,25 @@ import { and, heldPlans } from "./short.ts";
 import { left as leastLeft, meters } from "./signals.ts";
 import type { Mine } from "./mine.ts";
 
-export interface RunJob { id: string; models: string[]; task?: string; check?: string; kind?: string; unattended: boolean; business: boolean; no_extra_spend?: boolean; programs?: string[]; accept?: string[]; prefer?: string[]; conditions_met?: string[]; keep?: number; wait_minutes?: number; quiet_minutes?: number; check_minutes?: number; args?: Record<string, string[]>; with?: Record<string, string[]> }
-const KEYS: Record<string, string> = { id: "string", models: "strings", task: "string", check: "string", kind: "string", unattended: "boolean", business: "boolean", no_extra_spend: "boolean", programs: "strings", accept: "strings", prefer: "strings", conditions_met: "strings", keep: "number", wait_minutes: "number", quiet_minutes: "number", check_minutes: "number", args: "object", with: "object" };
+export interface RunJob { id: string; models: string[]; task?: string; check?: string; kind?: string; unattended: boolean; business: boolean; no_extra_spend?: boolean; programs?: string[]; accept?: string[]; prefer?: string[]; conditions_met?: string[]; credits?: Record<string, number>; keep?: number; wait_minutes?: number; quiet_minutes?: number; check_minutes?: number; args?: Record<string, string[]>; with?: Record<string, string[]> }
+const KEYS: Record<string, string> = { id: "string", models: "strings", task: "string", check: "string", kind: "string", unattended: "boolean", business: "boolean", no_extra_spend: "boolean", programs: "strings", accept: "strings", prefer: "strings", conditions_met: "strings", credits: "money", keep: "number", wait_minutes: "number", quiet_minutes: "number", check_minutes: "number", args: "object", with: "object" };
 /** What is wrong with a job in the file, in words that say how to put it right. A mistyped name is told, never ignored: it might be the one that forbids spending. */
 export function wrongWith(j: any): string | undefined {
   if (!j || typeof j !== "object" || typeof j.id !== "string" || !/^[\w .-]{1,60}$/.test(j.id)) return 'Each job needs an "id" of letters, numbers, spaces, dots or dashes.';
-  for (const [k, v] of Object.entries(j)) { const t = KEYS[k], ok = t === "strings" ? Array.isArray(v) && v.every((x) => typeof x === "string") : t === "object" ? !!v && typeof v === "object" && Object.values(v).every((x) => Array.isArray(x) && x.every((y) => typeof y === "string")) : typeof v === t; if (!t) return `"${j.id}": "${k}" isn't something a job has. It may have: ${Object.keys(KEYS).join(", ")}.`; if (!ok) return `"${j.id}": "${k}" must be ${{ strings: "a list of words", object: "lists of words by name", string: "words", boolean: "true or false", number: "a number" }[t]}.`; }
+  for (const [k, v] of Object.entries(j)) { const t = KEYS[k], ok = t === "money" ? !!v && typeof v === "object" && Object.values(v).every((x) => typeof x === "number" && x > 0) : t === "strings" ? Array.isArray(v) && v.every((x) => typeof x === "string") : t === "object" ? !!v && typeof v === "object" && Object.values(v).every((x) => Array.isArray(x) && x.every((y) => typeof y === "string")) : typeof v === t; if (!t) return `"${j.id}": "${k}" isn't something a job has. It may have: ${Object.keys(KEYS).join(", ")}.`; if (!ok) return `"${j.id}": "${k}" must be ${{ strings: "a list of words", object: "lists of words by name", money: "sellers by name, each with the most to spend in a month in US dollars", string: "words", boolean: "true or false", number: "a number" }[t]}.`; }
   if (!j.models?.length) return `"${j.id}" needs "models": the ones that will do, smallest first.`;
   for (const k of ["unattended", "business"]) if (typeof j[k] !== "boolean") return `"${j.id}" needs "${k}": true or false. Plans allow some uses and not others.`;
   return undefined;
 }
 export const isRun = (j: any) => !!j && typeof j === "object" && "models" in j;
-export const toJob = (r: Routes, j: RunJob, mine: Mine): Job => ({ id: j.id, models: j.models, unattended: j.unattended, business: j.business, noExtraSpend: j.no_extra_spend !== false, programs: j.programs ?? ["claude-code", "codex", "opencode"], mine: tiersOf(r, mine), have: [...mine.met, ...(j.conditions_met ?? [])], ...(j.accept ? { accept: j.accept } : {}), ...(j.prefer ? { prefer: j.prefer } : {}), kind: j.kind ?? j.id, ...(j.keep !== undefined ? { keep: j.keep } : {}), ...(j.wait_minutes ? { wait: j.wait_minutes } : {}) });
+export const toJob = (r: Routes, j: RunJob, mine: Mine): Job => ({ id: j.id, models: j.models, unattended: j.unattended, business: j.business, noExtraSpend: j.no_extra_spend !== false, programs: j.programs ?? ["claude-code", "codex", "opencode"], mine: tiersOf(r, mine), have: [...mine.met, ...(j.conditions_met ?? [])], ...(j.accept ? { accept: j.accept } : {}), ...(j.credits ? { credits: j.credits } : {}), ...(j.prefer ? { prefer: j.prefer } : {}), kind: j.kind ?? j.id, ...(j.keep !== undefined ? { keep: j.keep } : {}), ...(j.wait_minutes ? { wait: j.wait_minutes } : {}) });
 /** The plans saved, and those a program here is signed in to. Where a program doesn't say the size, any size of the plan has the same rules. */
-const tiersOf = (r: Routes, m: Mine) => [...new Set([...m.tiers, ...(m.found ?? []).map((f: Found) => f.tier.startsWith("plan:") ? r.registry.plans.find((p) => `plan:${p.id}` === f.tier)?.tiers[0]?.id : f.tier)].filter((x): x is string => !!x))];
+export const tiersOf = (r: Routes, m: Mine) => [...new Set([...m.tiers, ...(m.found ?? []).map((f: Found) => f.tier.startsWith("plan:") ? r.registry.plans.find((p) => `plan:${p.id}` === f.tier)?.tiers[0]?.id : f.tier)].filter((x): x is string => !!x))];
 
 const short = (m: string) => m.split("/").pop()!;
 /** A time as its owner would read it off their own clock. */
 export const clock = (t: string, now = Date.now()) => { const d = new Date(t), h = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5); return days === 0 ? h : days === 1 ? `${h} tomorrow` : `${h} on ${day(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`).replace(/ 20\d\d$/, "")}`; };
-const plain = (n: string) => n.replace(/^Anthropic |^OpenAI /, "").replace(/: (?:Anthropic's own Claude Code|OpenCode itself)$/, "");
+export const plain = (n: string) => n.replace(/^Anthropic |^OpenAI /, "").replace(/: (?:Anthropic's own Claude Code|OpenCode itself)$/, "");
 /** One step as one line. */
 export function stepLine(s: Step, o: Look, now = Date.now()): string {
   const c = pen(o), line = (mark: string) => `  ${c.of(s.way.plan, `━━━━━━${mark}`)}  ${c.bold(short(s.way.model))} on ${plain(s.way.name)}`;
@@ -43,9 +44,9 @@ export function plan(all: Rung[], o: Look, drive: (w: Pick<Way, "route" | "progr
   const c = pen(o), out: string[] = []; let first = true;
   for (const g of all) {
     out.push(`  ${c.bold(short(g.model))}${g.skipped ? c.dim(`  kept for last. ${g.skipped}`) : ""}`); const open = g.ways.filter(drive);
-    for (const w of open) { out.push(`    ${c.of(w.plan, "━━━━●")} ${plain(w.name)}${w.left !== undefined ? `, ${Math.round(w.left * 100)}% left` : ""}${first ? c.dim("  begins here") : ""}${w.accepted ? c.dim("  you accepted what isn't said") : ""}`); first = false; }
+    for (const w of open) { out.push(`    ${c.of(w.plan, "━━━━●")} ${plain(w.name)}${w.pays ? c.dim(`  ${usd(w.pays.row[1])} in, ${usd(w.pays.row[2])} out a million. ${usd(w.pays.most)} left of your limit`) : ""}${w.left !== undefined ? `, ${Math.round(w.left * 100)}% left` : ""}${first ? c.dim("  begins here") : ""}${w.accepted ? c.dim("  you accepted what isn't said") : ""}`); first = false; }
     const say = (plan_: string, sign: string, t: string, dim = "") => { const l = wrap(t, o.width - 10, "          ").split("\n"); out.push(`    ${c.of(plan_, sign)} ${l.join("\n")}`); if (dim) out.push(c.dim(`          ${wrap(dim, o.width - 10, "          ")}`)); };
-    for (const w of new Map(g.ways.filter((x) => !drive(x)).map((y) => [y.route, y])).values()) say(w.plan, "━━○  ", `${plain(w.name)}: Routes can't start this one by itself. Give it a command in "with".`);
+    for (const w of new Map(g.ways.filter((x) => !drive(x) && !(x.pays && open.some((y) => y.route === x.route))).map((y) => [y.route, y])).values()) say(w.plan, "━━○  ", `${plain(w.name)}: ${w.pays ? `${w.program === "codex" ? "Codex needs CODEX_API_KEY" : "Claude Code needs ANTHROPIC_API_KEY"} in your settings for this.` : w.program === "local" ? 'Ollama isn\'t on this machine. Give the command that runs it in "with", under "local".' : `Routes can't start this one by itself. Give it a command in "with".`}`);
     // A plan with a program Routes can start is spoken of through that program, so that nothing is asked twice.
     const can = g.shut.filter(drive), seen = new Set<string>(); for (const x of [...can, ...g.shut.filter((y) => !can.some((z) => z.route.split("/")[0] === y.route.split("/")[0]))]) {
       const plan_ = x.route.split("/")[0]!; if (seen.has(plan_ + x.why)) continue; seen.add(plan_ + x.why);
@@ -56,7 +57,7 @@ export function plan(all: Rung[], o: Look, drive: (w: Pick<Way, "route" | "progr
   return out.join("\n");
 }
 
-export interface Ctx { routes: () => Routes; mine: Mine; look: Look; json: boolean; say: (s?: string) => void; note: (s: string) => void; file: string; dry: boolean; again: boolean; /** Asks the person at the terminal one thing. Not there when nobody is. */ ask?: (q: string) => Promise<string>; save?: (met: string[]) => void }
+export interface Ctx { routes: () => Routes; mine: Mine; look: Look; json: boolean; say: (s?: string) => void; note: (s: string) => void; file: string; dry: boolean; again: boolean; /** Asks the person at the terminal one thing. Not there when nobody is. */ ask?: (q: string) => Promise<string>; save?: (met: string[]) => void; /** Told what came of the job, for whoever began it. */ done?: (r: Carried<string>) => void }
 const EXAMPLE = (models: string[]) => JSON.stringify({ jobs: [{ id: "tidy-tests", models, task: "task.md", check: "npm test", unattended: false, business: false, no_extra_spend: true }] }, null, 2);
 /** `routes run [id]`. 0: done. 75: nothing is open now, try later. 1: anything else. */
 export async function run(id: string | undefined, x: Ctx): Promise<number> {
@@ -69,12 +70,13 @@ export async function run(id: string | undefined, x: Ctx): Promise<number> {
   return perform(j, x, dirname(resolve(x.file)));
 }
 /** One job, and what to do if the file doesn't say. */
-async function perform(j: RunJob, x: Ctx, at: string, given?: string): Promise<number> {
-  const c = pen(x.look), ledger = fileLedger(), runner: Runner = { cwd: at, ...(j.args ? { args: j.args } : {}), ...(j.with ? { with: j.with } : {}), ...(j.quiet_minutes ? { quiet: j.quiet_minutes } : {}), onLeft: (p, m) => noteLeft(ledger, p, m) };
+export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Promise<number> {
+  const c = pen(x.look), ledger = fileLedger(), runner: Runner = { cwd: at, ...(j.args ? { args: j.args } : {}), ...(j.with ? { with: j.with } : {}), ...(j.quiet_minutes ? { quiet: j.quiet_minutes } : {}), onLeft: (p, m) => noteLeft(ledger, p, m), onSpend: (s, n) => { if (Number.isNaN(n)) { silent.add(s); return; } bill += n; ledger.change((l) => { const m = l.spent[s] ??= {}, k = month(Date.now()); m[k] = Math.round(((m[k] ?? 0) + n) * 1e6) / 1e6; }); } };
+  let bill = 0; const silent = new Set<string>();
   // The owner says something was put right: forget what was only guessed, and keep the times a company gave.
   if (x.again) ledger.change((s) => { for (const [k, o] of Object.entries(s.out)) if (o.guessed) delete s.out[k]; });
   let job = toJob(x.routes(), j, x.mine);
-  const lost = j.models.filter((m) => !x.routes().model(m)); if (lost.length) { x.note(`  Routes doesn't know ${and(lost.map((m) => `"${m}"`))}. See the names: routes models`); return 1; }
+  const sellers = x.routes().credits?.sellers ?? {}, lost = j.models.filter((m) => { const n = m.replace(/^program:[\w-]+:?/, ""); return n && !n.startsWith("local/") && !x.routes().model(n) && !sellers[n.split("/")[0]!]; }), odd = Object.keys(j.credits ?? {}).filter((s) => !sellers[s]); if (odd.length) { x.note(`  Routes knows no seller called ${and(odd.map((s) => `"${s}"`))}. See the names: routes credits`); return 1; } if (lost.length) { x.note(`  Routes doesn't know ${and(lost.map((m) => `"${m}"`))}. See the names: routes models`); return 1; }
   if (job.programs!.includes("codex") && x.mine.found?.some((f) => f.by === "Codex")) noteLeft(ledger, "openai-chatgpt", await codexLeft());
   if (!x.dry && x.ask) job = await settle(job, x, ledger, (w) => drives(w, runner));
   if (x.dry) { const l = ladder(x.routes(), job, ledger); if (x.json) x.say(JSON.stringify(l, null, 2)); else x.say(`\n  ${c.bold(j.id)}${c.dim("  Nothing was run.")}\n\n${plan(l, x.look, (w) => drives(w, runner))}\n`); return l.some((g) => g.ways.some((w) => drives(w, runner))) ? 0 : 75; }
@@ -89,9 +91,13 @@ async function perform(j: RunJob, x: Ctx, at: string, given?: string): Promise<n
       ledger, signal: halt.signal, ...(j.check ? { check: () => judge(j.check!, at, (j.check_minutes ?? 30) * 6e4) } : {}), onStep: (s) => { x.note(stepLine(s, x.look)); if (s.words) x.note(c.dim(`             It said: ${wrap(s.words, x.look.width, " ".repeat(13))}`)); }, onWait: (u) => x.note(c.dim(`  Everything is shut. Waiting until ${clock(u)}.`)), onTry: (w) => x.note(c.dim(`  ${short(w.model)} on ${plain(w.name)}, in ${w.program}`)),
     });
     if (halt.signal.aborted) { x.note("  Stopped."); return 130; }
+    x.done?.(r);
+    // Nothing said what it cost, so the limit can't be kept: that seller waits until its owner has looked.
+    for (const s of silent) ledger.change((l) => { l.out[`credits/${s}`] = { until: new Date(Date.now() + 30 * 864e5).toISOString(), why: "pay", guessed: true }; }); if (silent.size) x.note(`  ${wrap(`What ${and([...silent])} took wasn't said, so your limit can't be kept there. It isn't used again until you look at your account and add --again.`, x.look.width - 2, "  ")}`);
+    if (bill) x.note(c.dim(`  Spent by credit: ${usd(bill)}, as reckoned here. The seller's own figure is the true one.`));
     // Shut until its owner does something is not the same as shut until a time.
     const later = (r.shut ?? []).filter((y) => y.until), hands = later.filter((y) => /^It (needs you|asks for pay)/.test(y.why)), wait = hands.length < later.length;
-    if (x.json) x.say(JSON.stringify({ job: j.id, ...r, minutes: Math.round((Date.now() - started) / 6000) / 10 }, null, 2)); else { if (r.value !== undefined && r.ok) x.say(r.value); x.note(`\n  ${r.ok ? c.bold(`Done by ${short(r.way!.model)}, on ${plain(r.way!.name)}.`) : r.why === "no_way_open" && !wait ? "Nothing can go on without you." : r.why !== "nothing_allowed" ? r.say : !job.mine.length ? "No plan of yours is known on this machine." : r.shut?.some((y) => y.settle && drives(y, runner)) ? "It can't begin until this is settled." : r.say}${r.again && wait ? ` The first opens at ${clock(later.filter((y) => !hands.includes(y)).map((y) => y.until!).sort()[0]!)}.` : ""}${hands.length ? `\n${[...new Map(hands.map((y) => [y.why + y.name, y])).values()].map((y) => `  ${plain(y.name)}: ${y.why}`).join("\n")}\n  Put that right, then ask again with --again.` : ""}`); if (r.why === "nothing_allowed") x.note(!job.mine.length ? `  Sign in to its program, or say what you pay for: ${c.bold("routes mine")}` : `\n${plan(ladder(x.routes(), job, ledger), x.look, (w) => drives(w, runner))}`); }
+    if (x.json) x.say(JSON.stringify({ job: j.id, ...r, minutes: Math.round((Date.now() - started) / 6000) / 10 }, null, 2)); else { if (r.value !== undefined && r.ok) x.say(r.value); x.note(`\n  ${r.ok ? c.bold(`Done by ${short(r.way!.model)}, on ${plain(r.way!.name)}.`) : r.why === "no_way_open" && !wait ? "Nothing can go on without you." : r.why !== "nothing_allowed" ? r.say : !job.mine.length ? "No plan of yours is known on this machine." : r.shut?.some((y) => y.settle && drives(y, runner)) ? "It can't begin until this is settled." : r.say}${r.again && wait ? ` The first opens at ${clock(later.filter((y) => !hands.includes(y)).map((y) => y.until!).sort()[0]!)}.` : ""}${wait ? `\n${[...new Map(later.filter((y) => !hands.includes(y)).map((y) => [y.name + y.why, y])).values()].slice(0, 6).map((y) => `  ${plain(y.name)}: ${y.why}${y.until !== r.again ? ` Opens ${clock(y.until!)}.` : ""}`).join("\n")}` : ""}${hands.length ? `\n${[...new Map(hands.map((y) => [y.why + y.name, y])).values()].map((y) => `  ${plain(y.name)}: ${y.why}`).join("\n")}\n  Put that right, then ask again with --again.` : ""}`); if (r.why === "nothing_allowed") x.note(!job.mine.length ? `  Sign in to its program, or say what you pay for: ${c.bold("routes mine")}` : `\n${plan(ladder(x.routes(), job, ledger), x.look, (w) => drives(w, runner))}`); }
     return r.ok ? 0 : r.why === "no_way_open" ? 75 : 1;
   } finally { rmSync(lock, { recursive: true, force: true }); process.off("SIGINT", leave); process.off("SIGTERM", leave); }
 }
@@ -106,12 +112,13 @@ async function settle(job: Job, x: Ctx, ledger: ReturnType<typeof fileLedger>, d
 }
 /** `routes do "..."`: one job, said in one line. What isn't said is asked, if somebody is there. */
 export async function once(argv: string[], x: Ctx): Promise<number> {
-  const says: string[] = [], o: Record<string, string | true> = {}, TAKES = ["models", "for", "check", "kind", "programs", "accept", "met"], SWITCH = ["alone", "may-spend", "dry", "again", "json", "plain"];
+  const says: string[] = [], o: Record<string, string | true> = {}, TAKES = ["models", "for", "check", "kind", "programs", "accept", "met", "credits"], SWITCH = ["alone", "may-spend", "dry", "again", "json", "plain"];
   for (let i = 0; i < argv.length; i++) { const m = /^--([\w-]+)(?:=([\s\S]*))?$/.exec(argv[i]!); if (!m) { says.push(argv[i]!); continue; } const k = m[1]!; if (SWITCH.includes(k)) o[k] = true; else if (TAKES.includes(k)) { const v = m[2] ?? argv[++i]; if (v === undefined) { x.note(`  --${k} needs a word after it.`); return 1; } o[k] = v; } else { x.note(`  --${k} isn't known here. There are: ${[...TAKES, ...SWITCH].map((y) => `--${y}`).join(", ")}.`); return 1; } }
   const list = (v: unknown) => String(v ?? "").split(/[,\s]+/).filter(Boolean), task = says.join(" ") || (process.stdin.isTTY ? "" : await text(process.stdin)); if (!task.trim()) { x.note(`  Say what to do: routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"`); return 1; }
   if (!o.models && x.ask) o.models = await x.ask("  Which models will do? Smallest first, such as glm-5.4, claude-opus-5-6: "); if (!list(o.models).length) { x.note("  Say which models will do, smallest first: --models glm-5.4,claude-opus-5-6"); return 1; }
   if (!o.for && x.ask) o.for = /^w/i.test((await x.ask("  Is it for yourself, or for work? [me/work] ")).trim()) ? "work" : "me"; if (o.for !== "me" && o.for !== "work") { x.note("  Say who it is for, because plans allow some uses and not others: --for me, or --for work"); return 1; }
-  const j: RunJob = { id: `do-${process.pid}`, kind: typeof o.kind === "string" ? o.kind : "one-off", models: list(o.models), business: o.for === "work", unattended: !!o.alone || !x.ask, no_extra_spend: !o["may-spend"], ...(typeof o.check === "string" ? { check: o.check } : {}), ...(o.programs ? { programs: list(o.programs) } : {}), ...(o.accept ? { accept: list(o.accept) } : {}), ...(o.met ? { conditions_met: list(o.met) } : {}) };
+  const credits = typeof o.credits === "string" ? Object.fromEntries(o.credits.split(",").map((y) => /^\s*([\w.-]+)\s*(?::|\s+up to\s+)\s*\$?(\d+(?:\.\d+)?)(?:\s+a month)?\s*$/i.exec(y)).map((m) => m ? [m[1]!.toLowerCase(), Number(m[2])] : ["", 0])) : undefined; if (credits && ("" in credits || Object.values(credits).some((n) => !(n > 0)))) { x.note("  Say whose credit and how much a month, in US dollars: --credits openrouter:5"); return 1; }
+  const j: RunJob = { id: `do-${process.pid}`, kind: typeof o.kind === "string" ? o.kind : "one-off", models: list(o.models), business: o.for === "work", unattended: !!o.alone || !x.ask, no_extra_spend: !o["may-spend"], ...(typeof o.check === "string" ? { check: o.check } : {}), ...(o.programs ? { programs: list(o.programs) } : {}), ...(o.accept ? { accept: list(o.accept) } : {}), ...(o.met ? { conditions_met: list(o.met) } : {}), ...(credits ? { credits } : {}) };
   return perform(j, { ...x, dry: x.dry || !!o.dry }, process.cwd(), task);
 }
 const text = async (s: NodeJS.ReadableStream) => { let t = ""; for await (const d of s) t += d; return t; };

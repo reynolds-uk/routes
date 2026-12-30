@@ -8,7 +8,7 @@ You need [Routes on your machine](/docs/quickstart/) and Claude Code.
 routes connect claude
 ```
 
-It shows what it will do and asks first. It does two things: adds Routes with Claude Code's own command, and writes a short skill file that tells it when to ask without being told. To do only the first yourself:
+It shows what it will do and asks first. It does three things: adds Routes with Claude Code's own command, writes a short skill file that tells it when to ask without being told, and lets Claude Code [tell Routes when it has run out](/docs/when-it-runs-out/). To do only the first yourself:
 
 ```sh by-hand
 claude mcp add --scope user routes -- "$HOME/.local/bin/routes" mcp
@@ -36,10 +36,10 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 
 ## When a plan runs out
 
-Claude Code can carry on by itself on your next plan: [Carry a job on](/docs/carry-on/). To see what is left as you work, set its status line to `routes left claude`.
+Routes hears it, tells you, and can carry the work on in Codex, OpenCode or on credit: [When an AI runs out](/docs/when-it-runs-out/). The line at the foot of Claude Code shows what is left, unless you have a line of your own: that stays.
 
 ## Take it out
 
-`routes disconnect`, or `claude mcp remove --scope user routes`.
+`routes disconnect` takes out all three. `claude mcp remove --scope user routes` takes out only the first.
 
 If it doesn't work: [Troubleshooting](/docs/troubleshooting/). See also [Claude Code on MCP](https://code.claude.com/docs/en/mcp).

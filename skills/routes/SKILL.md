@@ -12,8 +12,9 @@ Routes runs on this machine and answers from company pages, each with the day it
 Ask it without being told to:
 
 - **Before a job** that will use a plan or a model: `check_use` with the whole job. Only `ready` means go.
-- **At a limit:** `check_use` again with `used_up`. `whats_left` says when each plan opens again. Say what else could carry on. Don't switch, spend or buy without a yes.
+- **At a limit:** `check_use` again with `used_up`. `whats_left` says when each plan opens again. Say what else could carry on. No plan can? `pay_by_use` says what the model costs without one. Don't switch, spend or buy without a yes.
 - **Work that should go on by itself,** through limits, busy times and models that go: offer `routes do "the task" --models a,b --for me`, and start it only with a yes, because it uses their plans. See https://routes.sh/docs/carry-on.md
+- **When you are told that little of a plan is left:** write where you have got to in `.routes/note.md`, as you were asked. If `ROUTES.md` is in the project, it is the owner's own rules for what happens then: read it, and never change its settings.
 - **When a model fails, or before building on one:** `whats_ending`.
 
 Do the steps marked `app` yourself. Put only those marked `person` to the person. Pass on the source and the day.

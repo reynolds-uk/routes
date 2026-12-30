@@ -16,10 +16,19 @@ export const day = (d: string) => { const [y, m, n] = d.slice(0, 10).split("-").
 const usd = (s: string) => s.replace(/USD (?=\d)/g, "$");
 const days = (s: string) => s.replace(/\b20\d\d-\d\d-\d\d\b/g, (d) => day(d));
 
-const PLAIN: [RegExp, Partial<Job>][] = [[/\b(?:un-?attended|overnight|at night|alone|with nobody there)\b/, { unattended: true }], [/\b(?:attended|with me(?: there)?)\b/, { unattended: false }], [/\b(?:for )?(?:a |my |our )?(?:business|work|company)\b/, { business: true }], [/\b(?:for )?(?:myself|personal(?: use)?|me)\b/, { business: false }], [/\b(?:may|can) spend(?: extra| more)?\b/, { no_extra_spend: false }], [/\b(?:no|never|without)(?: spending| spend)?(?: extra| more)(?: spending| spend)?\b/, { no_extra_spend: true }]];
+const PLAIN: [RegExp, Partial<Job>][] = [[/\b(?:un-?attended|overnight|at night|all night|alone|(?:with )?(?:nobody|no one) (?:there|here|watching)|while i(?: a|')?m? ?(?:sleep(?:ing)?|away|out|asleep)|on a (?:timer|schedule)|scheduled|in the background)\b/, { unattended: true }], [/\b(?:attended|with me(?: (?:there|here|watching))?|while i(?: a|')?m? ?(?:watch(?:ing)?|there|here|working))\b/, { unattended: false }], [/\b(?:for|at) (?:a |my |our |the )?(?:business|work|company)\b|\b(?:business|commercial|work) (?:use|job|project)\b|\bbusiness\b/, { business: true }], [/\bfor me\b|\b(?:for )?(?:myself|personal(?: use)?)\b/, { business: false }], [/\b(?:may|can) spend(?: extra| more)?\b/, { no_extra_spend: false }], [/\b(?:no|never|without)(?: spending| spend)?(?: extra| more)(?: spending| spend)?\b/, { no_extra_spend: true }]];
 const TOOL: [RegExp, string][] = [[/\bmy own (?:program|software|app|code)\b|\bcustom\b|\bmy app\b/, "custom"], [/\bopen ?code\b/, "opencode"], [/\bclaude[ -]code\b/, "claude-code"], [/\bcodex\b/, "codex"], [/\bgrok[ -]build\b|\bcursor\b/, "grok-build"]];
 /** "glm-5.4 in opencode overnight for work" -> a job. Only what was really said is filled in; what wasn't understood is given back. */
+const FILL = new Set("in on with for and use used using a an the to can could may might will would should i we you it is are am be do does did my our your me us which what how who whose where of plan plans subscription subscriptions model models ai run runs running work works allow allowed allows have has get if so please tell show that this there from by at any one go job jobs task ok okay possible able still just let make".split(" "));
+/** A question in ordinary words that is really one of the commands. Only plain cases: anything else is looked up as a model or a plan. */
+export function meant(words: string): string[] | undefined {
+  const s = words.toLowerCase().replace(/[?!.]+$/, "").replace(/’/g, "'").trim(), like = /^(?:what(?:'s| is| else is| other plans are)|which (?:plans|subscriptions) are|is there anything|anything)(?: else)?\s*(?:like|similar to|an alternative to)\s+(.+)$/.exec(s); if (like) return ["like", like[1]!];
+  if (/^(?:what(?:'s| is| have i got| do i have)|how much (?:do i have|have i got|is))\b.*\bleft\b/.test(s)) return ["left"]; if (/^(?:what|which)\b.*\b(?:ending|retiring|going away|being retired|stopping)\b/.test(s)) return ["ending"];
+  if (/^(?:what|which) (?:are )?(?:my plans|plans do i (?:have|pay for)|do i pay for)$/.test(s)) return ["mine"]; if (/^(?:what|which) plans (?:are there|do you (?:have|hold|know))$/.test(s)) return ["plans"];
+  const cost = /^(?:how much (?:does|is|would)|what does|what would|what's the price of|what is the price of)\s+(.+?)(?:\s+cost)?(?:\s+(?:by use|without a (?:plan|subscription)|by the token|on credits?))?$/.exec(s); if (cost && /cost|how much|price/.test(s)) return ["credits", cost[1]!]; return undefined;
+}
 export function readJob(r: Routes, words: string[]): { job?: Job; lost: string[] } {
+  words = words.join(" ").replace(/[?!"“”,;]+/g, " ").replace(/\.(?=\s|$)/g, " ").replace(/’/g, "'").trim().split(/\s+/);
   let s = ` ${words.join(" ").toLowerCase()} `; let model: string | undefined, named = "";
   const parts = words.join(" ").split(/\s+/);
   find: for (let n = Math.min(4, parts.length); n; n--) for (let i = 0; i + n <= parts.length; i++) for (const j of ["-", ""]) { const t = parts.slice(i, i + n).join(j), m = r.model(t) ?? r.model(t.replaceAll(".", "-")); if (m) { model = m; named = parts.slice(i, i + n).join(" ").toLowerCase(); break find; } }
@@ -28,7 +37,7 @@ export function readJob(r: Routes, words: string[]): { job?: Job; lost: string[]
   const job: Job = { model: model.split("/").pop()!.toLowerCase() }; if (r.model(job.model) !== model) job.model = model;
   for (const [re, to] of TOOL) if (re.test(s)) { job.application = to; s = s.replace(re, " "); break; }
   for (const [re, part] of PLAIN) if (re.test(s)) { for (const [k, v] of Object.entries(part)) if (!(k in job)) (job as any)[k] = v; s = s.replace(re, " "); }
-  return { job, lost: s.split(/\s+/).filter((w) => w && !["in", "on", "with", "for", "and", "use", "using", "a", "the", ",", "to"].includes(w)) };
+  return { job, lost: s.split(/\s+/).filter((w) => w && !FILL.has(w)) };
 }
 export const jobWords = (j: Job) => [j.model, j.application && `in ${APPS[j.application] ?? j.application}`, j.unattended === undefined ? "" : j.unattended ? "with nobody there" : "with you there", j.business === undefined ? "" : j.business ? "for a business" : "for yourself", j.no_extra_spend === undefined ? "" : j.no_extra_spend ? "never spending extra" : "may spend extra"].filter(Boolean).join(", ");
 

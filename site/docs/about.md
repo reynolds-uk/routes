@@ -10,7 +10,7 @@ Nobody. There are no adverts, no referral links and no sponsors, and no company 
 
 - It is read on the company's own page, and kept with the address and the day.
 - When the page doesn't say, that is what is kept: **not said**. When nobody has looked, **not checked**. Neither counts as a yes.
-- What came from somebody else's list is marked **second-hand**. A rule known only that way never counts as a yes.
+- What came from somebody else's list is marked **second-hand**. A rule known only that way never counts as a yes. Every price by use is second-hand, from models.dev.
 - Words of praise are refused. So is anything that looks like a key.
 
 ## How it stays true
@@ -33,4 +33,4 @@ The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/ro
 
 ## What hasn't been proved
 
-No route has a recorded test with a real account yet. Carrying a job on has been tested with stand-ins for the AI programs. With the real ones we have seen only that Claude Code starts, and says when it isn't signed in. Asking Routes from inside Claude Code has been seen to work, on a Mac. The commands for OpenCode, Codex, Gemini CLI and Grok Build come from their makers' pages, and we haven't yet seen those answer. When that changes, these pages will say so.
+No route has a recorded test with a real account yet. Carrying a job on has been tested with stand-ins for the AI programs. With the real ones we have seen only that Claude Code starts, and says when it isn't signed in. Asking Routes from inside Claude Code has been seen to work, on a Mac. The real Claude Code has also told Routes that it ran out, against a stand-in server that said so. The commands for OpenCode, Codex, Gemini CLI and Grok Build come from their makers' pages, and we haven't yet seen those answer. When that changes, these pages will say so.

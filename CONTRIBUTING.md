@@ -22,6 +22,8 @@ You need Node.js 22.18 or later. Nothing else is installed.
 | `v2/registry.json` | All of it joined. Made by `npm run data`, never by typing |
 | `src/` | The engine, the command line and the MCP door. No package is needed to run it |
 | `src/carry.ts`, `run.ts`, `programs.ts`, `signals.ts`, `ledger.ts` | Carrying a job on: where it may go, the commands, how each AI program is started, what an error means, what is remembered |
+| `src/heard.ts`, `rules.ts`, `handover.ts`, `resume.ts`, `tell.ts` | When an AI runs out: what its program tells us, the owner's rules, the page for the next one, going on, and telling the owner |
+| `src/credits.ts`, `v2/credits.json` | Prices by use, made from models.dev by `tools/import-prices.mjs`, never by typing |
 | `schema/` | The shape of a plan, and of [the file a company can put out](https://routes.sh/docs/plan-file/) |
 | `test/held/` | Facts that don't move, so the program's tests don't break when a price does |
 | `site/`, `tools/` | The website, and what builds, checks and keeps it |
@@ -41,7 +43,9 @@ What you send in goes out under the same terms as the rest: [Apache 2.0](LICENSE
 ## Rules for the code
 
 - Answers come only from the registry. No network, no key, no question sent anywhere, and no AI inside.
-- Only `run` and `do` start another program, and only one the owner has. A key that would be billed is never passed on, and what a program said is shown, never kept.
+- `heard.ts` runs inside other people's work, often. It stays small, never fails loudly, never answers for the program that called it, and keeps no words of the work.
+- What speaks against a use (a plan that has run out, a condition that isn't met) is never dropped because it wasn't recognised. It holds everything back until it is settled.
+- Only `run`, `do` and `resume` start another program, and only one the owner has. A key that would be billed is never passed on, and what a program said is shown, never kept.
 - An error nobody has seen before gets one go elsewhere, then the job stops. When you learn what a company really sends, put it in `src/signals.ts` with a test.
 - What isn't known is never a yes.
 - Within `/v2/`, fields may be added but never removed, renamed or given a new meaning.

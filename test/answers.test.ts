@@ -1,16 +1,17 @@
 // What the strategy review of the 30th December found, and what it asked for.
 import "./held/use.ts";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { sound } from "../src/credits.ts";
 import { alternatives, findTier, TRAITS } from "../src/alternatives.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { answer, session } from "../src/mcp.ts";
 import { open } from "../src/open.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 
-const registry = JSON.parse(readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8")) as Registry;
-const R = (d = "2026-12-30") => new Routes(registry, new Date(`${d}T12:00:00Z`)), run = (n: string, a: object, d?: string) => runTool(R(d), n, a).result as any;
+const credits = sound(JSON.parse(readFileSync(new URL("./held/v2/credits.json", import.meta.url), "utf8")))!, registry = JSON.parse(readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8")) as Registry;
+const R = (d = "2026-12-30") => { const r = new Routes(registry, new Date(`${d}T12:00:00Z`)); r.credits = credits; return r; }, run = (n: string, a: object, d?: string) => runTool(R(d), n, a).result as any;
 const live = async () => open({ home: "/nonexistent-routes", address: false, now: () => new Date("2026-12-30T12:00:00Z") });
 const go = { model: "glm-5.4", application: "opencode", unattended: false, business: false, noExtraSpend: true, mine: [{ tier: "opencode-go-plus" }] }, OC = "opencode-go/opencode";
 
@@ -34,7 +35,7 @@ test("not paying for the plan, or having used it up, is never ready; parts left 
   assert.equal(R().one("vercel-token-pass/ordinary-key", {})!.may_spend_more, "yes");
 });
 test("every tool that shows a plan or route says when it is old, and is quiet when it isn't", () => {
-  const use: Record<string, object> = { whats_left: { owned_tiers: ["opencode-go-plus"] }, can_i_use: { model: "glm-5.4", owned_tiers: ["opencode-go-plus"] }, start_here: { owned_tiers: ["opencode-go-plus"] }, check_use: { model: "glm-5.4" }, find_alternatives: { to: "opencode-go-plus" }, find_routes: { model: "glm-5.4" }, find_models: { search: "glm" }, list_plans: {}, compare_tiers: { a: "opencode-go", b: "opencode-go-plus" }, get_connection: { route: OC }, get_changes: { since: "2026-12-30" }, whats_ending: { model: "claude-opus-4-5" }, get_evidence: { route: OC } };
+  const use: Record<string, object> = { whats_left: { owned_tiers: ["opencode-go-plus"] }, can_i_use: { model: "glm-5.4", owned_tiers: ["opencode-go-plus"] }, start_here: { owned_tiers: ["opencode-go-plus"] }, check_use: { model: "glm-5.4" }, find_alternatives: { to: "opencode-go-plus" }, find_routes: { model: "glm-5.4" }, pay_by_use: { model: "glm-5.4" }, find_models: { search: "glm" }, list_plans: {}, compare_tiers: { a: "opencode-go", b: "opencode-go-plus" }, get_connection: { route: OC }, get_changes: { since: "2026-12-30" }, whats_ending: { model: "claude-opus-4-5" }, get_evidence: { route: OC } };
   assert.deepEqual(Object.keys(use).sort(), TOOLS.map((t) => t.name).sort());
   for (const [n, a] of Object.entries(use)) { assert.equal(run(n, a).warning, undefined, `${n} now`); assert.match(run(n, a, "2027-02-28").warning ?? "", /./, `${n} two months on`); }
 });
@@ -115,7 +116,7 @@ test("older programs: the form goes out as a request, and other questions are an
 });
 test("news an app fails to take is told again; a job that didn't change is left in peace", async () => {
   const next = structuredClone(registry); next.built = "2026-12-31"; next.plans.find((p) => p.id === "opencode-go")!.tiers[1]!.price.amount = 50; let tries = 0;
-  const l = await open({ home: `/tmp/routes-watch-${process.pid}`, address: "https://example.test/r.json", hours: 0, get: (async () => new Response(JSON.stringify(next))) as unknown as typeof fetch, now: () => new Date("2026-12-31T12:00:00Z") });
+  const l = await open({ home: mkdtempSync("/tmp/routes-watch-"), address: "https://example.test/r.json", hours: 0, get: (async () => new Response(JSON.stringify(next))) as unknown as typeof fetch, now: () => new Date("2026-12-31T12:00:00Z") });
   const w = l.watch({ minutes: 0, flows: [{ id: "mine", route: OC, need: go }, { id: "other", route: "ollama-cloud/key", need: {} }], onNews: (n) => { assert.deepEqual(n.flows.map((f) => f.flow), ["mine"]); if (++tries === 1) throw new Error("busy"); } });
   await assert.rejects(w.tick()); await w.tick(); await w.tick(); assert.equal(tries, 2); w.stop();
 });

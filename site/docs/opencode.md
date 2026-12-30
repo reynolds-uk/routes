@@ -8,7 +8,7 @@ You need [Routes on your machine](/docs/quickstart/) and OpenCode.
 routes connect opencode
 ```
 
-It shows what it will do and asks first. It does two things: adds Routes with OpenCode's own command, and writes a short skill file that tells it when to ask without being told. To do only the first yourself:
+It shows what it will do and asks first. It does three things: adds Routes with OpenCode's own command, writes a short skill file that tells it when to ask without being told, and lets OpenCode [tell Routes when it has run out](/docs/when-it-runs-out/). To do only the first yourself:
 
 ```sh by-hand
 opencode mcp add routes --global -- "$HOME/.local/bin/routes" mcp
@@ -34,8 +34,12 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 
 **Not tried by us yet.** The commands come from OpenCode's own page.
 
+## When it runs out
+
+A small plugin, `~/.config/opencode/plugins/routes.js`, tells Routes when a session has failed, and the work can go on elsewhere. It works with version 1 and version 2 by their documents, and hasn't been tried by us in either. See [When an AI runs out](/docs/when-it-runs-out/).
+
 ## Take it out
 
-`routes disconnect` removes the skill file. Delete the `routes` entry from `~/.config/opencode/opencode.json` yourself: OpenCode's pages give no command for it.
+`routes disconnect` removes the skill file and the plugin. Delete the `routes` entry from `~/.config/opencode/opencode.json` yourself: OpenCode's pages give no command for it.
 
 If it doesn't work: [Troubleshooting](/docs/troubleshooting/). See also [OpenCode on MCP](https://opencode.ai/docs/mcp-servers/).

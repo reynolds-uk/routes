@@ -1,11 +1,11 @@
 // Puts Routes into the AI programs on this machine, and takes it out again. Each program's own command is used where it has one.
-// Every change is shown before it is made. Only two kinds of thing are ever written: the program's entry for Routes, and one
-// short skill file that tells it when to ask.
+// Every change is shown before it is made. Three kinds of thing are ever written: the program's entry for Routes, one short skill file
+// that tells it when to ask, and a few lines that let it tell Routes when it has run out. All of it comes out again with `routes disconnect`.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 
-export interface Place { home: string; path: string; run: string[] }
+export interface Place { home: string; path: string; run: string[]; /** The words that start the small listener. Not there: no listener is put in. */ hear?: string[] }
 export interface Step { program: string; say: string; do: () => string | undefined }
 const has = (p: Place, cmd: string) => p.path.split(delimiter).some((d) => d && existsSync(join(d, cmd)));
 const call = (p: Place, cmd: string[]) => { const r = spawnSync(cmd[0]!, cmd.slice(1), { env: { ...process.env, HOME: p.home, PATH: p.path }, encoding: "utf8", timeout: 60_000 }); return r.status === 0 ? undefined : (r.stderr || r.stdout || r.error?.message || "it gave no reason").trim().split("\n").at(-1)!.slice(0, 200); };
@@ -24,8 +24,9 @@ Routes runs on this machine and answers from company pages, each with the day it
 Ask it without being told to:
 
 - **Before a job** that will use a plan or a model: \`check_use\` with the whole job. Only \`ready\` means go.
-- **At a limit:** \`check_use\` again with \`used_up\`. \`whats_left\` says when each plan opens again. Say what else could carry on. Don't switch, spend or buy without a yes.
+- **At a limit:** \`check_use\` again with \`used_up\`. \`whats_left\` says when each plan opens again. Say what else could carry on. No plan can? \`pay_by_use\` says what the model costs without one. Don't switch, spend or buy without a yes.
 - **Work that should go on by itself,** through limits, busy times and models that go: offer \`routes do "the task" --models a,b --for me\`, and start it only with a yes, because it uses their plans. See https://routes.sh/docs/carry-on.md
+- **When you are told that little of a plan is left:** write where you have got to in \`.routes/note.md\`, as you were asked. If \`ROUTES.md\` is in the project, it is the owner's own rules for what happens then: read it, and never change its settings.
 - **When a model fails, or before building on one:** \`whats_ending\`.
 
 Do the steps marked \`app\` yourself. Put only those marked \`person\` to the person. Pass on the source and the day.
@@ -41,15 +42,61 @@ const entry = (p: Place, program: string, file: string, value: unknown | undefin
   if (typeof o !== "object" || !o || Array.isArray(o)) return `~/${file} isn't what was expected, so it was left alone`;
   o.mcpServers = { ...o.mcpServers }; if (value) o.mcpServers.routes = value; else delete o.mcpServers.routes; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, `${JSON.stringify(o, null, 2)}\n`); return undefined; } });
 
+const LISTENER = /[\\/]heard\.(?:js|ts)/, quoted = (w: string[]) => w.map((x) => /^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replaceAll("'", `'\\''`)}'`).join(" ");
+/** Changes one of a program's own JSON files. A file that isn't plain JSON is left alone, and the one before is kept beside it. */
+const alter = (f: string, name: string, how: (o: any) => string | undefined | false): string | undefined => {
+  let o: any = {}; const there = existsSync(f); if (there) { try { o = JSON.parse(readFileSync(f, "utf8") || "{}"); } catch { return `${name} isn't plain JSON, so it was left alone`; } } if (typeof o !== "object" || !o || Array.isArray(o)) return `${name} isn't what was expected, so it was left alone`;
+  const e = how(o); if (e) return e; if (e === false) return undefined; if (there) copyFileSync(f, `${f}.before-routes`); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, `${JSON.stringify(o, null, 2)}\n`); return undefined; };
+/** Everybody else's hooks stay as they are. Ours are taken out, and put in again only when asked. */
+const hooks = (o: any, events: Record<string, object> | undefined): string | false | undefined => {
+  if (o.hooks !== undefined && (typeof o.hooks !== "object" || !o.hooks || Array.isArray(o.hooks))) return "its hooks aren't in the form that was expected, so they were left alone"; let had = false; const all = { ...o.hooks };
+  for (const [k, v] of Object.entries<any>(all)) { if (!Array.isArray(v)) continue; const rest = v.map((g: any) => Array.isArray(g?.hooks) ? { ...g, hooks: g.hooks.filter((h: any) => !(typeof h?.command === "string" && LISTENER.test(h.command))) } : g).filter((g: any, i: number) => { const lost = Array.isArray(g?.hooks) && g.hooks.length < v[i].hooks.length; had ||= lost; return !lost || g.hooks.length; }); if (rest.length) all[k] = rest; else delete all[k]; }
+  if (!events && !had) return false; for (const [k, h] of Object.entries(events ?? {})) all[k] = [...(Array.isArray(all[k]) ? all[k] : []), { hooks: [h] }]; if (Object.keys(all).length) o.hooks = all; else delete o.hooks; return undefined; };
+const line = (o: any, hear: string[] | undefined): false | undefined => { const now = o.statusLine?.command, ours = typeof now === "string" && LISTENER.test(now), old = ours ? /--before (\S+)$/.exec(now)?.[1] : typeof now === "string" ? Buffer.from(now).toString("base64url") : undefined;
+  if (!hear) { if (!ours) return false; if (old) o.statusLine.command = Buffer.from(old, "base64url").toString(); else delete o.statusLine; return undefined; }
+  o.statusLine = { ...(o.statusLine ?? {}), type: "command", command: `${quoted([...hear, "line"])}${old ? ` --before ${old}` : ""}` }; return undefined; };
+/** OpenCode 2 reads `setup`, version 1 reads `server`, and the oldest want a plain function. */
+export const plugin = (hear: string[], old = false) => `// Put here by Routes (https://routes.sh), so that it hears when OpenCode has run out. It passes on the error, the folder and the session's number, on this
+// machine only, and changes nothing. To take it out: routes disconnect
+import { spawn } from "node:child_process";
+const [command, ...args] = ${JSON.stringify([...hear, "opencode"])};
+const tell = (o) => { try { const p = spawn(command, args, { stdio: ["pipe", "ignore", "ignore"] }); p.on("error", () => {}); p.stdin.on("error", () => {}); p.stdin.end(JSON.stringify({ hook_event_name: "SessionError", ...o })); p.unref(); } catch {} };
+const server = async (input) => ({ event: async ({ event }) => { if (event?.type !== "session.error") return; const e = event.properties?.error, d = e?.data ?? {}; if (!e || e.name === "MessageAbortedError") return; tell({ session_id: event.properties?.sessionID, cwd: input?.directory, provider: d.providerID, error: { status: d.statusCode, headers: d.responseHeaders, message: [d.message, d.responseBody].filter(Boolean).join(" ") } }); } });
+${old ? "export const Routes = server;" : `const setup = (ctx) => {
+  const stop = new AbortController();
+  void (async () => { try { for await (const event of ctx.event.subscribe({ signal: stop.signal })) {
+    if (event?.type !== "session.execution.failed") continue; const d = event.data ?? {}; let cwd = ctx.location?.directory, provider;
+    try { const got = await ctx.session.get({ sessionID: d.sessionID }), s = got?.data ?? got; cwd = s?.location?.directory ?? s?.directory ?? cwd; provider = s?.model?.providerID; } catch {}
+    tell({ session_id: d.sessionID, cwd, provider, error: { status: d.error?.status, message: [d.error?.type, d.error?.message].filter(Boolean).join(" ") } });
+  } } catch {} })();
+  return () => stop.abort();
+};
+export default { id: "routes", setup, server };`}
+`;
+/** What lets each program say that it has run out, and lets little being left be known in time. */
+function listen(p: Place, id: string, on: boolean): Step[] {
+  const hear = p.hear; if (on && !hear) return []; const h = (more: object = {}) => ({ type: "command", command: quoted([...hear!, id === "claude" ? "claude-code" : id]), timeout: 20, ...more }),
+    // A program run for one answer leaves straight after it says that it ended badly, and takes a slow listener with it. So the shell takes the message at once, and the listener works on behind it.
+    quick = (more: object = {}) => ({ ...h(more), command: `i=$(cat); (printf %s "$i" | nohup ${h().command} >/dev/null 2>&1 &)` });
+  if (id === "claude") { const f = join(p.home, ".claude/settings.json"), name = "~/.claude/settings.json"; return on ? [
+    { program: "Claude Code", say: `Let it tell Routes when it has run out, or little is left (hooks in ${name})`, do: () => alter(f, name, (o) => hooks(o, { StopFailure: quick(), UserPromptSubmit: h(), PostToolBatch: h() })) },
+    { program: "Claude Code", say: `Read what is left from the line at its foot. A line of your own stays as it is`, do: () => alter(f, name, (o) => line(o, hear)) }] : existsSync(f) && LISTENER.test(readFileSync(f, "utf8")) ? [{ program: "Claude Code", say: `Take the listener out of ${name}`, do: () => alter(f, name, (o) => { const a = hooks(o, undefined), b = line(o, undefined); return typeof a === "string" ? a : a === false && b === false ? false : undefined; }) }] : []; }
+  if (id === "codex") { const f = join(p.home, ".codex/hooks.json"), name = "~/.codex/hooks.json"; return on ? [{ program: "Codex", say: `Let it tell Routes when it has run out, or little is left (${name}). Codex asks you to trust this: type /hooks in it`, do: () => alter(f, name, (o) => hooks(o, { PostModelRequest: quick({ async: true }), UserPromptSubmit: h(), PostToolUse: h() })) }] : existsSync(f) && LISTENER.test(readFileSync(f, "utf8")) ? [{ program: "Codex", say: `Take the listener out of ${name}`, do: () => alter(f, name, (o) => hooks(o, undefined)) }] : []; }
+  if (id === "opencode") { const f = join(p.home, ".config/opencode/plugins/routes.js"), name = "~/.config/opencode/plugins/routes.js"; return on ? [{ program: "OpenCode", say: `Let it tell Routes when it has run out (${name})`, do: () => { const v = spawnSync("opencode", ["--version"], { env: { ...process.env, HOME: p.home, PATH: p.path }, encoding: "utf8", timeout: 20_000 }), [a = 9, b = 0, c = 0] = (/(\d+)\.(\d+)\.(\d+)/.exec(v.stdout ?? "")?.slice(1) ?? []).map(Number); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, plugin(hear!, a < 1 || (a === 1 && (b < 18 || (b === 18 && c < 29))))); return undefined; } }] : existsSync(f) ? [{ program: "OpenCode", say: `Delete ${name}`, do: () => { rmSync(f); return undefined; } }] : []; }
+  return [];
+}
+/** Whether a program here tells Routes when it has run out. */
+export const listening = (p: Place, id: string) => { const f = join(p.home, { claude: ".claude/settings.json", codex: ".codex/hooks.json", opencode: ".config/opencode/plugins/routes.js" }[id] ?? "none"); return existsSync(f) && LISTENER.test(readFileSync(f, "utf8")); };
+
 export function found(p: Place) {
   return [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Grok Build (Cursor)"], ["grok", "Grok Build"]].filter(([cmd]) => has(p, cmd!) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
 }
 export function connect(p: Place, only?: string[]): Step[] {
   const on = found(p).filter((f) => !only?.length || only.includes(f.id)), is = (id: string) => on.some((f) => f.id === id), // An older entry by the same name is put right, not left pointing at something that has gone.
     run = (program: string, cmd: string[], out?: string[]): Step => ({ program, say: `Run: ${cmd.join(" ").replaceAll(p.home, "~")}`, do: () => { const e = call(p, cmd); return e && out && /exist/i.test(e) && !call(p, out) ? call(p, cmd) : e; } }), out: Step[] = [];
-  if (is("claude")) out.push(run("Claude Code", ["claude", "mcp", "add", "--scope", "user", "routes", "--", ...p.run], ["claude", "mcp", "remove", "--scope", "user", "routes"]), skill(p, "Claude Code", ".claude"));
-  if (is("opencode")) out.push(run("OpenCode", ["opencode", "mcp", "add", "routes", "--global", "--", ...p.run]));
-  if (is("codex")) out.push(run("Codex", ["codex", "mcp", "add", "routes", "--", ...p.run], ["codex", "mcp", "remove", "routes"]));
+  if (is("claude")) out.push(run("Claude Code", ["claude", "mcp", "add", "--scope", "user", "routes", "--", ...p.run], ["claude", "mcp", "remove", "--scope", "user", "routes"]), skill(p, "Claude Code", ".claude"), ...listen(p, "claude", true));
+  if (is("opencode")) out.push(run("OpenCode", ["opencode", "mcp", "add", "routes", "--global", "--", ...p.run]), ...listen(p, "opencode", true));
+  if (is("codex")) out.push(run("Codex", ["codex", "mcp", "add", "routes", "--", ...p.run], ["codex", "mcp", "remove", "routes"]), ...listen(p, "codex", true));
   const shared = [is("opencode") && "OpenCode", is("codex") && "Codex", (is("cursor") || is("grok")) && "Grok Build"].filter((x): x is string => !!x); if (shared.length) out.push(skill(p, shared.join(", ").replace(/, ([^,]+)$/, " and $1"), ".agents"));
   if (is("gemini")) out.push(run("Gemini CLI", ["gemini", "mcp", "add", "--scope", "user", "routes", ...p.run]));
   // Grok Build was Cursor until November 2026. Its window keeps Cursor's file, and its terminal reads that file too.
@@ -65,6 +112,7 @@ export function disconnect(p: Place): Step[] {
   if (is("cursor") && existsSync(join(p.home, ".cursor/mcp.json"))) out.push(entry(p, "Grok Build (Cursor)", ".cursor/mcp.json", undefined));
   else if (is("grok")) out.push({ program: "Grok Build", say: "Run: grok mcp remove routes", do: () => call(p, ["grok", "mcp", "remove", "routes"]) });
   if (is("opencode")) out.push({ program: "OpenCode", say: "Its pages give no command for this", do: () => "take the routes entry out of ~/.config/opencode/opencode.json yourself" });
+  for (const id of ["claude", "codex", "opencode"]) out.push(...listen(p, id, false));
   for (const d of [".claude", ".agents"]) if (existsSync(join(p.home, d, "skills/routes/SKILL.md"))) out.push({ program: "Skill", say: `Delete ~/${d}/skills/routes`, do: () => { rmSync(join(p.home, d, "skills/routes"), { recursive: true }); return undefined; } });
   return out;
 }

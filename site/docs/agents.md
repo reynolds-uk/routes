@@ -19,6 +19,7 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 - Before something is really set up or run: `check_use`. Give **the whole job**: model, application, unattended, business, no_extra_spend. With one left out, nothing is ever ready. Add owned_tiers.
 - At a limit: `check_use` again, with the plan in `used_up`. `whats_left` says when each plan opens again.
 - Work that should go on by itself, through limits and models that go: offer `routes do`, in one line, or write a job for `routes run`. Both use up the person's plans, so only with a yes. With nobody at the terminal it asks nothing: show the person what `--dry` says is unsettled, and add a code with `--met` only once they have said so. [How](/docs/carry-on/).
+- No plan can, or they are all out: `pay_by_use` says who sells the model by use, and for how much. Never spend without a yes.
 - Something like a plan: `find_alternatives`. Two side by side: `compare_tiers`.
 - Setting one up: `get_connection`. Doubts: `get_evidence`. News: `get_changes`.
 - Before building on a model, or when one is missing: `whats_ending`. A plan can drop a model long before its maker does.
@@ -30,7 +31,13 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 - Only `ready` means go. **Never say yes for the person, and never guess a code.**
 - `uncertain` can't be settled by asking. Read the company's page, or say it isn't known.
 - If there is a `warning`, don't state those facts as current.
-- Look at `not_recognised`: a plan listed there wasn't counted.
+- Look at `not_recognised`: a plan listed there wasn't counted. With `not_understood`, something said against the use wasn't clear, so nothing is ready until you settle it.
+
+## When little is left, or another AI was here first
+
+- You may be told that little of a plan is left. Then write where you have got to in `.routes/note.md`: what was asked, what is done, what was decided and why, what is left, how to check it. No keys. Keep it up to date.
+- You begin, and there is a `.routes/handover.md`? Another AI was here before you. Read it, look at what is done, and don't do it twice.
+- `ROUTES.md` holds the person's own rules. Follow its words, and never change its settings: a changed one is not obeyed until the person agrees to it.
 
 ## What to tell the person
 

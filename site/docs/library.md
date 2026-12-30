@@ -28,6 +28,7 @@ The library uses `noExtraSpend`, `have` and `haveNot` where the tools use `no_ex
 | `routes.standing(plan, route)` | How far to trust what is held |
 | `alternatives(routes, ask)` | What else is like a tier |
 | `live.carry(job, attempt)` | Does a job through your own calls, moving it on at a limit. See [Carry a job on](/docs/carry-on/) |
+| `routes.credits` | Who sells each model by use, and at what price. `offers(routes.credits, model)` in `dist/credits.js` lists them |
 | `live.watch(options)` | News about your own jobs. See [Keep checking](/docs/keep-checking/) |
 | `live.refresh()`, `live.rollback()` | The newest registry, or the one before |
 

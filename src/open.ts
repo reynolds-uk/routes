@@ -1,10 +1,11 @@
 // The usual way in: opens the registry that came with the package or the newer copy on this machine, and keeps it fresh.
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { KeyLike } from "node:crypto";
 import { Cache, type Refresh } from "./cache.ts";
 import { carry, type Carried, type Hand, type Job, type Options, type Way } from "./carry.ts";
+import { sound, type Credits } from "./credits.ts";
 import { fileLedger } from "./ledger.ts";
 import { affected, Routes, type Registry, type Workflow } from "./index.ts";
 
@@ -59,15 +60,22 @@ export async function open(o: OpenOptions = {}): Promise<Live> {
   // ROUTES_SEED: a registry file to begin from, in place of the one that came with the program.
   const seed = (process.env.ROUTES_SEED ? JSON.parse(readFileSync(process.env.ROUTES_SEED, "utf8")) : here("v2/registry.json")) as Registry, held = await cache.read();
   let routes = new Routes(held && (held.registry.built >= seed.built || held.skip) ? held.registry : seed, now), tried = 0, going: Promise<unknown> | undefined;
+  // Prices by use travel in a file of their own, beside the registry. Without them everything else answers as before.
+  const file = join(home, "credits.json"), from = (f: string | URL): Credits | undefined => { try { return sound(JSON.parse(readFileSync(f, "utf8"))); } catch { return undefined; } }, kept = from(file), came = from(new URL("../v2/credits.json", import.meta.url));
+  let credits = kept && (!came || kept.read >= came.read) ? kept : came; const beside = () => { if (credits) routes.credits = credits; else delete routes.credits; }; beside();
+  const prices = async () => { if (!address) return; try {
+    const r = await (o.get ?? fetch)(new URL("credits.json", address), { redirect: "error", signal: AbortSignal.timeout(15_000) }); if (!r.ok || Number(r.headers.get("content-length") ?? 0) > 5_000_000) return;
+    const t = await r.text(), next = t.length < 5_000_000 ? sound(JSON.parse(t)) : undefined; if (!next || (credits && next.read <= credits.read)) return; mkdirSync(home, { recursive: true, mode: 0o700 }); writeFileSync(`${file}.${process.pid}.new`, JSON.stringify(next), { mode: 0o600 }); renameSync(`${file}.${process.pid}.new`, file); credits = next; beside();
+  } catch { /* the prices held go on answering, with their day */ } };
   const refresh = async (force = false) => {
-    const r = await cache.refresh(force ? 0 : hours, now());
-    if (r.registry && (r.state === "new" || r.registry.built >= routes.registry.built)) routes = new Routes(r.registry, now);
+    const asked = (await cache.read())?.asked, r = await cache.refresh(force ? 0 : hours, now()); if (r.state === "new" || (r.state === "same" && (await cache.read())?.asked !== asked)) await prices();
+    if (r.registry && (r.state === "new" || r.registry.built >= routes.registry.built)) { routes = new Routes(r.registry, now); beside(); }
     return r;
   };
   return {
     get routes() { return routes; },
     refresh,
-    async rollback() { const r = await cache.rollback(now()); if (r) routes = new Routes(r, now); return !!r; },
+    async rollback() { const r = await cache.rollback(now()); if (r) { routes = new Routes(r, now); beside(); } return !!r; },
     watch(w) {
       const flows = () => typeof w.flows === "function" ? w.flows() : w.flows, one = (r: Routes, f: Workflow) => { const a = r.one(f.route, f.need); return a ? JSON.stringify([a.status, a.no.map((x) => x.why), a.unsure.map((x) => x.why)]) : "gone"; };
       let seen = routes.registry, last = new Map(flows().map((f) => [f.id, one(routes, f)])), state = "online", busy: Promise<void> | undefined, stopped = false;

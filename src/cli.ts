@@ -1,24 +1,29 @@
 #!/usr/bin/env node
 // For a person: plain words, and a map. For software: any question by its name gives JSON, as does --json.
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { app, type Start } from "./app.ts";
 import { tierName } from "./alternatives.ts";
-import { connect, disconnect, found, type Place, type Step } from "./connect.ts";
+import { connect, disconnect, found, listening, type Place, type Step } from "./connect.ts";
 import { add as notSaid, look as lookHere } from "./found.ts";
 import type { Need, Routes, Workflow } from "./index.ts";
 import { session } from "./mcp.ts";
 import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
-import { alike, asked, card, day, ending, HOME, map, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
-import { demo, isRun, jobRows, left, leftLines, leftRows, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
+import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
+import { clock, demo, isRun, jobRows, left, leftLines, leftRows, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
 import { codexLeft } from "./programs.ts";
+import { act, outlook, resume, unsettled, why } from "./resume.ts";
+import { agree, explain, parse, PROGRAMS, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
+import { folder, handover, handovers, page } from "./handover.ts";
+import { newTopic, setTelling, sound as soundAddress, tell as tellOwner, telling } from "./tell.ts";
+import { offers, some, usd, month } from "./credits.ts";
 import { fetchPlanFile, tell } from "./planfile.ts";
 import { noteLeft } from "./carry.ts";
 import { depthOf, onScreen } from "./screen.ts";
@@ -26,6 +31,7 @@ import { and, heldPlans } from "./short.ts";
 import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const asIs = process.argv.slice(2), one = asIs.filter((a) => !a.startsWith("--")), plainly = one.length && /\s/.test(one.join(" ")) && !/=/.test(one.join(" ")) ? meant(one.join(" ")) : undefined; if (plainly) process.argv.splice(2, asIs.length, ...plainly, ...asIs.filter((a) => a.startsWith("--")));
 const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain", "--dry", "--share", "--again"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
 // Whoever reads may stop early, as in `routes plans | head`. That is no fault.
 process.stdout.on("error", (e: NodeJS.ErrnoException) => { if (e.code === "EPIPE") process.exit(0); throw e; });
@@ -55,10 +61,14 @@ const HELP = `routes ${version}
   routes run tidy-tests --dry       show which ways it could use now, and run nothing
   routes run tidy-tests --again     the same, once you have signed in again or put something right
   routes left                       what is left of your plans
+  routes credits glm-5.4            who sells a model by use, and for how much
   routes proof                      which ways in have really answered here
   routes demo                       see a job carried on, with made-up limits
 
-  routes connect                    let the AIs on this machine ask for themselves
+  routes connect                    let the AIs on this machine ask for themselves, and say when they run out
+  routes resume                     go on with what an AI had to leave, in another
+  routes rules                      what happens here when one runs out, and changing it
+  routes tell                       how you are told: on this computer, and on your phone
   routes disconnect                 take that out again
 
   routes read example.com           read the file a company puts out about its own plans
@@ -85,13 +95,28 @@ const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound
 const readOn = (x: any, width: number) => { const l = [...x.your_plans ?? [], ...(x.can === "yes" && x.your_plans?.length ? [] : x.others_that_can ?? [])].filter((y: any) => y.source && y.answer !== "no_model").slice(0, 3); return l.length ? `\n${l.map((y: any) => `  ${wrap(`${y.name}: ${y.source}, read on ${day(y.read)}`, width, "  ")}`).join("\n")}` : ""; };
 /** One question on one line, for somebody who is there. The answer to the work goes to the output, so this doesn't. */
 const asking = () => person ? { ask: (q: string) => new Promise<string>((done) => { const r = createInterface({ input: process.stdin, output: process.stderr }); r.on("SIGINT", () => { r.close(); process.exit(130); }); r.question(q, (a) => { r.close(); done(a); }); }), save: (met: string[]) => { const m = readMine(); m.met = [...new Set([...m.met, ...met])]; writeMine(m); } } : {};
-const place = (): Place => ({ home: homedir(), path: process.env.PATH ?? "", run: [process.execPath, realpathSync(fileURLToPath(import.meta.url)), "mcp"] });
+/** Node by the name that outlives an update of it, where there is one: Homebrew's own folder for a version goes when the next comes. */
+const nodeHere = () => { const me = realpathSync(process.execPath); return (process.env.PATH ?? "").split(delimiter).map((d) => join(d, "node")).find((f) => { try { return f.startsWith("/") && realpathSync(f) === me; } catch { return false; } }) ?? process.execPath; };
+const place = (): Place => { const me = realpathSync(fileURLToPath(import.meta.url)), node = nodeHere(); return { home: homedir(), path: process.env.PATH ?? "", run: [node, me, "mcp"], hear: [node, me.replace(/cli\.(js|ts)$/, "heard.$1")] }; };
 const later = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)) as [number[], number[]]; for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
+/** What the screens need to show and change what happens when an AI runs out. */
+const runOut = (r: Routes, signedIn: NonNullable<Mine["found"]>) => {
+  const own = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "ROUTES.md"), short = (f: string) => f.replace(homedir(), "~"), names: [string, string][] = [["claude", "Claude Code"], ["codex", "Codex"], ["opencode", "OpenCode"]];
+  return {
+    now: () => { const h = rulesFor(process.cwd()), said = h.file ? parse(readFileSync(h.file, "utf8")) : undefined, rules = said?.rules && !said.faults.length ? said.rules : h.rules, t = telling(); return { ...(h.file ? { file: short(h.file) } : {}), agreed: !h.unagreed, faults: said?.faults ?? [], words: explain(rules), rules, waits: handovers().filter((x) => x.state !== "taken" && Date.now() - Date.parse(x.at) < 3 * 864e5 && existsSync(x.cwd)).slice(0, 5).map((x) => ({ id: x.id, label: folder(x), side: `${PROGRAMS[x.program]} ${why(x)}, ${clock(x.at)}` })), tells: [t.here ? "on this computer" : "", t.away ? "on your phone" : ""].filter(Boolean).join(" and ") || "you aren't", hears: names.filter(([id]) => listening(place(), id)).map(([, n]) => n) }; },
+    page: (id: string) => page(handover(id)!).split("\n"), sellers: () => Object.entries(r.credits?.sellers ?? {}).map(([id, s]) => ({ id, name: s.name })).sort((a, b) => a.name.localeCompare(b.name)),
+    nexts: () => { const here = found(place()).map((f) => f.id), go = [...readMine().tiers, ...signedIn.map((f) => f.tier)].some((t) => t.includes("opencode-go")); return [...(here.includes("codex") ? [{ label: "Codex", next: { program: "codex" } }] : []), ...(here.includes("opencode") ? [go ? { label: "OpenCode with glm-5.4, on OpenCode Go", next: { program: "opencode", model: "glm-5.4" } } : { label: "OpenCode, with its own usual model", next: { program: "opencode" } }] : []), ...(here.includes("claude") ? [{ label: "Claude Code", next: { program: "claude-code" } }] : [])]; },
+    outlook: (rules: Rules, width: number) => outlook(r, rules, { ...readMine(), found: signedIn }, { ...look, width }).split("\n"), unsettled: (rules: Rules) => unsettled(r, rules, { ...readMine(), found: signedIn }), met: (codes: string[]) => { const m = readMine(); m.met = [...new Set([...m.met, ...codes])]; writeMine(m); },
+    save: (rules: Rules, everywhere: boolean) => { const f = rulesFile(process.cwd()) ?? (everywhere ? own : join(process.cwd(), "ROUTES.md")); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, existsSync(f) ? rewrite(readFileSync(f, "utf8"), rules) : rulesText(rules)); agree(f); return short(f); },
+    agree: () => { const f = rulesFile(process.cwd()); if (f) agree(f); }, test: async () => { const x = await tellOwner("Routes", "This is how you are told when an AI runs out."), t = telling(); return [`On this computer: ${x.here ? "shown" : t.here ? "it couldn't be shown" : "off"}`, `On your phone:    ${x.away ? "sent" : t.away ? "it couldn't be sent" : "not set up"}`, "", ...(x.here && process.platform === "darwin" ? ["Didn't see it? Look in System Settings, Notifications, for Script Editor."] : [])]; },
+  };
+};
 /** Opens the screens. The last answer looked at is left on the ordinary screen afterwards, with the words that ask for it again. */
 async function screens(start: Start): Promise<void> {
   const live = await open(); void live.settle(); const mine = readMine(), signedIn = (await lookHere(live.routes, undefined, 1500)); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
-  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; } }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
+  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; }, out: runOut(live.routes, signedIn) }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
   if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
+  if (seen.resume) { process.exitCode = await resume([seen.resume], { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() }, true); process.exit(); }
   if (seen.run) { process.exitCode = await run(seen.run, { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "routes.json", dry: false, again: false, ...asking() }); process.exit(); }
   if (seen.connected && (start.at === "connect" || seen.connected.well.length)) {
     const { well, bad } = seen.connected, ask = "Which of my plans can run GLM 5.4 overnight?", open_ = well.some((x) => x.id === "claude") ? `claude "${ask}"` : well.some((x) => x.id === "codex") ? `codex "${ask}"` : undefined;
@@ -141,7 +166,7 @@ if (word === "mcp" && !once) {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
-else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
+else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "resume", "tell", "rules"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
 else if (person && word === "connect" && !flags.has("--yes") && rest.every((r) => found(place()).some((f) => f.id === r))) await screens({ at: "connect", only: rest });
@@ -157,6 +182,48 @@ else if (word === "connect" || word === "disconnect") {
   const live = await open(); await live.settle();
   const x: Ctx = { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: process.env.ROUTES_JOBS ?? "routes.json", dry: flags.has("--dry"), again: flags.has("--again"), ...asking() };
   if (word === "demo") await demo(live.routes, look, say, !process.stdout.isTTY); else process.exitCode = word === "do" ? await doOnce(process.argv.slice(3), x) : word === "run" ? await run(rest.join(" ") || undefined, x) : word === "left" ? await left(x, rest[0]) : showProof(x, version, flags.has("--share"));
+} else if (word === "heard") { // Called by the listener, with nobody there.
+  if (rest[0] === "say" && rest[1]) await tellOwner(rest[1], rest[2] ?? "");
+  else if (rest[0] === "codex-left") noteLeft(fileLedger(), "openai-chatgpt", await codexLeft());
+  else if (rest[0]) { const live = await open(); await act(rest[0], { routes: () => live.routes, mine: await withFound(live.routes), look: { ...look, colour: false }, json: false, say, note: () => {}, file: "", dry: false, again: false }); }
+} else if (word === "resume") {
+  const live = await open(); await live.settle();
+  process.exitCode = await resume(process.argv.slice(3).filter((a) => !["--yes", "--dry", "--json", "--plain"].includes(a)), { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: flags.has("--dry"), again: false, ...asking() }, flags.has("--yes"));
+} else if (word === "rules") {
+  const file = rulesFile(process.cwd()), own = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "ROUTES.md"), short = (f: string) => f.replace(homedir(), "~");
+  if (rest[0] === "new") {
+    const to = rest[1] === "everywhere" ? own : join(process.cwd(), "ROUTES.md"); if (existsSync(to)) stop(`  ${short(to)} is there already. Change it with any editor, then: routes rules`);
+    else if (person) await screens({ at: "rules" }); else { writeFileSync(to, rulesText(DEFAULT)); say(`  Written: ${short(to)}. It asks before anything goes on. Its owner reads it and agrees with: routes rules`); }
+  } else if (!file) { if (json) show({ rules: DEFAULT, file: null }); else say(`\n  ${p.bold("No rules are written here, so this holds:")}\n\n${explain(DEFAULT).map((l) => `  ${wrap(l, look.width, "  ")}`).join("\n")}\n\n  To write your own: ${p.bold("routes rules new")}, or ${p.bold("routes rules new everywhere")}\n`); }
+  else {
+    const said = parse(readFileSync(file, "utf8")), h = rulesFor(process.cwd()); if (json) show({ file, agreed: !h.unagreed, faults: said.faults, rules: said.rules ?? DEFAULT, holds: h.rules });
+    else {
+      say(`\n  ${p.bold(short(file))}${said.rules ? h.unagreed ? p.dim("  not agreed to on this machine, so not followed yet") : p.dim("  agreed, and followed") : p.dim("  has no settings, so only people and AIs read it")}\n`);
+      if (said.faults.length) say(`${said.faults.map((f) => `  ${wrap(f, look.width, "  ")}`).join("\n")}\n\n  Until that is put right, none of it is followed.\n`); else if (said.rules) { say(`${explain(said.rules).map((l) => `  ${wrap(l, look.width, "  ")}`).join("\n")}\n`); if (said.rules.when === "go") { const live = await open(), t = outlook(live.routes, said.rules, await withFound(live.routes), look); say(`  ${p.bold("What it could use now, with nobody there")}\n\n${t || "  Nothing. Sign in to another AI program, or name one."}\n`); } }
+    }
+    if (said.rules && !said.faults.length && h.unagreed) {
+      // Only somebody at a terminal can agree. No flag does it, or whatever runs commands here could agree with itself.
+      const yes = person && asking().ask ? (await asking().ask!("  Agree to this on this machine? [y/n] ")).trim().toLowerCase().startsWith("y") : false;
+      if (yes) { agree(file); say("  Agreed. If the settings change, you are asked again."); } else if (!json) { say(`  Not agreed. Until then you are asked each time, and nothing is spent.${person ? "" : " Agreeing takes a person at a terminal."}`); process.exitCode = 1; }
+    } else if (said.faults.length) process.exitCode = 1;
+  }
+} else if (word === "tell") {
+  const t = telling(), [what = "", to] = rest;
+  if (what === "off" || what === "on") { setTelling({ ...t, here: what === "on" }); say(`  On this computer: ${what}.`); }
+  else if (what === "phone") {
+    if (to === "off") { const { away: _a, ...more } = t; setTelling(more); say("  Nothing more is sent to your phone."); }
+    else if (to && !soundAddress(to)) stop("  Give an https address, or none and one is made for you: routes tell phone");
+    else { const away = to ?? t.away ?? newTopic(), ntfy = away.startsWith("https://ntfy.sh/"); setTelling({ ...t, away }); say(`\n${ntfy ? `  1. Put the free app ${p.bold("ntfy")} on your phone. It needs no account.\n  2. In it, press + and give this name: ${p.bold(away.split("/").pop()!)}\n  3. Then try it: ${p.bold("routes tell test")}\n\n  ${wrap("Keep that name to yourself: whoever knows it can read what is sent. That is only which AI, the name of the folder, and what happens next. It goes through ntfy.sh, an open service that isn't ours.", look.width, "  ")}` : `  Set. Try it: ${p.bold("routes tell test")}`}\n  To stop: routes tell phone off\n`); }
+  } else if (what === "test") { const r = await tellOwner("Routes", "This is how you are told when an AI runs out."); say(`  On this computer: ${r.here ? "shown. Didn't see it? Look in System Settings, Notifications, for Script Editor" : t.here ? "it couldn't be shown" : "off"}.\n  On your phone: ${r.away ? "sent" : t.away ? "it couldn't be sent" : "not set up. To begin: routes tell phone"}.`); if ((t.here && !r.here) || (t.away && !r.away)) process.exitCode = 1; }
+  else if (what) stop("  Use: routes tell, routes tell test, routes tell on, routes tell off, or routes tell phone");
+  else say(`\n  On this computer: ${t.here ? "on" : "off"}\n  On your phone:    ${t.away ? "on" : "not set up"}\n\n  Try it: ${p.bold("routes tell test")}   Phone: ${p.bold("routes tell phone")}   Stop: ${p.bold("routes tell off")}\n`);
+} else if (word === "credits") {
+  const live = await open(); await live.settle(); const c = live.routes.credits, m = rest.length ? live.routes.model(rest.join("-")) : undefined, s = rest[0] ? c?.sellers[rest[0].toLowerCase()] : undefined, all = flags.has("--all");
+  if (!c) stop("  No prices by use are held here. routes refresh fetches them.");
+  else if (m) { const l = offers(c, m); if (json) show({ model: m, source: c.source, read: c.read, offers: l }); else say(l.length ? `\n  ${p.bold(m.split("/").pop()!)}, paid by use. US dollars for a million tokens.\n\n  ${p.dim(`${"".padEnd(34)}${"in".padStart(9)}${"out".padStart(9)}`)}\n${(all ? l : some(c, l, 12)).map((o) => `  ${`${o.name}${o.maker ? ", its maker" : ""}`.slice(0, 33).padEnd(34)}${usd(o.input).padStart(9)}${usd(o.output).padStart(9)}  ${p.dim(o.seller)}`).join("\n")}${l.length > 12 && !all ? `\n  ${p.dim(`These sell the most of the models held here. ${l.length - 12} more: add --all`)}` : ""}\n\n  ${p.dim(wrap(`By name, not by merit. From models.dev, read ${day(c.read)}. Routes hasn't checked these sellers: look at their own page before you pay, and be careful where a price is far below the rest.`, look.width, "  "))}\n\n  To let a job use one: ${p.bold(`routes do "..." --models ${m.split("/").pop()} --for me --credits openrouter:5`)}\n` : `  Nobody is known to sell ${m.split("/").pop()} by use.`); }
+  else if (s) { const l = Object.entries(s.models); if (json) show({ seller: rest[0], ...s, source: c.source, read: c.read }); else say(`\n  ${p.bold(s.name)}${s.page ? `  ${p.dim(s.page)}` : ""}\n\n${(all ? l : l.slice(0, 20)).map(([id, r]) => `  ${id.split("/").pop()!.padEnd(38)}${usd(r[1]).padStart(9)}${usd(r[2]).padStart(9)}`).join("\n")}${l.length > 20 && !all ? `\n  ${p.dim(`and ${l.length - 20} more: add --all`)}` : ""}\n\n  ${p.dim(`US dollars for a million tokens, in and out. From models.dev, read ${day(c.read)}.`)}\n`); }
+  else if (rest.length) stop(`  "${rest.join(" ")}" isn't a model or a seller held here. Try: routes credits glm-5.4`);
+  else { const spent = fileLedger().read().spent, now = month(Date.now()), l = Object.entries(spent).filter(([, x]) => x[now]); if (json) show({ month: now, spent: Object.fromEntries(l.map(([k, x]) => [k, x[now]])), sellers: Object.keys(c.sellers).length, read: c.read }); else say(`\n  ${l.length ? `${p.bold("Spent by jobs this month, as reckoned here")}\n\n${l.map(([k, x]) => `  ${(c.sellers[k]?.name ?? k).padEnd(30)}${usd(x[now]!).padStart(9)}`).join("\n")}\n\n  ${p.dim("The seller's own figure is the true one.")}` : "Jobs have spent nothing by credit this month."}\n\n  ${Object.keys(c.sellers).length} sellers are held. Who sells a model, and for how much: ${p.bold("routes credits glm-5.4")}\n`); }
 } else if (word === "read") {
   if (!rest[0]) stop("  Say whose: routes read example.com");
   else { const f = await fetchPlanFile(rest[0]).catch(() => ({ url: rest[0]!, faults: ["That isn't an address."] })); if (json) show(f); else if ("file" in f && f.file) say(`\n  ${p.bold(f.file.company)}, in its own words. ${p.dim(`${f.url}, ${day(f.file.updated)}`)}${f.file.stated_by ? `\n  Written by ${f.file.stated_by}, not by the company.` : ""}\n\n${tell(f.file).replace(/^/gm, "  ")}\n`); else stop(`  ${f.url}\n${f.faults.map((y) => `  ${y}`).join("\n")}`); if (f.faults.length) process.exitCode = 1; }

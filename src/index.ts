@@ -34,6 +34,8 @@ export interface Need {
   /** Tiers the owner pays for. This stays on the machine; "left" is a share from 0 to 1. */
   mine?: { tier: string; left?: number }[];
   onlyMine?: boolean;
+  /** Something that was said against a use and wasn't understood, such as a misspelt plan that has run out. Until it is settled nothing is ready. */
+  unclear?: { code: string; ask: string }[];
 }
 export interface Reason { about: string; why: "refused" | "ended" | "not_offered" | "spends" | "condition" | "not_said" | "not_checked" | "old" | "conflict" | "secondhand" | "used_up" | "not_owned" | "page_changed" | "ending"; say: string; code?: string; source?: string; read?: string }
 /** One thing that stands between a route and use. `who` can settle it: the app by itself, or only a person. */
@@ -69,6 +71,8 @@ const program = (n: string) => n === "cursor" ? "grok-build" : n;
 const hosts = (r: Route) => [...new Set([...r.connect.endpoints.map((e) => e.base), r.connect.list_models, r.connect.usage_url].filter((u): u is string => !!u).map((u) => new URL(u).host))];
 
 export class Routes {
+  /** Prices by use, if they were loaded: `open` does that. */
+  credits?: import("./credits.ts").Credits;
   readonly registry: Registry;
   private readonly clock: () => number;
   constructor(registry: Registry, now?: Date | (() => Date)) {
@@ -203,6 +207,9 @@ export class Routes {
     for (const s of must_do) if (!known(s.code)) to_confirm.push({ code: s.code, kind: "setting", ask: s.ask, who: s.by === "person" ? "person" : "app", known: wrong(s.code), setting: s });
     if ((!held.length && !known(`own:${plan.id}`)) || both.has(`own:${plan.id}`)) to_confirm.push({ code: `own:${plan.id}`, kind: "plan", ask: `Do you pay for ${plan.name.includes(plan.company) ? "" : `${plan.company} `}${plan.name}?`, who: "person", known: wrong(`own:${plan.id}`) });
     if (held.length && held.every((t) => t.mine!.left !== undefined && t.mine!.left <= 0)) to_confirm.push({ code: `allowance:${plan.id}`, kind: "allowance", ask: `Has ${plan.name}'s allowance started again?`, who: "app", known: "wrong" });
+    // What speaks against a use is never dropped because it was misspelt. It isn't known which plan was meant, so it stands in every way.
+    const lost = (need.mine ?? []).filter((m) => m.left !== undefined && m.left <= 0 && !this.registry.plans.some((p) => p.tiers.some((t) => t.id === m.tier))).map((m) => ({ code: `unclear:${m.tier}`, ask: `"${m.tier}" is said to have run out, and isn't a plan held here. Which is meant?` }));
+    for (const u of [...need.unclear ?? [], ...lost]) if (!to_confirm.some((c) => c.code === u.code)) to_confirm.push({ code: u.code, kind: "unasked", ask: u.ask, who: "app", known: "not_yet" });
     if (!known(`connected:${route.id}`)) to_confirm.push({ code: `connected:${route.id}`, kind: "connection", ask: "Is this route connected, and has it answered a test?", who: "app", known: wrong(`connected:${route.id}`) });
     const sp = route.spending, settled = (sp.prevent ?? []).every((x) => known(x.code)) && (sp.needs ?? []).every(known), oldSpend = !!this.worn(sp.fact, "spending");
     const may_spend_more = sp.at_limit === "unknown" || oldSpend ? "unknown" as const : sp.prevent?.length || sp.needs?.length ? settled ? "no" as const : "unless_set" as const : sp.at_limit === "spends" ? "yes" as const : "no" as const;

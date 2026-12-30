@@ -45,6 +45,8 @@ If they named plans, save them, so nobody asks again: `~/.local/bin/routes mine 
 ## More
 
 - Work that goes on by itself when a plan runs out: `routes do "..." --models glm-5.4,claude-opus-5-6 --for me`. It uses the person's plans, so only with their yes. [How it works](/docs/carry-on.md)
+- What a model costs without a plan: `routes credits glm-5.4`. Spending is the person's decision, never yours
+- An AI that ran out part of the way through: `routes resume`. [How it works](/docs/when-it-runs-out.md)
 - How much is left: `routes left`
 - A plan's price, rules and limits: `routes "OpenCode Go"`, or [the plans](/plans.md)
 - What else is like a plan: `routes like "OpenCode Go Plus"`

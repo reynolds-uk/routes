@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { sound } from "../src/credits.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 import { build, serve } from "../tools/site.ts";
@@ -23,7 +24,7 @@ test("every link on every page, and in every plain page, leads somewhere", () =>
   for (const [, , u] of JSON.parse(files.get("search.json")!)) there(u, "search.json");
 });
 test("every request in the guides runs, and every live example has an answer on the page before scripts load", () => {
-  const r = new Routes(registry, now); let n = 0;
+  const r = new Routes(registry, now); r.credits = sound(JSON.parse(readFileSync(new URL("../v2/credits.json", import.meta.url), "utf8")))!; let n = 0;
   for (const [p, b] of files) if (p.endsWith(".md")) for (const [, j] of b.matchAll(/```json\n([\s\S]*?)\n```/g)) { const x = JSON.parse(j!); if (x.arguments) { const a = runTool(r, x.name, x.arguments); assert.equal(a.error, false, p); assert.notEqual(a.result.found, false, p); n++; } }
   assert.ok(n >= TOOLS.length); for (const [p, b] of html) for (const [, inner] of b.matchAll(/class="try-(?:check|like)"[^>]*>([\s\S]{0,200})/g)) assert.match(inner!, /class="answer"/, p);
 });

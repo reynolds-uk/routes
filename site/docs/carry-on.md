@@ -14,6 +14,7 @@ routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "np
 
 - `--models` are the ones that will do, smallest first. It never uses one that isn't there.
 - `--for me` or `--for work` must be said, because plans allow some uses and not others.
+- `--credits openrouter:5` lets it [pay by use](/docs/pay-by-use/) once your plans are out, up to $5 a month with that seller. Without it, nothing is spent.
 - `--check` is any command that ends well only if the work is good: your tests, a type check, a script of yours. Leave it out and the first answer is taken.
 
 The first time, it asks what only you can know, such as whether spending past the plan is switched off. **A yes is remembered. A no leaves that plan out.** With nobody at the terminal it asks nothing, and leaves out what isn't settled.
@@ -79,7 +80,7 @@ Jobs of one sort can share what they learn: give them the same `kind`.
 ## What it never does
 
 - **Use a plan you didn't name,** or one a program here isn't signed in to.
-- **Use a way the rules refuse,** or one that may spend beyond the plan, unless you set `no_extra_spend` to `false`.
+- **Use a way the rules refuse,** or one that may spend beyond the plan, unless you set `no_extra_spend` to `false`. Credits are used only with a seller you named, up to your limit.
 - **Take silence for a yes.** Where a company doesn't say whether a use is allowed, that way is shut. If you have read the page and choose to go on, name it in `accept`. That is your decision, and it's shown each time.
 - **Quietly bill you.** An API key left in your settings would make Claude Code or Codex charge for the work in place of using the plan. Those settings aren't passed on.
 - **See a key.** Each program uses its own sign-in.
@@ -94,6 +95,8 @@ A `routes.json` can run commands, as a `package.json` can. Read one that somebod
 | Codex | `codex exec`, on the ChatGPT plan it's signed in to | With a stand-in, not yet for real |
 | OpenCode | `opencode run`, on OpenCode Go | With a stand-in, not yet for real |
 
+A model can also be named with where it runs: `program:codex` is Codex with its own usual model, `program:opencode:glm-5.4` is that model in OpenCode alone, `openrouter/z-ai/glm-5.4` is one seller alone, and `local/qwen3.6:35b` is a model on your own machine, run with Ollama.
+
 To let a program change files or use tools by itself, give it its own words in `args`: `"args": { "claude-code": ["--permission-mode", "acceptEdits"] }`. For any other way in, give a command in `with`. The task comes on its input: `"with": { "vercel-token-pass/restricted-key": ["my-agent", "--model", "{model}"] }`.
 
 ## Every setting
@@ -104,6 +107,7 @@ To let a program change files or use tools by itself, give it its own words in `
 | `prefer` | Plans or ways in to try first |
 | `accept` | Ways in to use although the company doesn't say |
 | `conditions_met` | Things you have settled, by the codes `--dry` shows |
+| `credits` | Sellers to pay by use, each with the most to spend in a month in US dollars: `{ "openrouter": 5 }` |
 | `keep` | Leave a plan alone once this share is left. `0.2` keeps a fifth for you |
 | `kind` | Learn together with other jobs of this kind |
 | `wait_minutes` | If all is shut, wait up to this long |
@@ -111,7 +115,7 @@ To let a program change files or use tools by itself, give it its own words in `
 | `check_minutes` | Stop a check that takes longer than this. Otherwise 30 |
 | `args`, `with` | A program's own words, or your own command |
 
-In one line, `--programs`, `--accept`, `--kind` and `--met` (for `conditions_met`) do the same. `--alone` says that nobody will be there, and `--may-spend` allows spending past the plan.
+In one line, `--programs`, `--credits`, `--accept`, `--kind` and `--met` (for `conditions_met`) do the same. `--alone` says that nobody will be there, and `--may-spend` allows spending past the plan.
 
 ## What is left
 
@@ -121,7 +125,7 @@ In one line, `--programs`, `--accept`, `--kind` and `--met` (for `conditions_met
 curl -s https://opencode.ai/inference/go/v1/usage -H "Authorization: Bearer $OPENCODE_KEY" | routes left opencode-go
 ```
 
-In Claude Code, set the status line to `routes left claude`. It shows what is left as you work, and jobs then know it too.
+Once Claude Code is connected, what it says at its foot is read too, so jobs know what is left there.
 
 ## In your own app
 

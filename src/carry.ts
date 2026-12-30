@@ -3,13 +3,14 @@
 // the work doesn't pass, and remembers which size each kind of job needs. No AI decides anything here, and nothing is sent to us.
 //
 // It never does the work itself: the caller's `attempt` does, with the caller's own sign-in or key, which this never sees.
+import { month, nextMonth, type Row } from "./credits.ts";
 import type { Answer, Need, Routes } from "./index.ts";
 import { memoryLedger, type Ledger, type State } from "./ledger.ts";
 import { left as leastLeft, signal, type Meter, type Signal } from "./signals.ts";
 
 export interface Job {
   id: string;
-  /** Models that will do, smallest or cheapest first. It never uses one that isn't here. */
+  /** Models that will do, smallest or cheapest first. It never uses one that isn't here. "program:codex" is Codex with its own usual model; "program:codex:gpt-6-sol" is that model in Codex alone; "openrouter/z-ai/glm-5.4" is that seller alone; "local/qwen3.6:35b" is a model on this machine. */
   models: string[];
   unattended: boolean; business: boolean;
   /** Never spend beyond the plan. True unless it is said to be false. */
@@ -20,6 +21,8 @@ export interface Job {
   mine: string[]; have?: string[];
   /** Ways in where the company says nothing about a use, and the owner has read that and chosen to go on. By route id. It never opens a way that is refused, or that may spend when it mustn't. */
   accept?: string[];
+  /** Sellers of credits that may be used once the plans are out, and the most to spend with each in a month, in US dollars. None unless named here. */
+  credits?: Record<string, number>;
   /** Ways in to try first, by route or plan id. */
   prefer?: string[];
   /** What is learnt about model size is kept under this name. Default: the id. */
@@ -29,8 +32,8 @@ export interface Job {
   /** If every way is shut, wait up to this many minutes for the first to open. Default 0. */
   wait?: number;
 }
-export interface Way { route: string; plan: string; name: string; program: string; model: string; /** The name to ask this route for. */ ask_for: string; /** What the company doesn't say, which the owner accepted. */ accepted?: string[]; left?: number }
-export interface Shut { route: string; name: string; program: string; model: string; why: string; /** It opens by itself then. */ until?: string; /** Somebody can open it, with this code or by naming the route in `accept`. */ settle?: string }
+export interface Way { route: string; plan: string; name: string; program: string; model: string; /** The name to ask this route for. */ ask_for: string; /** What the company doesn't say, which the owner accepted. */ accepted?: string[]; left?: number; /** Paid by use: the price, and how much of the owner's own limit is left, in US dollars. */ pays?: { seller: string; row: Row; most: number } }
+export interface Shut { route: string; name: string; program: string; model: string; why: string; /** It opens by itself then. */ until?: string; /** Somebody can open it, with this code or by naming the route in `accept`. */ settle?: string; /** Not refused: the company doesn't say, or it isn't certain. */ unsure?: true }
 export interface Rung { model: string; /** Left for last, because it failed the check too often on this kind of job. */ skipped?: string; ways: Way[]; shut: Shut[] }
 export interface Step { way: Way; went: "passed" | "not_good_enough" | Signal["kind"]; say: string; until?: string; /** The program's own words, when nothing better is known. */ words?: string }
 export interface Carried<T> { ok: boolean; why: "done" | "not_good_enough" | "no_way_open" | "nothing_allowed" | "stopped"; say: string; value?: T; way?: Way; steps: Step[]; /** When the first shut way opens again. */ again?: string; shut?: Shut[] }
@@ -48,12 +51,12 @@ const tail = (m: string) => m.split("/").pop()!;
 const daily = (n: number) => iso(n).slice(0, 10);
 
 /** Why a way can't be used by itself, or what the owner accepted about it. */
-function weigh(a: Answer, job: Job): { shut: string; settle?: string } | { accepted: string[] } {
+export function weigh(a: Answer, job: Pick<Job, "noExtraSpend" | "accept">): { shut: string; settle?: string; unsure?: true } | { accepted: string[] } {
   if (a.no.length) return { shut: a.no[0]!.say };
-  const open = a.to_confirm.filter((c) => c.kind !== "connection"); if (open.length) return { shut: open[0]!.ask, settle: open[0]!.code };
+  const open = a.to_confirm.filter((c) => c.kind !== "connection"); if (open.length) return { shut: open[0]!.ask, settle: open[0]!.code, unsure: true };
   const gaps = a.unsure.filter((u) => u.why !== "condition"); if (!gaps.length) return { accepted: [] };
-  const hard = gaps.find((u) => (u.why !== "not_said" && u.why !== "not_checked") || (u.about === "spending" && job.noExtraSpend !== false) || u.about === "model"); if (hard) return { shut: hard.say };
-  return job.accept?.includes(a.route) ? { accepted: gaps.map((u) => u.say) } : { shut: gaps[0]!.say, settle: `accept:${a.route}` };
+  const hard = gaps.find((u) => (u.why !== "not_said" && u.why !== "not_checked") || (u.about === "spending" && job.noExtraSpend !== false) || u.about === "model"); if (hard) return { shut: hard.say, unsure: true };
+  return job.accept?.includes(a.route) ? { accepted: gaps.map((u) => u.say) } : { shut: gaps[0]!.say, settle: `accept:${a.route}`, unsure: true };
 }
 /** Which model to begin with: past those that passed fewer than one in three of their last tries, though each gets another go every tenth run. */
 function skipped(s: State, kind: string, model: string): string | undefined {
@@ -65,29 +68,40 @@ export function ladder(r: Routes, job: Job, ledger: Ledger = memoryLedger(), now
   const s = ledger.read(), kind = job.kind ?? job.id, keep = job.keep ?? 0.02, last = job.models.length - 1;
   const isOut = (key: string) => { const o = s.out[key]; return o && Date.parse(o.until) > now ? o : undefined; };
   const rungs = job.models.map((said, i): Rung => {
-    const model = r.model(said) ?? said, ways: Way[] = [], shut: Shut[] = [];
-    for (const program of job.programs ?? ["custom"]) {
-      const need: Need = { model, application: program, unattended: job.unattended, business: job.business, noExtraSpend: job.noExtraSpend !== false, mine: job.mine.map((tier) => ({ tier })), onlyMine: true, have: [...(job.have ?? []), ...(job.unattended ? [] : ["person:present"]), ...(job.business ? [] : ["use:personal"])] };
+    const only = /^program:([\w-]+)(?::(.+))?$/.exec(said), wanted = only ? only[2] ?? "" : said, seller = Object.keys(r.credits?.sellers ?? {}).find((x) => wanted.startsWith(`${x}/`) && !r.model(wanted)), asked = seller && wanted.slice(seller.length + 1), named = seller && Object.entries(r.credits!.sellers[seller]!.models).find(([m, row]) => row[0] === asked || m === asked)?.[0];
+    const model = wanted ? named ?? r.model(wanted) ?? wanted : `${{ codex: "Codex", "claude-code": "Claude Code", opencode: "OpenCode" }[only![1]!] ?? only![1]}'s usual model`, ways: Way[] = [], shut: Shut[] = [];
+    // A model on the owner's own machine: nothing to run out, no rule to break and nothing to pay.
+    if (wanted.startsWith("local/")) { const o = isOut(`local ${wanted}`); return { model: wanted, ways: o ? [] : [{ route: "local", plan: "local", name: "your own machine", program: "local", model: wanted, ask_for: wanted.slice(6) }], shut: o ? [{ route: "local", name: "your own machine", program: "local", model: wanted, why: OUT[o.why] ?? "It is out for now.", until: o.until }] : [] }; }
+    if (only && !wanted && only[1] === "opencode") shut.push({ route: "opencode", name: "OpenCode", program: "opencode", model, why: "It needs to know which model, such as: opencode with glm-5.4." });
+    else if (!seller) for (const program of only ? [only[1]!] : job.programs ?? ["custom"]) {
+      const need: Need = { ...(wanted ? { model } : {}), application: program, unattended: job.unattended, business: job.business, noExtraSpend: job.noExtraSpend !== false, mine: job.mine.map((tier) => ({ tier })), onlyMine: true, have: [...(job.have ?? []), ...(job.unattended ? [] : ["person:present"]), ...(job.business ? [] : ["use:personal"])] };
       for (const a of r.evaluate(need)) {
-        const base = { route: a.route, name: a.name, program, model }, w = weigh(a, job); if (a.no.some((n) => n.why === "not_owned" || (n.about === "model" && n.why === "not_offered") || n.about === "tool")) continue;
-        if ("shut" in w) { shut.push({ ...base, why: w.shut, ...(w.settle ? { settle: w.settle } : {}) }); continue; }
-        if (!a.model_id) { shut.push({ ...base, why: "The name to ask for isn't held." }); continue; }
+        const base = { route: a.route, name: a.name, program, model }, w = weigh(wanted ? a : { ...a, to_confirm: a.to_confirm.filter((y) => y.code !== "say:model") }, job); if (a.no.some((n) => n.why === "not_owned" || (n.about === "model" && n.why === "not_offered") || n.about === "tool")) continue;
+        if ("shut" in w) { shut.push({ ...base, why: w.shut, ...(w.settle ? { settle: w.settle } : {}), ...(w.unsure ? { unsure: true as const } : {}) }); continue; }
+        if (wanted && !a.model_id) { shut.push({ ...base, why: "The name to ask for isn't held." }); continue; }
         const o = isOut(a.plan) ?? isOut(`${a.plan} ${model}`) ?? isOut(a.route) ?? isOut(`${a.route} ${model}`), l = s.left[a.plan] && leastLeft(s.left[a.plan]!.meters, now);
         if (o) { shut.push({ ...base, why: OUT[o.why] ?? "It is out for now.", until: o.until }); continue; }
         if (l && l.left <= keep && l.resets && Date.parse(l.resets) > now) { shut.push({ ...base, why: `Only ${Math.round(l.left * 100)}% of its ${l.window} is left.`, until: l.resets }); continue; }
-        ways.push({ ...base, plan: a.plan, ask_for: a.model_id, ...(w.accepted.length ? { accepted: w.accepted } : {}), ...(l ? { left: l.left } : {}) });
+        ways.push({ ...base, plan: a.plan, ask_for: a.model_id ?? "", ...(w.accepted.length ? { accepted: w.accepted } : {}), ...(l ? { left: l.left } : {}) });
       }
     }
+    // By credit: only sellers the owner named, only within what they said, and only through a program that can be watched while it spends.
+    for (const [id, most] of Object.entries(job.credits ?? {})) { if (!wanted || (seller && seller !== id)) continue; const s_ = r.credits?.sellers[id], row = s_?.models[model], plan = `credits/${id}`, name = `${s_?.name ?? id}, by credit`; if (!row) { if (seller) shut.push({ route: plan, name, program: "opencode", model, why: "It isn't known to sell this model." }); continue; }
+      const used = s.spent[id]?.[month(now)] ?? 0, rest = Math.round((most - used) * 1e4) / 1e4; const mayBe = only ? [only[1]!] : job.programs ?? ["custom"]; for (const program of mayBe.includes("custom") ? ["custom"] : (BY_CREDIT[id] ?? ["opencode"]).filter((p) => mayBe.includes(p))) { const base = { route: plan, name, program, model }, o = isOut(plan) ?? isOut(`${plan} ${model}`);
+        if (rest < 0.01) shut.push({ ...base, why: `Your limit of $${most} for this month is spent.`, until: nextMonth(now) }); else if (o) shut.push({ ...base, why: OUT[o.why] ?? "It is out for now.", until: o.until }); else ways.push({ ...base, plan, ask_for: row[0], pays: { seller: id, row, most: rest } }); } }
     const pick = (w: Way) => { const n = (job.prefer ?? []).findIndex((p) => p === w.route || p === w.plan); return n < 0 ? 99 : n; }, own = (w: Way) => Number(!w.route.endsWith(`/${w.program}`));
-    ways.sort((a, b) => pick(a) - pick(b) || Number(!!a.accepted) - Number(!!b.accepted) || (b.left ?? 0.5) - (a.left ?? 0.5) || own(a) - own(b) || a.route.localeCompare(b.route));
+    ways.sort((a, b) => Number(!!a.pays) - Number(!!b.pays) || pick(a) - pick(b) || Number(!!a.accepted) - Number(!!b.accepted) || (b.left ?? 0.5) - (a.left ?? 0.5) || own(a) - own(b) || a.route.localeCompare(b.route));
     const why = i < last ? skipped(s, kind, model) : undefined; return { model, ways, shut, ...(why ? { skipped: why } : {}) };
   });
   return [...rungs.filter((x) => !x.skipped), ...rungs.filter((x) => x.skipped)];
 }
+/** Sellers whose own program can spend their credit. The rest go through OpenCode, which can sign in to all of them. */
+const BY_CREDIT: Record<string, string[]> = { anthropic: ["claude-code", "opencode"], openai: ["codex", "opencode"] };
 const OUT: Record<string, string> = { limit: "Its allowance is used up.", busy: "It was busy.", sign_in: "It needs you to sign in again.", pay: "It asks for payment.", no_model: "It no longer has the model.", refused: "It refused.", stalled: "It stopped answering." };
 /** How long a way stays shut, and what is shut: the plan, the way in, or only this model on it. */
-function shutFor(w: Way, x: Signal, now: number): { key: string; until: string; guessed?: true } {
+export function shutFor(w: Pick<Way, "plan" | "route" | "model">, x: Signal, now: number): { key: string; until: string; guessed?: true } {
   const said = x.until && Date.parse(x.until) > now ? x.until : undefined, key = x.kind === "limit" || x.kind === "pay" || x.kind === "busy" ? x.model_only ? `${w.plan} ${w.model}` : w.plan : x.kind === "no_model" ? `${w.route} ${w.model}` : w.route;
+  if (w.plan === "local") return { key: `local ${w.model}`, guessed: true, until: iso(now + 10 * MIN) };
   return said ? { key, until: said } : { key, guessed: true, until: iso(now + ({ limit: HOUR, busy: 5 * MIN, stalled: 30 * MIN, no_model: 24 * HOUR } as Record<string, number>)[x.kind]! || now + 6 * HOUR) };
 }
 
@@ -102,7 +116,9 @@ export async function carry<T>(r: Routes | (() => Routes), job: Job, attempt: (w
   const told = (s: Step) => { steps.push(s); o.onStep?.(s); };
   for (let n = 1; n <= 24; n++) {
     if (o.signal?.aborted) return { ok: false, why: "stopped", say: "Stopped, as you asked.", steps };
-    const all = ladder(routes(), job, ledger, now()).map((g) => o.only ? { ...g, ways: g.ways.filter(o.only) } : g), rung = all.find((x) => !failed.has(x.model) && x.ways.some((w) => !odd.has(w.program))), way = rung?.ways.find((w) => !odd.has(w.program));
+    const all = ladder(routes(), job, ledger, now()).map((g) => o.only ? { ...g, ways: g.ways.filter(o.only) } : g), can = (paid: boolean) => all.filter((x) => !failed.has(x.model)).flatMap((x) => x.ways).find((w) => !odd.has(w.program) && !!w.pays === paid),
+      // What is already paid for comes first, whichever model on the list it has. Credits are for when no plan is open.
+      way = can(false) ?? can(true);
     if (!way) {
       const shut = all.filter((x) => !failed.has(x.model)).flatMap((x) => x.shut), again = shut.flatMap((x) => x.until ?? []).sort()[0];
       if (again && Date.parse(again) <= stop) { o.onWait?.(again); await sleep(Math.max(1000, Date.parse(again) - now() + 1000)); continue; }

@@ -1,6 +1,6 @@
 # Routes
 
-**Which AI your software may use, on the plans you already pay for.** For people, for software and for AI agents. It works on your own machine, costs nothing, and nothing you ask comes to us. When a plan runs out, it can carry the work on to the next one you allow.
+**Which AI your software may use, on the plans you already pay for.** For people, for software and for AI agents. It works on your own machine, costs nothing, and nothing you ask comes to us. When your AI runs out part of the way through, it tells you, and can carry the work on in another.
 
 [routes.sh](https://routes.sh) · [Quickstart](https://routes.sh/docs/quickstart/) · [Plans](https://routes.sh/plans/) · [Models](https://routes.sh/models/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
@@ -51,12 +51,29 @@ Each line is a way in. It runs until something stops it. A line that runs right 
 | `routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
 | `routes run tidy-tests` | The same, for a job written down in `routes.json` |
 | `routes demo` | See that happen, with made-up limits |
+| `routes resume` | Go on with what an AI had to leave, in another, from where it stopped |
+| `routes rules` | What happens here when one runs out: tell me, ask me, or go on. Written in `ROUTES.md` |
+| `routes tell` | How you are told, on your computer and your phone |
+| `routes credits glm-5.4` | Who sells a model by use, without a plan, and for how much |
 | `routes left` | What is left of your plans |
 | `routes proof` | Which ways in have really answered on your machine |
 | `routes read example.com` | Read [the file a company puts out about its own plans](https://routes.sh/docs/plan-file/) |
 | `routes check` | Check the jobs in `routes.json`, and fail if one can't run |
 
-## When a plan runs out, the work goes on
+## When your AI runs out
+
+`routes connect` lets Claude Code, Codex and OpenCode say when they have hit their limit. You are asked, and with one yes the next AI opens in the same folder. It is given a page with what you asked for, what was done, and the state of the files. Or write it down once, in `ROUTES.md`:
+
+```
+when it runs out: go on
+go on with: codex, opencode with glm-5.4
+credits: openrouter up to $5 a month
+check: npm test
+```
+
+Those settings count only once you have agreed to them on your machine. A project from somebody else can't spend your money, and an AI that edits the file isn't obeyed. [How it works](https://routes.sh/docs/when-it-runs-out/).
+
+## Jobs that carry on by themselves
 
 ```
   ━━━━━━┄┄╴  glm-5.3-flash on OpenCode Go. It didn't pass your check.
@@ -96,7 +113,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 - Asked a question, it never picks for you and never ranks. Given a job, it keeps to the models you named, in your order, on plans you allow.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 16 plans, not the whole market, and no evidence on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
+- It holds 16 plans, not the whole market, and prices by use from [models.dev](https://models.dev), second-hand and dated. It has no evidence on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
 
 ## The software and the registry change separately
 
