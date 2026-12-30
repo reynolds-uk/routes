@@ -80,6 +80,11 @@ async function play(el) {
 const failed = (el) => (e) => { console.error(e); el.insertAdjacentHTML("beforeend", '<p class="warn">The engine didn\'t load, so this can\'t answer just now. The rest of the page is still good.</p>'); };
 for (const [q, f] of [[".try-check", check], [".try-like", like], [".try-side", side], [".try-play", play]]) for (const el of $$(q)) f(el).catch(failed(el));
 
+// Tabs: a click or an arrow key. Home and End go to the ends.
+$$("[role=tablist]").forEach((list) => { const all = $$("[role=tab]", list), go = (t, focus) => { all.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; }); if (focus) t.focus(); }; list.addEventListener("click", (e) => { const t = e.target.closest("[role=tab]"); if (t) go(t); }); list.addEventListener("keydown", (e) => { const i = all.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key]; if (to === undefined || i < 0) return; e.preventDefault(); go(all[(to + all.length) % all.length], true); }); });
+// The journey on the first page is drawn whole. It plays only when it's asked to.
+const journey = $("#journey"); if (journey) $("#play").onclick = () => { journey.classList.remove("playing"); void journey.offsetWidth; journey.classList.add("playing"); clearTimeout(journey.t); journey.t = setTimeout(() => journey.classList.remove("playing"), 5600); };
+
 // Run a request where it is written
 $$("[data-run]").forEach((b) => { b.onclick = async () => { const { name, arguments: a } = JSON.parse(b.dataset.run), x = (await load()).ask(name, a).result, box = b.closest(".block"); $(".ran", box)?.remove(); box.insertAdjacentHTML("beforeend", `<div class="ran"><p class="answer" role="status">${esc(x.answer)}</p><pre tabindex="0">${esc(json(x))}</pre></div>`); }; });
 // Facts that should have been read again by now say so, however old the page is
