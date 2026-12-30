@@ -26,4 +26,5 @@ for (const p of readdirSync(join(root, "providers")).sort()) {
 }
 const out = { version: 1, source: "https://models.dev", licence: "MIT", read: day, note: "US dollars for a million tokens: [name to ask for, in, out, cached in]. Second-hand, from models.dev. Look at the seller's own page before you rely on one.", plans: Object.fromEntries([...plan].sort()), sellers };
 writeFileSync(to ?? at("data/credits.json"), `{\n${Object.entries(out).map(([k, v]) => k === "sellers" ? `"sellers": {\n${Object.entries(v).map(([id, s]) => `${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(",\n")}\n}` : `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n}\n`);
+if (!Object.keys(sellers).length) for (const f of ["provider.toml", ...tomls(join(root, "providers", "openrouter", "models")).filter((x) => /glm-5\.4|claude-opus/.test(x)).slice(0, 3)]) { const x = f === "provider.toml" ? join(root, "providers", "openrouter", f) : f; console.log(`--- ${x}\n${existsSync(x) ? readFileSync(x, "utf8").slice(0, 1500) : "not there"}`); }
 console.log(`${Object.keys(sellers).length} sellers, ${Object.values(sellers).reduce((n, s) => n + Object.keys(s.models).length, 0)} prices`);

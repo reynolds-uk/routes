@@ -28,6 +28,7 @@ jobs:
           node tools/keep.ts /tmp/memory $([ -d /tmp/models.dev/providers ] && echo /tmp/models.dev) --write | tee "$GITHUB_STEP_SUMMARY"
       - name: Prices by use, from models.dev
         id: prices
+        continue-on-error: true
         run: |
           [ -d /tmp/models.dev/providers ] || exit 0
           node tools/import-prices.mjs /tmp/models.dev "$(date -u +%F)" /tmp/credits.json
