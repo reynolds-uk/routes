@@ -12,7 +12,7 @@ import { COLOURS } from "./colours.ts";
 
 export interface World { /** The newest facts held. Asked for each time, because they may move on while a screen is open. */ readonly routes: Routes; mine: Mine; /** Plans the programs here say they are signed in to. */ signedIn?: Found[]; version: string; newer?: string; place: Place; /** Nobody has used it on this machine yet. */ first?: boolean; /** Run once from routes.sh/try, so it offers to stay. */ trying?: boolean; save?: (m: Mine) => void; open?: (url: string) => void }
 /** What was last looked at, to be left on the ordinary screen afterwards; and whether the newer program was asked for. */
-export interface After { answer?: { x: any; job: Job }; update?: boolean }
+export interface After { answer?: { x: any; job: Job }; update?: boolean; /** What came of the last time programs were picked to be connected: their ids, or none if it was left alone. */ connected?: { well: { id: string; name: string }[]; bad: string[] } }
 export type Start = { at: "home" } | { at: "job"; job: Job } | { at: "mine" } | { at: "connect"; only?: string[] } | { at: "disconnect" };
 
 const GO = ["#37da97", "#08754d"], QUIET = ["#93a09e", "#5b6765"], WARN = ["#f0b35a", "#9a5b00"];
@@ -133,9 +133,9 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
     const c = ink(s), here = found(w.place), where = first ? `Set up${c.quiet(", 2 of 2")}` : "Let your AI ask for itself";
     if (!here.length) { await read(s, where, (width) => ["  " + c.bold("No AI program that Routes knows was found here."), "", ...lines("It looks for Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. Anything else that speaks MCP can use it too: start `routes mcp`.", width - 4).map((l) => `  ${l}`), "", `  ${c.quiet(`${HOME}/docs/mcp/`)}`], [["enter", "carry on", "on"]]); return; }
     const picked = await ticks(s, { where, say: [c.bold("Which of your AIs may ask Routes for themselves?"), c.quiet("They then check a plan's rules before a job, and look for another way when one runs out, without you.")], items: () => here.map((h) => ({ label: h.name, side: w.mine.connected?.includes(h.id) ? "connected" : "found on this machine", value: h.id })), on: new Set(only?.length ? only : here.map((h) => h.id)), enter: "see what will change" });
-    if (!picked?.size) return;
+    after.connected = { well: [], bad: [] }; if (!picked?.size) return;
     const bad = await change(where, connect(w.place, [...picked])); if (!bad) return;
-    const well = [...picked].filter((id) => !bad.includes(here.find((h) => h.id === id)!.name)); w.mine.connected = [...new Set([...w.mine.connected ?? [], ...well])]; keep();
+    const well = [...picked].filter((id) => !bad.includes(here.find((h) => h.id === id)!.name)); w.mine.connected = [...new Set([...w.mine.connected ?? [], ...well])]; keep(); after.connected = { well: here.filter((h) => well.includes(h.id)).map((h) => ({ id: h.id, name: h.name })), bad };
     if (well.length) await read(s, where, (width) => [`  ${c.bold("Done.")}`, "", ...lines("Start your AI again, then ask it something like this:", width - 4).map((l) => `  ${l}`), "", `  ${c.go("Which of my plans can run GLM overnight, for work?")}`, "", ...lines("It asks Routes, on this machine. You needn't mention Routes: it's told when to ask.", width - 4).map((l) => `  ${c.quiet(l)}`)], [["enter", "carry on", "on"]]);
   }
   /** Shows every change, asks once, and makes them. Gives the programs where one didn't work, or nothing if it was left alone. */

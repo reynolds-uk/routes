@@ -56,7 +56,7 @@ test("the first time, it says what it is and offers to set itself up; every chan
   let x = await press([], undefined, world({ first: true, place })); assert.match(x.now(), /Welcome\.[\s\S]*❯ Set it up/);
   x = await press(["enter", "enter", "enter"], undefined, world({ first: true, place })); assert.match(x.now(), /everything that will change[\s\S]*claude mcp add[\s\S]*❯ Go ahead/); assert.throws(() => readFileSync(join(h, "calls")));
   x = await press(["enter", "enter", "enter", "down", "enter"], undefined, world({ first: true, place })); assert.throws(() => readFileSync(join(h, "calls")));
-  x = await press(["enter", "enter", "enter", "enter"], undefined, world({ first: true, place })); assert.match(x.now(), /Done\./); assert.deepEqual(x.w.mine.connected, ["claude"]); assert.match(readFileSync(join(h, "calls"), "utf8"), /mcp add --scope user routes/);
+  x = await press(["enter", "enter", "enter", "enter"], undefined, world({ first: true, place })); assert.match(x.now(), /Done\./); assert.deepEqual(x.w.mine.connected, ["claude"]); assert.deepEqual(x.after.connected?.well.map((h) => h.id), ["claude"]); assert.match(readFileSync(join(h, "calls"), "utf8"), /mcp add --scope user routes/);
 });
 test("whatever is pressed, in a window of any size, it draws within the window and never fails", async () => {
   let seed = 7; const next = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; }, KEYS = ["up", "down", "down", "down", "enter", "enter", "enter", "right", "left", "esc", "tab", "pagedown", "pageup", "home", "end", "back", "clear", " ", "e", "m", "l", "p", "o", "g", "5", "resize"], sizes: [number, number][] = [[80, 24], [120, 40], [200, 60], [60, 16], [40, 12], [20, 5], [100, 8]];

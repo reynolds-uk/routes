@@ -68,6 +68,11 @@ async function screens(start: Start): Promise<void> {
   const live = await open(); void live.settle(); const mine = readMine(), signedIn = (await lookHere(live.routes, undefined, 1500)); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
   after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
   if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
+  if (seen.connected && (start.at === "connect" || seen.connected.well.length)) {
+    const { well, bad } = seen.connected, ask = "Which of my plans can run GLM 5.4 overnight?", open_ = well.some((x) => x.id === "claude") ? `claude "${ask}"` : well.some((x) => x.id === "codex") ? `codex "${ask}"` : undefined;
+    if (!well.length && !bad.length) say("\n  Nothing was changed. To come back to it: routes connect\n");
+    else say(`\n${well.length ? `  ${p.bold("Connected:")} ${and(well.map((x) => x.name))}\n` : ""}${bad.length ? `  ${p.bold("Not connected:")} ${and(bad)}\n` : ""}${well.length ? `\n  ${open_ ? `Now ask your AI. Paste this here:\n\n    ${p.bold(open_)}` : `Now start your AI again, and ask it: ${p.bold(ask)}`}\n` : ""}`);
+  }
   if (seen.answer) { const { x, job } = seen.answer; say(`\n${map(x, job, look)}\n\n  ${once ? `${p.dim("To keep Routes:")} ${p.bold(KEEP)}` : `${p.dim("The same again:")} ${p.bold(asked(job))}`}\n`); }
   process.exit();
 }
