@@ -1,77 +1,97 @@
 # Routes
 
-**Which AI your software may use, on the plans you already pay for.** For people, for software and for AI agents. It works on your own machine, costs nothing, and nothing you ask comes to us. When your AI runs out part of the way through, it tells you, and can carry the work on in another.
+**Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.**
 
-[routes.sh](https://routes.sh) · [Quickstart](https://routes.sh/docs/quickstart/) · [Plans](https://routes.sh/plans/) · [Models](https://routes.sh/models/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
+Claude Code hits its limit in the middle of a job. Routes hears it, and asks whether Codex may go on. You say yes. Claude Code is closed, your files are copied, Codex picks up in the same folder from a note, and your own tests say whether the work is good. It works for any AI tool that does four small things, and none is preferred.
+
+[routes.sh](https://routes.sh) · [How it works](https://routes.sh/docs/how-it-works/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
 ```sh
 curl -fsSL https://routes.sh/install | sh     # macOS or Linux, Node.js 22.18 or later
-curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight     # or ask once, with nothing installed
+routes connect                                # let your AIs say when they run out
+routes rehearse                               # try a handover on a small made-up job
 ```
 
-Or say to your AI: *Set up routes.sh for me, then tell me which of my plans can run GLM 5.4 overnight.*
+Or say to your AI: *Set up routes.sh for me, so that my work goes on when you run out.*
 
 ```
-$ routes glm-5.4 in opencode with me there for myself never spending extra
+$ routes work
 
-  glm-5.4, in OpenCode, with you there, for yourself, never spending extra
+  Codex to Claude Code, in price-list, on 30th December 2026. A rehearsal
 
-  OpenCode Go: OpenCode itself               ━━━━━━━━━━━━━━○     2 things to settle
-  OpenCode Go: Go key, in another coding ag… ━━━━━━━━━━━━━━○     2 things to settle
-  Alibaba Cloud Token Plan                   ━━━━━━━━━━━━━━○     2 things to settle
-  Vercel Token Pass: Key restricted to Toke… ━━━━━━━━━━━━━━○     3 things to settle
-  Z.ai GLM Coding Plan                       ━━━━━━━━━━━━━━○     2 things to settle
-  Kilo Pass                                  ━━━━━━┄┄            Silent on spending past the limit
-  NanoGPT Pro                                ━━━━━━┄┄            Not checked: this program
-  Ollama: Ollama key                         ━━━━━━┄┄            Silent on spending past the limit
-  and 2 more that aren't certain or are ruled out: add --all
-
-  For glm-5.4: nothing is ready yet. 5 are allowed once something is confirmed or set. 4 aren't
-  certain.
-
-  OpenCode Go: OpenCode itself needs:
-    In the OpenCode Console, is 'Use balance' (or 'Extra Usage') off?
-      Set Use balance (also shown as Extra Usage): off, in OpenCode Console, Go subscription
-    Is this route connected, and has it answered a test?
+  22:45:04  Codex ran out
+  22:45:04  You were asked, at a terminal
+  22:45:08  You said yes
+  22:45:08  Codex was closed
+  22:45:08  2 files were copied
+  22:45:08  Claude Code was started
+  22:45:31  Claude Code did its first thing
+  22:45:46  Claude Code ended
+  22:45:46  Your check passed: node ../check.mjs
 ```
 
-Each line is a way in. It runs until something stops it. A line that runs right across is ready to use.
+That is a real record, from the real Claude Code with a server of ours in place of Anthropic's, and a stand-in for Codex.
 
-## What you can type
+## What it does
 
 | | |
 |---|---|
-| `routes` | Open it. Move with the arrow keys, or type a model or a plan |
-| `routes glm-5.4` | Every way to reach a model, and where each one stops |
-| `routes claude`, `routes "OpenCode Go"` | A family of models, or a plan on one screen, with its sources |
-| `routes mine` | Say what you pay for. It stays on your machine |
-| `routes like "OpenCode Go Plus"` | What else is like a plan |
-| `routes ending` | Which models and offers stop, and when |
-| `routes connect` | Give it to Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. They then ask for themselves |
-| `routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
-| `routes run tidy-tests` | The same, for a job written down in `routes.json` |
-| `routes demo` | See that happen, with made-up limits |
-| `routes resume` | Go on with what an AI had to leave, in another, from where it stopped |
-| `routes rules` | What happens here when one runs out: tell me, ask me, or go on. Written in `ROUTES.md` |
-| `routes tell` | How you are told, on your computer and your phone |
-| `routes credits glm-5.4` | Who sells a model by use, without a plan, and for how much |
-| `routes left` | What is left of your plans |
-| `routes proof` | Which ways in have really answered on your machine |
-| `routes read example.com` | Read [the file a company puts out about its own plans](https://routes.sh/docs/plan-file/) |
-| `routes check` | Check the jobs in `routes.json`, and fail if one can't run |
+| **Watches** | Knows when an AI is running out, and what else you have |
+| **Carries on** | Moves unfinished work to the next one, in the same folder, with a page that says where it got to |
+| **Protects** | Copies your files first, and lets one AI at a time change them. `routes work back` puts them back |
+| **Obeys** | Keeps to your written rules, then to what each company allows. If it isn't sure, it stops |
+| **Proves** | Runs your own check, keeps the record, and learns which AI does your work best |
 
-## When your AI runs out
+It runs wherever the work runs: a laptop, a machine of your own that is always on, or a cloud workspace. There is no service of ours in between, and no account.
 
-`routes connect` lets Claude Code, Codex and OpenCode say when they have hit their limit. You are asked, and with one yes the next AI opens in the same folder. It is given a page with what you asked for, what was done, and the state of the files. Or write it down once, in `ROUTES.md`:
+## What has been seen to work
+
+<!-- tools -->
+| Tool | Says it has run out | Says what is left | Goes on from a note | Stops cleanly |
+|---|---|---|---|---|
+| Claude Code | Seen, real program | Stand-in only | Seen, real program | Seen, real program |
+| Codex | Stand-in only | Stand-in only | Stand-in only | Stand-in only |
+| OpenCode | Stand-in only | Not built | Stand-in only | You do it |
+| Your own | Any tool that does these four things can join |  |  |  |
+<!-- /tools -->
+
+**No handover between two real accounts has been seen yet.** [Tool by tool](https://routes.sh/works-with/).
+
+## No tool is preferred
+
+Your rules first, then what each company allows. Then your own results, by your own check. Until there are enough of those, you pick. Every choice says why. Nobody can pay to be placed higher. Every tool passes the same tests, and the three that come with Routes are described in [the same file](src/plugs.ts) as anybody else's would be: [Plug in a tool](https://routes.sh/docs/plug/).
+
+## Your rules
+
+Write them once, in `ROUTES.md`:
 
 ```
-when it runs out: go on
+when it runs out: ask me
 go on with: codex, opencode with glm-5.4
 credits: openrouter up to $5 a month
 check: npm test
 ```
 
 Those settings count only once you have agreed to them on your machine. A project from somebody else can't spend your money, and an AI that edits the file isn't obeyed. [How it works](https://routes.sh/docs/when-it-runs-out/).
+
+## What you can type
+
+| Type | What it does |
+|---|---|
+| `routes` | Open it. Move with the arrow keys, or type a model or a plan |
+| `routes connect` | Let Claude Code, Codex and OpenCode say when they run out, and let those, Gemini CLI and Grok Build ask Routes |
+| `routes resume` | Go on, in another AI, with what one had to leave |
+| `routes work` | What happened at each handover, and putting the files back |
+| `routes rules` | What happens here when one runs out: tell me, ask me, or go on |
+| `routes tell` | How you are told, on your computer and your phone |
+| `routes rehearse`, `routes doctor` | Try a handover before it matters, and see what is ready here |
+| `routes plugs` | The tools Routes can go on with, and adding your own |
+| `routes left` | What is left of your plans |
+| `routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
+| `routes run tidy-tests`, `routes demo` | The same for a job written down in `routes.json`, and a showing of it with made-up limits |
+| `routes glm-5.4 in opencode overnight` | Whether a job is allowed, on what you pay for, and where it would stop |
+| `routes mine`, `plans`, `like`, `ending`, `credits` | What you pay for, and looking things up |
+| `routes check`, `routes proof`, `routes read example.com` | Check the jobs in `routes.json`, what has really answered here, and [a company's own file about its plans](https://routes.sh/docs/plan-file/) |
 
 ## Jobs that carry on by themselves
 
@@ -110,10 +130,12 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 ## What it will and won't do
 
 - Every answer carries its source, the day it was read, how far to trust it, and what to do next. What nobody has said, checked or read lately is never a yes.
+- It never forces an AI to close, never starts one while another is at work in the same folder, and with nobody there it stops when it can't be sure.
 - Asked a question, it never picks for you and never ranks. Given a job, it keeps to the models you named, in your order, on plans you allow.
+- It doesn't get round a limit. It moves work between AIs you signed in to yourself, each used under its own company's rules.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 16 plans, not the whole market, and prices by use from [models.dev](https://models.dev), second-hand and dated. It has no evidence on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
+- It holds 16 plans, not the whole market, and prices by use from [models.dev](https://models.dev), second-hand and dated. It has no evidence of its own on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
 
 ## The software and the registry change separately
 

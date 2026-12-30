@@ -1,19 +1,17 @@
 // Runs a job in the AI programs already on this machine, each signed in by its owner, and reads from what they print whether it worked,
 // what is left, and why it stopped. The task goes from its file to the program. It isn't kept, and goes nowhere else.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Trouble, type Hand, type Way } from "./carry.ts";
 import { costOf, nextMonth, usd, type Tokens } from "./credits.ts";
+import { fill, has, isOurs, OURS, plugs } from "./plugs.ts";
 import { meters, signal, type Meter, type Signal } from "./signals.ts";
 
 export interface Runner { /** Extra words for a program, such as what it may touch. */ args?: Record<string, string[]>; /** A command of the owner's own for a program or a way in. "{model}" is put in; the task comes on its input. */ with?: Record<string, string[]>; /** Stop a program that prints nothing for this long. Default 20 minutes. */ quiet?: number; path?: string; cwd?: string; onLeft?: (plan: string, m: Meter[]) => void; /** What a way paid by use has cost, each time it is known, in US dollars. */ onSpend?: (seller: string, usd: number) => void; onLine?: (line: string) => void; stop?: AbortSignal }
 /** Settings that would quietly move the work off the plan and onto a bill, or to another company. They are left out of what the program is given. */
-export const MONEY: Record<string, string[]> = {
-  "claude-code": ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "ANTHROPIC_MODEL"],
-  codex: ["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL"], opencode: [],
-};
+export const MONEY: Record<string, string[]> = Object.fromEntries(OURS.map((p) => [p.id, p.not_passed_on ?? []]));
 /** Ways in Routes can drive by itself. Any other needs a command in `with`. */
 const OWN: Record<string, RegExp> = { "claude-code": /^(?:anthropic-claude\/claude-code|credits\/anthropic)$/, codex: /^(?:openai-chatgpt\/codex|credits\/openai)$/, opencode: /^(?:opencode-go\/opencode|credits\/.+)$/ };
 /** Without the key in the settings these two would use the plan they are signed in to, and call it credit. */
@@ -77,4 +75,9 @@ export function codexLeft(path = process.env.PATH ?? "", ms = 8000): Promise<Met
     createInterface({ input: p.stdout }).on("line", (l) => { const m = parse(l); if (m?.id === 1) { send({ method: "initialized", params: {} }); send({ method: "account/rateLimits/read", id: 2 }); } else if (m?.id === 2) end(meters(m.result ?? {})); });
     send({ method: "initialize", id: 1, params: { clientInfo: { name: "routes", title: "Routes", version: "1" } } });
   });
+}
+/** What the tools an owner added say is left, by the command each gave for it. */
+export function plugsLeft(): { plan: string; meters: Meter[] }[] {
+  return plugs().filter((p) => !isOurs(p.id) && p.left && p.draws_on && has(p.command)).flatMap((p) => { const [cmd, ...args] = fill(p.left!, {}), r = spawnSync(cmd!, args, { encoding: "utf8", timeout: 8000 }); let o: any; try { o = JSON.parse(r.stdout); } catch { return []; }
+    return typeof o?.left === "number" && o.left >= 0 && o.left <= 1 ? [{ plan: p.draws_on!, meters: [{ used: 1 - o.left, window: String(o.window ?? "allowance").slice(0, 40), ...(typeof o.resets === "string" && !Number.isNaN(Date.parse(o.resets)) ? { resets: new Date(o.resets).toISOString() } : {}) }] }] : []; });
 }

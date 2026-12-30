@@ -1,6 +1,6 @@
 # Command line
 
-Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do`, `routes run` and `routes resume` pass anything on: they give your task to the AI programs you already use.
+Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do`, `routes run`, `routes resume` and `routes rehearse` pass anything on: they give a task to the AI programs you already use.
 
 ## Open it
 
@@ -11,6 +11,32 @@ routes
 Type part of a model or a plan to find it, or move through the list with the arrow keys. From here you can also say what you pay for, see what is left of it, carry a job on, choose what happens when an AI runs out, and connect your AI. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
 
 Only a person at a terminal gets screens. In a script, a pipe or a build, and with `--plain` or `--json`, it only prints. Set `ROUTES_STILL=1` for no movement, or `NO_COLOR=1` for no colour.
+
+## When an AI runs out
+
+| Type | What it does |
+|---|---|
+| `routes connect` | Let the AIs on this machine say when they run out, and ask Routes for themselves. It shows each change first |
+| `routes resume` | Go on with what an AI had to leave in this folder, in another. `--with codex` names it. `--dry` shows what it would be given |
+| `routes work` | What happened at each handover, step by step. `routes work back <its number>` [puts the files back](/docs/protection/) |
+| `routes rehearse` | Move a small made-up job to your real next AI, before it matters. `--with codex` names it |
+| `routes doctor` | What is ready on this machine, and what isn't. It changes nothing |
+| `routes rules` | What happens here when one runs out, and what it could use now. `routes rules new` writes your own |
+| `routes tell` | How you are told. `routes tell test` tries it, and `routes tell phone` sets up your phone |
+
+[When an AI runs out](/docs/when-it-runs-out/) has the whole of it.
+
+## Add an AI tool
+
+| Type | What it does |
+|---|---|
+| `routes plugs` | The tools Routes can go on with |
+| `routes plug add mytool.json` | Add one of your own. It takes a person at a terminal |
+| `routes plug test codex` | The same tests for every tool. No AI is asked, and none of a plan is used |
+| `routes plug show codex` | How a tool is described |
+| `routes plug tell my-tool` | What a tool sends its messages to |
+
+[Plug in a tool](/docs/plug/) has the whole of it.
 
 ## Ask about a model
 
@@ -61,7 +87,7 @@ routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "np
 
 It runs on a plan you already pay for. When that runs out, or the work doesn't pass your check, the next one you allow takes over. What you leave out it asks, and it remembers each yes. [Carry a job on](/docs/carry-on/) has the whole of it.
 
-| | |
+| Type | What it does |
 |---|---|
 | `routes do "..."` | One job, said in one line. Add `--dry` to see which ways it could use, and run nothing |
 | `routes run nightly` | A job written down in `routes.json` |
@@ -71,16 +97,6 @@ It runs on a plan you already pay for. When that runs out, or the work doesn't p
 | `routes demo` | See a job carried on, with made-up limits and no AI asked |
 
 Each ends with a number a script can use: 0 for done, 75 for "everything is shut, try later", 130 if you stopped it, and 1 for anything else.
-
-## When an AI runs out
-
-| | |
-|---|---|
-| `routes resume` | Go on with what an AI had to leave in this folder, in another. `--dry` shows what it would be given |
-| `routes rules` | What happens here when one runs out, and what it could use now. `routes rules new` writes your own |
-| `routes tell` | How you are told. `routes tell test` tries it, and `routes tell phone` sets up your phone |
-
-[When an AI runs out](/docs/when-it-runs-out/) has the whole of it.
 
 ## What a model costs by use
 
@@ -93,8 +109,6 @@ routes credits
 The first gives who sells a model without a plan, and for how much. The second, what one seller has. The last, what your jobs have spent this month. See [Pay by use](/docs/pay-by-use/).
 
 ## Look after jobs of your own software
-
-
 
 When your own software makes the calls, name the one route it uses, in a `routes.json`:
 

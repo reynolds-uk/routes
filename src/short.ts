@@ -43,13 +43,15 @@ function words(p: Plan, c: Case, name = nameOf(p)): string {
   if (c.can === "yes") return `${name} allows it.`;
   const open = c.a.unsure.filter((u) => u.why !== "condition"), of = (...w: string[]) => [...new Set(open.filter((u) => w.includes(u.why)).map((u) => GAP[u.about] ?? u.about))], silent = of("not_said"), unread = of("not_checked");
   if (open.some((u) => u.about === "model" && u.why === "not_checked")) return `Nobody has checked whether ${name} has it.`;
+  // Where the page says something short of an answer, that is told in place of "it isn't said".
+  const near = open.filter((u) => u.why === "not_said" && !/^.*, as far as we read them, don't say/.test(u.say)), blank = silent.filter((s) => !near.some((u) => (GAP[u.about] ?? u.about) === s));
   const rest = open.filter((u) => u.why !== "not_said" && u.why !== "not_checked").map((u) => u.why === "old" || u.why === "page_changed" ? "a fact it rests on is due to be read again" : u.why === "secondhand" ? "a fact it rests on wasn't read on the company's own page" : lower(u.say).replace(/\.$/, ""));
-  return `${name} has it, but ${and([...(silent.length ? [`${p.company}'s pages don't say ${and(silent, "or")}`] : []), ...(unread.length ? [`nobody has checked ${and(unread, "or")}`] : []), ...new Set(rest)])}.`;
+  return `${name} has it, but ${and([...near.map((u) => first(u.say).replace(/\.$/, "")), ...(blank.length ? [`${p.company}'s pages don't say ${and(blank, "or")}`] : []), ...(unread.length ? [`nobody has checked ${and(unread, "or")}`] : []), ...new Set(rest)])}.`;
 }
 
 /** Yes in at least one case of the job. */
 export const mayDo = (x: PlanAnswer) => x.answer === "depends" && x.cases!.some((c) => c.answer === "yes");
-export interface Short { answer: string; can: "yes" | "depends" | "not_known" | "no"; yours: PlanAnswer[]; others: PlanAnswer[]; assumed?: string; ask?: string; plans_known: boolean }
+export interface Short { answer: string; can: "yes" | "depends" | "not_known" | "no"; yours: PlanAnswer[]; others: PlanAnswer[]; /** Plans already paid for that may do this kind of job now, with another model. */ instead?: { plan: string; name: string; in: string; route: string; /** Only in these cases. */ when?: string; source?: string; read?: string }[]; assumed?: string; ask?: string; plans_known: boolean }
 export function short(r: Routes, need: Need & { model: string }, held: Held[]): Short {
   const model = r.model(need.model)!, m = model.split("/").pop()!, apps = Object.keys(APPS), mine = new Map(held.map((h) => [h.plan, h.name]));
   const cases = (need.unattended === undefined ? [false, true] : [need.unattended]).flatMap((unattended) => (need.business === undefined ? [false, true] : [need.business]).map((business) => ({ unattended, business })));
@@ -78,14 +80,16 @@ export function short(r: Routes, need: Need & { model: string }, held: Held[]): 
   const can = (x: PlanAnswer) => `${x.name}${x.in ? `, in ${x.in}` : ""}${x.needs ? `, once ${x.needs.length === 1 ? "one thing is" : `${x.needs.length} things are`} settled` : ""}`;
   const spend = (l: PlanAnswer[]) => l.flatMap((y) => { const x = { may_spend_more: y.may_spend_more, name: l.length === 1 ? "it" : y.name }, up = l.length === 1 ? "It" : y.name; return x.may_spend_more === "yes" ? [`${up} can spend beyond the plan.`] : x.may_spend_more === "unless_set" ? [`${up} can spend beyond the plan unless that is turned off.`] : x.may_spend_more === "unknown" ? [`Whether ${x.name} can spend beyond the plan isn't known.`] : []; });
   const yes = yours.filter((x) => x.answer === "yes"), dep = yours.filter((x) => x.answer === "depends"), dunno = yours.filter((x) => x.answer === "not_known"), no = yours.filter((x) => x.answer === "no"), none = yours.filter((x) => x.answer === "no_model"), free = others.filter((x) => x.answer === "yes"), some = others.filter(mayDo);
+  // A plan already paid for that may do such a job with another model is worth more than one to buy.
+  const instead = yes.length || dep.length ? [] : held.flatMap((h) => { const p = r.registry.plans.find((x) => x.id === h.plan); if (!p) return []; const { model: _m, ...job_ } = need, all = cases.map((c) => ({ c, got: best(r, p, { ...job_, ...c }, apps) })), good = all.filter((x) => x.got.can === "yes"), got = good[0]?.got; if (!got) return []; const e = got.a.evidence.find((x) => x.about === "unattended") ?? got.a.evidence[0]; return [{ plan: p.id, name: h.name, in: APPS[got.app] ?? got.app, route: got.a.route, ...(good.length < all.length ? { when: phrase(good.map((x) => x.c)) } : {}), ...(e?.source ? { source: e.source, read: e.read } : {}) }]; });
   const lines = [
     ...(yes.length ? [`Yes, for ${job}: ${and(yes.map(can))}.`, ...spend(yes)] : []), ...dep.map(depends),
     ...(yours.length && !yes.length && !dep.length ? [dunno.length ? `None of your plans is known to allow ${job}.` : `No. None of your plans can do ${job}.`] : []),
     ...dunno.map((x) => x.say), ...no.map((x) => x.say), ...(none.length ? [`${and(none.map((x) => x.name))} ${none.length > 1 ? "don't" : "doesn't"} have it.`] : []),
-    ...(yes.length ? [] : free.length ? [`${yours.length ? "Known to allow it, of the other plans held" : `Known to allow ${job}`}: ${and(free.map((x) => `${x.name}${x.price ? ` (${x.price})` : ""}`))}.`] : [`No ${yours.length ? "other " : ""}plan held is known to allow ${yours.length ? "it" : job}${some.length ? ` in every case. In some: ${and(some.map((x) => x.name))}` : ""}.`]),
+    ...(instead.length ? [`What you already pay for may do this kind of job with another model${new Set(instead.map((x) => x.when)).size === 1 && instead[0]!.when ? `, ${instead[0]!.when}` : ""}: ${and(instead.map((x) => `${x.name} in ${x.in}${x.when && new Set(instead.map((y) => y.when)).size > 1 ? ` (${x.when})` : ""}`), "or")}.`] : yes.length ? [] : free.length ? [`${yours.length ? "Known to allow it, of the other plans held" : `Known to allow ${job}`}: ${and(free.map((x) => `${x.name}${x.price ? ` (${x.price})` : ""}`))}.`] : [`No ${yours.length ? "other " : ""}plan held is known to allow ${yours.length ? "it" : job}${some.length ? ` in every case. In some: ${and(some.map((x) => x.name))}` : ""}.`]),
   ];
   const open = [need.unattended === undefined && "with nobody there", need.business === undefined && "for a business"].filter((x): x is string => !!x), differs = [...yours, ...(yours.length ? [] : others)].some((x) => x.answer === "depends");
-  return { answer: lines.join(" "), can: top === undefined ? (free.length ? "yes" : some.length ? "depends" : others.length ? "not_known" : "no") : top === "no_model" ? "no" : top, yours, others, plans_known: held.length > 0,
+  return { answer: lines.join(" "), can: top === undefined ? (free.length ? "yes" : some.length ? "depends" : others.length ? "not_known" : "no") : top === "no_model" ? "no" : top, yours, others, ...(instead.length ? { instead } : {}), plans_known: held.length > 0,
     ...(open.length && !differs ? { assumed: `Whether it is ${and(open, "or")} wasn't said. It makes no difference to this answer.` } : {}), ...(held.length ? {} : { ask: "Which AI plans do you pay for?" }) };
 }
 /** Plans named by tier id, or "plan:<id>" where the size isn't known. */

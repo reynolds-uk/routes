@@ -6,6 +6,8 @@ See it first, with made-up limits and no AI asked:
 
 <demo>
 
+This is for a job you hand over from the start. For an AI that runs out while you work with it, see [When an AI runs out](/docs/when-it-runs-out/).
+
 ## In one line
 
 ```sh by-hand
@@ -68,6 +70,8 @@ routes run tidy-tests
 | The request itself was wrong | **Stops.** Another plan would only be spent on the same mistake |
 
 The next AI is told that the work was begun, and to look at what is there first. It works in the same folder.
+
+One job at a time runs in a folder, so that two AIs don't change the same files: a second one ends with 75. Routes doesn't copy your files before a job like this, so use version control if it may change them.
 
 If every way is shut, it says when the first one opens. It ends with 75, which means "try later" to a timer. Or set `wait_minutes`, and it waits.
 

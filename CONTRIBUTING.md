@@ -23,10 +23,17 @@ You need Node.js 22.18 or later. Nothing else is installed.
 | `src/` | The engine, the command line and the MCP door. No package is needed to run it |
 | `src/carry.ts`, `run.ts`, `programs.ts`, `signals.ts`, `ledger.ts` | Carrying a job on: where it may go, the commands, how each AI program is started, what an error means, what is remembered |
 | `src/heard.ts`, `rules.ts`, `handover.ts`, `resume.ts`, `tell.ts` | When an AI runs out: what its program tells us, the owner's rules, the page for the next one, going on, and telling the owner |
+| `src/writer.ts`, `safe.ts`, `work.ts` | One AI at a time in a folder, the copy of the files and the way back, and the record of each handover |
+| `src/plugs.ts`, `show.ts` | How any AI tool joins, ours in the same form, and the commands that test, rehearse and look |
+| `data/tools.json` | What has been seen to work with each tool, and how. The site, the README and the guides all take it from here |
 | `src/credits.ts`, `v2/credits.json` | Prices by use, made from models.dev by `tools/import-prices.mjs`, never by typing |
-| `schema/` | The shape of a plan, and of [the file a company can put out](https://routes.sh/docs/plan-file/) |
+| `schema/` | The shape of a plan, of [the file a company can put out](https://routes.sh/docs/plan-file/), and of [a plug](https://routes.sh/docs/plug/) |
 | `test/held/` | Facts that don't move, so the program's tests don't break when a price does |
 | `site/`, `tools/` | The website, and what builds, checks and keeps it. `tools/home.ts` is the first page, `tools/rules.ts` the questions answered across every plan |
+
+## Saying what Routes is
+
+One sentence says it, in `src/say.ts`, and `test/sync.test.ts` fails if the program, the README, the guides, the skill or the site says something else. A new command goes in the help, the README and `site/docs/cli.md`, or the same test fails. "Seen to work" needs the real program, and the day.
 
 ## Rules for a fact
 

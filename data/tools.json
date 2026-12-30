@@ -1,0 +1,25 @@
+{
+  "levels": {
+    "real": "Seen, with the real program and a real account",
+    "program": "Seen with the real program. Its company's server was played by ours",
+    "stand_in": "Built, and tested with a stand-in for the program",
+    "person": "Only its owner can do this part, and Routes asks for it",
+    "no": "Routes has no way to hear this yet"
+  },
+  "parts": [
+    ["ran_out", "Says it has run out"],
+    ["left", "Says what is left"],
+    ["takes_over", "Goes on from a note"],
+    ["stops", "Stops cleanly"]
+  ],
+  "tools": [
+    { "id": "claude-code", "name": "Claude Code", "guide": "/docs/claude-code/", "ran_out": "program", "left": "stand_in", "takes_over": "program", "stops": "program", "tried": "2026-12-30", "say": "Version 2.1.358 told Routes that it had run out, was closed, and in another run took a half-done job over from a note and finished it. The answers it was given came from a server of ours, so no real plan was used." },
+    { "id": "codex", "name": "Codex", "guide": "/docs/codex/", "ran_out": "stand_in", "left": "stand_in", "takes_over": "stand_in", "stops": "stand_in", "tried": "2026-12-30", "say": "Built from OpenAI's own pages. The real Codex hasn't been seen to do any of it yet." },
+    { "id": "opencode", "name": "OpenCode", "guide": "/docs/opencode/", "ran_out": "stand_in", "left": "no", "takes_over": "stand_in", "stops": "person", "tried": "2026-12-30", "say": "Built from OpenCode's own pages. One OpenCode server may serve several windows, so Routes asks you to stop it, and never closes it." }
+  ],
+  "asks_only": [
+    { "name": "Gemini CLI", "say": "It can ask Routes. It doesn't say when it runs out" },
+    { "name": "Grok Build", "say": "It can ask Routes. It doesn't say when it runs out" },
+    { "name": "Any program that speaks MCP", "say": "It can ask Routes" }
+  ]
+}

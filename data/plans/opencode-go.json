@@ -601,18 +601,20 @@
   "rules": {
     "unattended": {
       "is": "not_said",
-      "source": "https://opencode.ai/docs/console/go/",
-      "read": "2026-12-30"
+      "source": "https://opencode.ai/legal/terms-of-service",
+      "read": "2026-12-30",
+      "text": "OpenCode's terms bar anything that runs while you aren't signed in, and don't say whether a job may run with nobody there while you are."
     },
     "business": {
       "is": "not_said",
-      "source": "https://opencode.ai/docs/console/go/",
-      "read": "2026-12-30"
+      "source": "https://opencode.ai/legal/terms-of-service",
+      "read": "2026-12-30",
+      "text": "OpenCode's terms allow only your own internal use, not work done for anybody else, and don't say whether a business may use it."
     },
     "sharing": {
       "is": "no",
-      "text": "Go and Plus cover the member who subscribes. Teams gives each member their own limits.",
-      "source": "https://opencode.ai/docs/console/go/",
+      "text": "One person's use only. The terms bar sharing keys or access, and more than one account to get round a limit. Teams gives each member their own limits.",
+      "source": "https://opencode.ai/legal/terms-of-service",
       "read": "2026-12-30"
     }
   },

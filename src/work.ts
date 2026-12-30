@@ -1,0 +1,32 @@
+// The record of a handover: what happened, when, and how it ended. It is what Routes can show for itself, so it says what wasn't seen as plainly as
+// what was. It names programs, times, counts and file names. It holds none of the work: no question, no answer, no line of code.
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import type { Copy, Since } from "./safe.ts";
+
+export type What = "ran_out" | "asked" | "yes" | "no" | "refused" | "closed" | "found_stopped" | "said_stopped" | "copied" | "not_copied" | "started" | "working" | "ended" | "checked" | "put_back";
+export interface Event { at: string; what: What; /** Which program. */ who?: string; say?: string; ok?: boolean }
+export interface Work { version: "0.1"; id: string; folder: string; from: string; to?: string; model?: string; alone: boolean; rehearsal?: true; events: Event[]; copy?: Copy; since?: { changed: number; added: number; gone: string[] }; check?: { command: string; passed: boolean } }
+const home = () => process.env.ROUTES_HOME ?? join(homedir(), ".routes"), dir = () => join(home(), "work"), real = (d: string) => { try { return realpathSync(d); } catch { return d; } };
+const put = (f: string, t: string) => { mkdirSync(dir(), { recursive: true, mode: 0o700 }); const part = `${f}.${process.pid}.new`; writeFileSync(part, t, { mode: 0o600 }); renameSync(part, f); };
+export const works = (): Work[] => { try { return readdirSync(dir()).filter((f) => f.endsWith(".json")).flatMap((f) => { try { const o = JSON.parse(readFileSync(join(dir(), f), "utf8")); return o?.version === "0.1" && Array.isArray(o.events) ? [o as Work] : []; } catch { return []; } }).sort((a, b) => (b.events[0]?.at ?? "").localeCompare(a.events[0]?.at ?? "")); } catch { return []; } };
+export const work = (id: string) => /^[a-z0-9]+$/.test(id) ? works().find((w) => w.id === id) : undefined;
+/** Alters a record, or begins one. The last two hundred are kept. */
+export function note(id: string, f: (w: Work) => void, begin?: Omit<Work, "version" | "events">): Work | undefined { let w = work(id); if (!w) { if (!begin) return undefined; w = { version: "0.1", ...begin, events: [] }; for (const old of works().slice(199)) rmSync(join(dir(), `${old.id}.json`), { force: true }); } f(w); put(join(dir(), `${id}.json`), `${JSON.stringify(w, null, 2)}\n`); return w; }
+export const event = (id: string, what: What, more: Omit<Event, "at" | "what"> = {}, now = Date.now()) => note(id, (w) => { w.events.push({ at: new Date(now).toISOString(), what, ...more }); });
+
+/** A small mark for a folder where the next AI has been started and hasn't yet been seen at work. Looking for it costs nothing, and is all that happens on an ordinary turn. */
+const mark = (cwd: string) => join(dir(), `.waiting-${createHash("sha256").update(real(cwd)).digest("hex").slice(0, 24)}`);
+export function expect(cwd: string, id: string, program: string): void { put(mark(cwd), JSON.stringify({ id, program })); }
+export const forget = (cwd: string) => rmSync(mark(cwd), { force: true });
+/** A program did something in this folder. If it is the one that was waited for, that is its first sign of work. */
+export function seen(cwd: string, program: string): void { const f = mark(cwd); if (!existsSync(f)) return; try { const o = JSON.parse(readFileSync(f, "utf8")); if (o.program !== program) return; rmSync(f, { force: true }); event(o.id, "working", { who: program }); } catch { /* nobody waits */ } }
+
+export const when = (w: Work, what: What) => { const e = [...w.events].reverse().find((x) => x.what === what); return e ? Date.parse(e.at) : undefined; };
+/** The two times that matter: from the yes to the start, and from the start to the first thing it did. Only what was seen. */
+export const times = (w: Work) => { const go = when(w, "yes") ?? when(w, "ran_out"), start = when(w, "started"), first = when(w, "working"); return { ...(go !== undefined && start !== undefined && start >= go ? { to_start: Math.round((start - go) / 100) / 10 } : {}), ...(start !== undefined && first !== undefined && first >= start ? { to_work: Math.round((first - start) / 100) / 10 } : {}) }; };
+export const count = (s: Since | undefined) => s && { changed: s.changed.length, added: s.added.length, gone: s.gone.slice(0, 50) };
+/** How each program has done here, by the owner's own check and nothing else. Rehearsals don't count. */
+export function results(all = works()): Record<string, { passed: number; of: number }> { const out: Record<string, { passed: number; of: number }> = {}; for (const w of all) if (w.check && w.to && !w.rehearsal) { const r = out[w.to] ??= { passed: 0, of: 0 }; if (r.of < 10) { r.of++; if (w.check.passed) r.passed++; } } return out; }

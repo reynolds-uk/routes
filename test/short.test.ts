@@ -16,7 +16,7 @@ const can = (a: object) => runTool(R, "can_i_use", a).result as any;
 
 test("the first real AI's question: which of my plans can run GLM 5.4 overnight", () => {
   const x = can({ model: "GLM 5.4", unattended: true, owned_tiers: ["OpenCode Go Plus", "Claude Ultra"] });
-  assert.equal(x.can, "not_known"); assert.match(x.answer, /^None of your plans is known to allow glm-5\.4 with nobody there\. OpenCode Go Plus has it, but OpenCode's pages don't say whether it may run with nobody there\. Claude Ultra doesn't have it\. Known to allow it, of the other plans held: Vercel Token Pass/);
+  assert.equal(x.can, "not_known"); assert.match(x.answer, /^None of your plans is known to allow glm-5\.4 with nobody there\. OpenCode Go Plus has it, but OpenCode's pages don't say whether it may run with nobody there\. Claude Ultra doesn't have it\. What you already pay for may do this kind of job with another model, for yourself: Claude Ultra in Claude Code\./); assert.deepEqual(x.instead.map((y: any) => [y.plan, y.when]), [["anthropic-claude", "for yourself"]]); assert.equal(can({ model: "GLM 5.4", unattended: true, business: true, owned_tiers: ["Claude Ultra"] }).instead, undefined, "not known for a business, so not offered");
   assert.match(x.left_out, /for a business wasn't said\. It makes no difference/); assert.ok(!x.next.some((n: any) => n.who === "person")); assert.ok(x.your_plans[0].source && x.your_plans[0].read); assert.ok(JSON.stringify(x).length < 6000);
 });
 test("a short yes is never more than the full check would allow, for every plan, model and job", () => {

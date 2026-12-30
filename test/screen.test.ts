@@ -49,7 +49,7 @@ test("plans are ticked with the space bar, kept only when saved, and shown as yo
   let kept = 0; const w = world({ save: () => { kept++; } });
   await press([..."opencode", "down", " ", "esc", "esc"], { at: "mine" }, w); assert.deepEqual([w.mine.tiers, kept], [[], 0]);
   await press([..."opencode", "down", " ", "enter"], { at: "mine" }, w); assert.deepEqual([w.mine.tiers, kept], [["opencode-go-plus"], 1]);
-  assert.match((await press(["down", "enter"], undefined, w)).now(), /OpenCode Go .*yours/);
+  assert.match((await press(["down", "down", "down", "enter"], undefined, w)).now(), /OpenCode Go .*yours/);
 });
 test("the first time, it says what it is and offers to set itself up; every change to another program is shown first", async () => {
   const h = mkdtempSync(join(tmpdir(), "routes-screen-")), bin = join(h, "bin"); mkdirSync(bin); writeFileSync(join(bin, "claude"), `#!/bin/sh\necho "$@" >> ${h}/calls\n`); chmodSync(join(bin, "claude"), 0o755); const place = { home: h, path: `${bin}:/bin:/usr/bin`, run: ["routes", "mcp"] };
@@ -60,7 +60,7 @@ test("the first time, it says what it is and offers to set itself up; every chan
 });
 const EXTRA: World["extra"] = { left: async () => ["  OpenCode Go Plus  ━━━━  used up, opens 21:14"], jobs: () => [{ id: "tidy", side: "begins with glm-5.4 on OpenCode Go", lines: ["  glm-5.4", "    ━━━━● OpenCode Go"], open: true }, { id: "stuck", side: "nothing is open now", lines: ["  glm-5.4"], open: false }], demo: async () => ["", "  A demonstration.", "  Done.", "", ""] };
 test("a job is seen before it is run, and only one that can run is; what's left is one press away", async () => {
-  const w = world({ extra: EXTRA }), go = (n: number) => [...Array(n).fill("down"), "enter"]; const at = (await press([], undefined, w)).now().split("\n").map((l) => l.trim()).filter((l) => /^(❯ )?(Find|Look|Say what|See|Carry|Let)/.test(l)), job = at.findIndex((l) => /Carry a job on/.test(l)), left = at.findIndex((l) => /See what's left/.test(l)); assert.ok(job > 0 && left > 0);
+  const w = world({ extra: EXTRA }), go = (n: number) => [...Array(n).fill("down"), "enter"]; const at = (await press([], undefined, w)).now().split("\n").map((l) => l.trim()).filter((l) => /^(❯ )?(When an|Check a|Look|Say what|See|Carry|Connect)/.test(l)), job = at.findIndex((l) => /Carry a job on/.test(l)), left = at.findIndex((l) => /See what's left/.test(l)); assert.ok(job > 0 && left > 0);
   let x = await press(go(left), undefined, w); assert.match(x.now(), /used up, opens 21:14[\s\S]*routes left <plan>/); x = await press([...go(job), "enter"], undefined, w); assert.match(x.now(), /Nothing is running[\s\S]*do it now/); assert.equal(x.after.run, undefined);
   x = await press([...go(job), "enter", "enter"], undefined, w); assert.equal(x.after.run, "tidy"); x = await press([...go(job), "down", "enter", "enter"], undefined, w); assert.equal(x.after.run, undefined); x = await press([...go(job), "down", "down", "enter"], undefined, w); assert.match(x.now(), /A demonstration/); x = await press([...go(job), "down", "down", "down", "enter"], undefined, w); assert.match(x.now(), /routes do "Tidy the tests"/);
   assert.doesNotMatch((await press([])).now(), /Carry a job on/, "without the command line behind it, it isn't offered");

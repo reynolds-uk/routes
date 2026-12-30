@@ -14,19 +14,21 @@ import type { Need, Routes, Workflow } from "./index.ts";
 import { session } from "./mcp.ts";
 import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
-import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, type Job } from "./say.ts";
+import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, WHAT, type Job } from "./say.ts";
 import { clock, demo, isRun, jobRows, left, leftLines, leftRows, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
-import { codexLeft } from "./programs.ts";
+import { codexLeft, plugsLeft } from "./programs.ts";
 import { act, outlook, resume, unsettled, why } from "./resume.ts";
-import { agree, explain, parse, PROGRAMS, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
+import { agree, explain, nameOf, parse, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
 import { folder, handover, handovers, page } from "./handover.ts";
 import { newTopic, setTelling, sound as soundAddress, tell as tellOwner, telling } from "./tell.ts";
 import { offers, some, usd, month } from "./credits.ts";
 import { fetchPlanFile, tell } from "./planfile.ts";
 import { noteLeft } from "./carry.ts";
 import { depthOf, onScreen } from "./screen.ts";
+import { doctor, plugCommand, rehearse, showWork, story } from "./show.ts";
+import { work, works } from "./work.ts";
 import { and, heldPlans } from "./short.ts";
 import { TOOLS } from "./tools.ts";
 
@@ -42,55 +44,61 @@ const person = !!process.stdin.isTTY && !!process.stdout.isTTY && !json && !flag
 /** Run once by routes.sh/try, so nothing here will last: "new" if this machine has no Routes of its own. */
 const once = process.env.ROUTES_TRY, KEEP = `curl -fsSL ${HOME}/install | sh`;
 const HELP = `routes ${version}
+${wrap(WHAT, 90, "")}
 
-  routes                            open it, and move about with the arrow keys
-  routes glm-5.4                    every way to reach a model, and where each one stops
-  routes glm-5.4 in opencode overnight for work
-                                    the same, for one job
-  routes claude                     a family of models, or a plan by its name
-  routes plans                      every plan held, with its price
-  routes mine                       the plans you pay for; add or remove them
-  routes like "OpenCode Go Plus"    what else is like a plan
-  routes ending                     which models and offers stop, and when
-  routes check                      check the jobs in routes.json; fails if one can't run
-
-  routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"
-                                    do a job on your own plans, and carry it on: when a plan runs out
-                                    or the work doesn't pass your check, the next allowed way takes over
-  routes run tidy-tests             the same, for a job written down in routes.json
-  routes run tidy-tests --dry       show which ways it could use now, and run nothing
-  routes run tidy-tests --again     the same, once you have signed in again or put something right
-  routes left                       what is left of your plans
-  routes credits glm-5.4            who sells a model by use, and for how much
-  routes proof                      which ways in have really answered here
-  routes demo                       see a job carried on, with made-up limits
-
-  routes connect                    let the AIs on this machine ask for themselves, and say when they run out
-  routes resume                     go on with what an AI had to leave, in another
+When an AI runs out
+  routes connect                    let the AIs on this machine say when they run out, and ask Routes for themselves
+  routes resume                     go on, in another AI, with what one had to leave
+  routes work                       what happened at each handover; routes work back <number> puts the files back
   routes rules                      what happens here when one runs out, and changing it
   routes tell                       how you are told: on this computer, and on your phone
-  routes disconnect                 take that out again
+  routes rehearse                   try a handover on a small made-up job, before it matters
+  routes doctor                     what is ready on this machine, and what isn't
+  routes left                       what is left of your plans
 
+A job that carries on by itself
+  routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"
+                                    when a plan runs out, or the work doesn't pass your check, the next allowed way takes over
+  routes run tidy-tests             the same, for a job written down in routes.json. Add --dry to look and run nothing,
+                                    or --again once you have signed in again or put something right
+  routes demo                       see a job carried on, with made-up limits
+
+Any AI tool can join
+  routes plugs                      the tools Routes can go on with; every one passes the same tests
+  routes plug add mytool.json       add one of your own; routes plug test mytool tries it
+
+Before you begin
+  routes                            open it, and move about with the arrow keys
+  routes glm-5.4 in opencode overnight for work
+                                    whether a job is allowed, on what you pay for, and where it would stop
+  routes glm-5.4 | claude           every way to reach a model; a family of models, or a plan by its name
+  routes mine                       the plans you pay for; add or remove them
+  routes plans | ending             every plan held | which models and offers stop, and when
+  routes like "OpenCode Go Plus"    what else is like a plan
+  routes credits glm-5.4            who sells a model by use, and for how much
+  routes check | watch              check the jobs in routes.json | stay running and say when one is touched
   routes read example.com           read the file a company puts out about its own plans
-  routes watch                      stay running; print a line when a job in routes.json is touched
-  routes mcp                        what your AI starts. You needn't run it
+  routes proof                      which ways in have really answered here
+
+Keeping it
+  routes update | disconnect        fetch the newest program | take Routes out of your AIs again
   routes refresh | rollback         fetch the newest facts now | go back to the ones before
-  routes update                     fetch the newest program; your plans are kept
+  routes mcp                        what your AI starts. You needn't run it
 
 With --plain it only prints, and never opens a screen. It does the same where nobody is there.
 For software, any question by name gives JSON (and so does --json):
 ${wrap(TOOLS.map((t) => t.name).join(", "), 90, "")}
   routes check_use model=glm-5.4 application=opencode unattended=false business=false no_extra_spend=true
 
-Every question is answered on this machine. No question, plan or key leaves it. With do and run,
-your task goes to the AI programs you use, and to nobody else.
+Every question is answered on this machine. No question, plan or key leaves it. Your work goes to the AI programs you
+use, and to nobody else.
 Guides: ${HOME}/docs/   Something wrong? ${REPO}/issues`;
 
 /** What the owner said, with the plans the programs here say they are signed in to. Asked again after ten minutes. */
 let seenHere: { at: number; found: ReturnType<typeof lookHere> } | undefined;
 const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.now() - seenHere.at > 600_000) seenHere = { at: Date.now(), found: lookHere(r) }; return { ...readMine(), found: await seenHere.found, state: fileLedger().read() }; };
 /** The same, after asking Codex afresh what is left. */
-const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); if (m.found?.some((f) => f.by === "Codex")) noteLeft(fileLedger(), "openai-chatgpt", await codexLeft()); return { ...m, state: fileLedger().read() }; };
+const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); if (m.found?.some((f) => f.by === "Codex")) noteLeft(fileLedger(), "openai-chatgpt", await codexLeft()); for (const l of plugsLeft()) noteLeft(fileLedger(), l.plan, l.meters); return { ...m, state: fileLedger().read() }; };
 /** The pages the short answer rests on: first those of the owner's own plans. */
 const readOn = (x: any, width: number) => { const l = [...x.your_plans ?? [], ...(x.can === "yes" && x.your_plans?.length ? [] : x.others_that_can ?? [])].filter((y: any) => y.source && y.answer !== "no_model").slice(0, 3); return l.length ? `\n${l.map((y: any) => `  ${wrap(`${y.name}: ${y.source}, read on ${day(y.read)}`, width, "  ")}`).join("\n")}` : ""; };
 /** One question on one line, for somebody who is there. The answer to the work goes to the output, so this doesn't. */
@@ -103,7 +111,8 @@ const later = (a: string, b: string) => { const [x, y] = [a, b].map((v) => v.spl
 const runOut = (r: Routes, signedIn: NonNullable<Mine["found"]>) => {
   const own = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "ROUTES.md"), short = (f: string) => f.replace(homedir(), "~"), names: [string, string][] = [["claude", "Claude Code"], ["codex", "Codex"], ["opencode", "OpenCode"]];
   return {
-    now: () => { const h = rulesFor(process.cwd()), said = h.file ? parse(readFileSync(h.file, "utf8")) : undefined, rules = said?.rules && !said.faults.length ? said.rules : h.rules, t = telling(); return { ...(h.file ? { file: short(h.file) } : {}), agreed: !h.unagreed, faults: said?.faults ?? [], words: explain(rules), rules, waits: handovers().filter((x) => x.state !== "taken" && Date.now() - Date.parse(x.at) < 3 * 864e5 && existsSync(x.cwd)).slice(0, 5).map((x) => ({ id: x.id, label: folder(x), side: `${PROGRAMS[x.program]} ${why(x)}, ${clock(x.at)}` })), tells: [t.here ? "on this computer" : "", t.away ? "on your phone" : ""].filter(Boolean).join(" and ") || "you aren't", hears: names.filter(([id]) => listening(place(), id)).map(([, n]) => n) }; },
+    now: () => { const h = rulesFor(process.cwd()), said = h.file ? parse(readFileSync(h.file, "utf8")) : undefined, rules = said?.rules && !said.faults.length ? said.rules : h.rules, t = telling(); return { ...(h.file ? { file: short(h.file) } : {}), agreed: !h.unagreed, faults: said?.faults ?? [], words: explain(rules), rules, waits: handovers().filter((x) => x.state !== "taken" && Date.now() - Date.parse(x.at) < 3 * 864e5 && existsSync(x.cwd)).slice(0, 5).map((x) => ({ id: x.id, label: folder(x), side: `${nameOf(x.program)} ${why(x)}, ${clock(x.at)}` })), tells: [t.here ? "on this computer" : "", t.away ? "on your phone" : ""].filter(Boolean).join(" and ") || "you aren't", done: works().slice(0, 12).map((x) => ({ id: x.id, label: `${nameOf(x.from)} to ${x.to ? nameOf(x.to) : "nobody"}, in ${x.folder.split("/").pop()}`, side: `${clock(x.events[0]!.at)}${x.rehearsal ? ", a rehearsal" : ""}${x.check ? x.check.passed ? ", check passed" : ", check not passed" : ""}` })), hears: names.filter(([id]) => listening(place(), id)).map(([, n]) => n) }; },
+    story: (id: string, width: number) => { const x = work(id); return x ? story(x, { look: { ...look, width } }).split("\n") : []; },
     page: (id: string) => page(handover(id)!).split("\n"), sellers: () => Object.entries(r.credits?.sellers ?? {}).map(([id, s]) => ({ id, name: s.name })).sort((a, b) => a.name.localeCompare(b.name)),
     nexts: () => { const here = found(place()).map((f) => f.id), go = [...readMine().tiers, ...signedIn.map((f) => f.tier)].some((t) => t.includes("opencode-go")); return [...(here.includes("codex") ? [{ label: "Codex", next: { program: "codex" } }] : []), ...(here.includes("opencode") ? [go ? { label: "OpenCode with glm-5.4, on OpenCode Go", next: { program: "opencode", model: "glm-5.4" } } : { label: "OpenCode, with its own usual model", next: { program: "opencode" } }] : []), ...(here.includes("claude") ? [{ label: "Claude Code", next: { program: "claude-code" } }] : [])]; },
     outlook: (rules: Rules, width: number) => outlook(r, rules, { ...readMine(), found: signedIn }, { ...look, width }).split("\n"), unsettled: (rules: Rules) => unsettled(r, rules, { ...readMine(), found: signedIn }), met: (codes: string[]) => { const m = readMine(); m.met = [...new Set([...m.met, ...codes])]; writeMine(m); },
@@ -116,6 +125,7 @@ async function screens(start: Start): Promise<void> {
   const live = await open(); void live.settle(); const mine = readMine(), signedIn = (await lookHere(live.routes, undefined, 1500)); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
   after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; }, out: runOut(live.routes, signedIn) }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
   if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
+  if (seen.rehearse) { process.exitCode = await rehearse([], { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() }, false); process.exit(); }
   if (seen.resume) { process.exitCode = await resume([seen.resume], { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() }, true); process.exit(); }
   if (seen.run) { process.exitCode = await run(seen.run, { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "routes.json", dry: false, again: false, ...asking() }); process.exit(); }
   if (seen.connected && (start.at === "connect" || seen.connected.well.length)) {
@@ -166,7 +176,7 @@ if (word === "mcp" && !once) {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
-else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "resume", "tell", "rules"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
+else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "resume", "tell", "rules", "work", "plug", "rehearse"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
 else if (person && word === "connect" && !flags.has("--yes") && rest.every((r) => found(place()).some((f) => f.id === r))) await screens({ at: "connect", only: rest });
@@ -189,6 +199,10 @@ else if (word === "connect" || word === "disconnect") {
 } else if (word === "resume") {
   const live = await open(); await live.settle();
   process.exitCode = await resume(process.argv.slice(3).filter((a) => !["--yes", "--dry", "--json", "--plain"].includes(a)), { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: flags.has("--dry"), again: false, ...asking() }, flags.has("--yes"));
+} else if (["work", "plug", "plugs", "rehearse", "doctor"].includes(word)) {
+  const words = process.argv.slice(3).filter((a) => !["--yes", "--json", "--plain"].includes(a)), quick = word === "plug" || word === "plugs" || word === "work", live = quick ? undefined : await open(); await live?.settle();
+  const x: Ctx = { routes: () => live!.routes, mine: live ? await withFound(live.routes) : { tiers: [], met: [] }, look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() };
+  process.exitCode = word === "work" ? await showWork(words, x) : word === "plugs" ? await plugCommand([], x) : word === "plug" ? await plugCommand(words, x) : word === "rehearse" ? await rehearse(words, x, flags.has("--yes")) : doctor(x, place(), version);
 } else if (word === "rules") {
   const file = rulesFile(process.cwd()), own = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "ROUTES.md"), short = (f: string) => f.replace(homedir(), "~");
   if (rest[0] === "new") {

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Routes plug, 0.1 draft",
+  "description": "How an AI tool joins Routes: how it is started from a note, how it is stopped, how it says what is left, and what it tells. Claude Code, Codex and OpenCode are described in the same form.",
+  "type": "object",
+  "required": ["routes_plug", "id", "name", "command", "start", "stop"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "maxLength": 200 },
+    "routes_plug": { "const": "0.1" },
+    "id": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9-]+$" },
+    "name": { "type": "string", "maxLength": 40, "pattern": "^[A-Za-z0-9][A-Za-z0-9 .+-]*$" },
+    "site": { "type": "string", "maxLength": 200, "pattern": "^https://[^\\s\"<>]+$" },
+    "command": { "type": "string", "maxLength": 60, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "description": "The program's own name, as typed in a terminal." },
+    "draws_on": { "type": "string", "maxLength": 60, "pattern": "^[a-z0-9-]+$", "description": "The plan it uses when signed in the ordinary way, by its id at routes.sh/plans/. Left out: Routes says that it doesn't know who pays." },
+    "start": {
+      "type": "object", "required": ["open"], "additionalProperties": false,
+      "properties": {
+        "open": { "$ref": "#/$defs/words", "description": "For a person at a terminal. {task} is what to do. A part in brackets of its own is left out when its {model} isn't known." },
+        "alone": { "$ref": "#/$defs/words", "description": "With nobody there. Its answer goes to standard output, and it ends when it has done." },
+        "task_on_input": { "type": "boolean", "description": "With nobody there, the task comes on standard input and not as {task}." },
+        "read": { "$ref": "#/$defs/words", "description": "Added so that it may only read. It must be held to by the program itself, not asked for in words." },
+        "change": { "$ref": "#/$defs/words", "description": "Added so that it may change files in the folder it is started in, and no others." }
+      }
+    },
+    "stop": { "enum": ["close", "person"], "description": "close: ending the process the ordinary way (SIGTERM) is safe and keeps its conversation. person: only the owner can stop it, because its process may serve other work." },
+    "come_back": { "$ref": "#/$defs/words", "description": "How its owner goes back to the conversation. {session} is its number." },
+    "left": { "$ref": "#/$defs/words", "description": "A command that prints what is left, as JSON: { \"left\": 0.4, \"window\": \"5 hours\", \"resets\": \"2026-12-31T04:00:00Z\" }. It must not use up any of the plan." },
+    "tells": { "type": "array", "items": { "enum": ["ran_out", "left", "working"] }, "description": "What it says of itself, by sending JSON to `routes plug tell <id>`." },
+    "not_passed_on": { "type": "array", "items": { "type": "string", "maxLength": 60, "pattern": "^[A-Z][A-Z0-9_]*$" }, "description": "Settings in the environment that would move its work off the plan and onto a bill, or to another company. They are taken away before it is started." }
+  },
+  "$defs": {
+    "words": { "type": "array", "minItems": 1, "items": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 200 } }] } }
+  }
+}

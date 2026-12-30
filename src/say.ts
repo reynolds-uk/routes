@@ -8,6 +8,8 @@ export interface Look { colour: boolean; width: number; /** How many colours; al
 export interface Job { model: string; application?: string; unattended?: boolean; business?: boolean; no_extra_spend?: boolean }
 export const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", custom: "my own program" };
 export const HOME = "https://routes.sh", REPO = "https://github.com/reynolds-uk/routes";
+/** What Routes is, in one sentence. The program, its package, the skill, the README, the guides and the site all say this, word for word, and a test sees to it. */
+export const WHAT = "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.";
 export const pen = (o: Look) => ({ bold: (s: string) => o.colour ? `\x1b[1m${s}\x1b[22m` : s, dim: (s: string) => o.colour ? s.split("\n").map((l) => `\x1b[2m${l}\x1b[22m`).join("\n") : s, of: (plan: string, s: string) => { const h = COLOURS[plan]; const on = o.colour && h ? shade(rgb(h), o.depth ?? 24) : ""; return on ? `${on}${s}\x1b[39m` : s; } });
 const cut = (s: string, n: number) => s.length > n ? `${s.slice(0, Math.max(1, n - 1)).trimEnd()}…` : s;
 export function wrap(s: string, width: number, indent = ""): string { const out: string[] = []; let l = ""; for (const w of s.split(/\s+/)) { if (l && `${l} ${w}`.length + indent.length > width) { out.push(l); l = w; } else l = l ? `${l} ${w}` : w; } out.push(l); return out.join(`\n${indent}`); }

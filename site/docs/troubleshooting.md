@@ -52,6 +52,22 @@ routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --dry
 
 Under the line it says what the program itself said. Run that program by itself in the same folder, with the same model. Codex, for one, refuses to work in a folder without version control. A program that may not change files needs its own words for that, in `args`.
 
+## The next AI didn't go on
+
+`routes doctor` says what is ready on this machine. `routes work` says what happened, and why it stopped.
+
+| It says | Do |
+|---|---|
+| Whether the first has stopped can't be seen | Close it yourself, then `routes resume`, and say yes when asked. `routes connect` once more lets it say which process it is |
+| Another AI is open in this folder | Close that one, or say that it isn't changing files |
+| Another job is at work in this folder | Wait for it. One at a time |
+| The files couldn't be copied | Read why. Say yes only if you have a copy of your own |
+| It left something running | Look at what it names. A server you want running is no trouble. Something that changes files is |
+
+## I want my files back as they were
+
+`routes work` gives each handover a number, and `routes work back` with that number puts the files back. [What is protected](/docs/protection/) says what that covers.
+
 ## I wasn't told that my AI ran out
 
 1. `routes connect` again: it puts the listener in, and shows each change.

@@ -1,0 +1,43 @@
+// The program, GitHub, the guides and the website say the same. What Routes is, what it can be told to do, what it does and what has been seen to work are each
+// written in one place, and this fails if anywhere else says something different.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { SKILL } from "../src/connect.ts";
+import { OURS } from "../src/plugs.ts";
+import { WHAT } from "../src/say.ts";
+import { KNOWN, readmeTable } from "../tools/works.ts";
+import { build } from "../tools/site.ts";
+
+const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), flat = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/[*_`#>]/g, "").replace(/\s+/g, " "), pkg = JSON.parse(read("package.json"));
+const reg = JSON.parse(read("v2/registry.json")), site = build(reg, true), page = (p: string) => String(site.get(p)), help = spawnSync(process.execPath, [fileURLToPath(new URL("../src/cli.ts", import.meta.url)), "help"], { encoding: "utf8", env: { ...process.env, ROUTES_ADDRESS: "off" } }).stdout;
+const mcp = read("src/mcp.ts");
+
+test("one sentence says what Routes is, word for word, everywhere", () => {
+  assert.equal(WHAT, "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it."); assert.equal(pkg.description, WHAT); assert.match(mcp, /const INSTRUCTIONS = `\$\{WHAT\}/); assert.equal(read("skills/routes/SKILL.md"), SKILL);
+  for (const [where, text] of Object.entries({ README: read("README.md"), help, skill: SKILL, "first page": page("index.html"), "first page, plain": page("index.md"), "llms.txt": page("llms.txt"), intro: page("docs/index.html"), "intro, plain": page("docs/intro.md"), "how it works": page("docs/how-it-works/index.html"), "agent guide": page("docs/agents/index.html") })) { assert.ok(flat(text).includes(WHAT), where); }
+  assert.ok(page("index.html").includes(`"description":${JSON.stringify(WHAT)}`), "for machines that read the page"); assert.ok(page("index.html").includes(`<meta name="description" content="${WHAT}`));
+  // What it used to be called, and what it isn't.
+  for (const [where, text] of [["README", read("README.md")], ["help", help], ["skill", SKILL], ...[...site].filter(([f]) => /\.(html|md|txt)$/.test(f)).map(([f, t]) => [f, String(t)])] as [string, string][]) { assert.ok(!/Which AI your software may use|Every route to AI|comparison (?:site|tool)|<what>|Tells you which AI plans can do a job/i.test(text), where); }
+});
+test("every command is in the help, the README and the guide, and none is there that doesn't exist", () => {
+  const src = read("src/cli.ts"), known = new Set([...src.matchAll(/word === "([a-z]+)"/g)].map((m) => m[1]!).concat([...src.matchAll(/\[((?:"[a-z]+",? ?)+)\]\.includes\(word\)/g)].flatMap((m) => m[1]!.match(/[a-z]+/g)!)).concat(["models", "plans", "like", "ending"])), hidden = new Set(["heard", "h", "plug"]), says = (t: string) => new Set([...t.matchAll(/routes ([a-z]+)/g)].map((m) => m[1]!));
+  const cli = read("site/docs/cli.md"), readme = read("README.md"); for (const w of known) if (w && !hidden.has(w)) { assert.match(help, new RegExp(`\\b${w}\\b`), `help: ${w}`); if (!["help", "mcp"].includes(w)) assert.match(cli, new RegExp(`\`?routes ${w}\\b`), `cli.md: ${w}`); }
+  for (const w of ["connect", "resume", "work", "rules", "tell", "rehearse", "doctor", "left", "do", "run", "demo", "plugs", "mine", "plans", "ending", "credits", "check", "proof"]) assert.match(readme, new RegExp(`\`(?:routes )?${w}\\b`), `README: ${w}`);
+  const words = new Set([...known, ...says(help), "claude"]); for (const f of readdirSync(new URL("../site/docs/", import.meta.url))) for (const [, w] of read(`site/docs/${f}`).matchAll(/`routes ([a-z_]+)[ `]/g)) assert.ok(words.has(w!) || /_/.test(w!), `${f}: routes ${w} isn't a command`);
+});
+test("what it does, and how the next one is chosen, are the same on the first page, in the guide and in the README", () => {
+  for (const five of ["Watches", "Carries on", "Protects", "Obeys", "Proves"]) { assert.ok(read("README.md").includes(`| **${five}** |`), five); assert.ok(read("site/docs/how-it-works.md").includes(`| **${five}** |`), five); assert.ok(page("index.html").includes(`<dt>${five}</dt>`), five); }
+  for (const re of [/Your rules first/, /your own results/i, /you pick/, /says why/, /Nobody can pay to be placed higher/i, /passes the same tests/]) for (const t of [read("README.md"), read("site/docs/how-it-works.md"), page("index.html")]) assert.match(flat(t), re);
+});
+test("what has been seen to work is said once, and fits what the program can do", () => {
+  assert.deepEqual(KNOWN.tools.map((t) => t.id), OURS.map((p) => p.id)); for (const t of KNOWN.tools) { const p = OURS.find((x) => x.id === t.id)!; assert.equal(t.name, p.name); assert.equal(t.stops === "person", p.stop === "person", t.id); assert.equal(t.left === "no", !p.tells?.includes("left") && !p.left, t.id); assert.equal(t.ran_out === "no", !p.tells?.includes("ran_out"), t.id); assert.ok(t.tried! <= reg.built.slice(0, 10)); for (const [k] of KNOWN.parts) assert.ok(t[k]! in KNOWN.levels, `${t.id} ${k}`); }
+  assert.ok(read("README.md").includes(readmeTable()), "node tools/build.ts --ours writes it"); const real = KNOWN.tools.some((t) => KNOWN.parts.every(([k]) => t[k] === "real"));
+  for (const t of [read("README.md"), page("works-with/index.html"), page("works-with.md"), page("index.html"), page("docs/index.html"), page("docs/about/index.html")]) assert.equal(/No handover between two real accounts has been seen yet/.test(flat(t)), !real);
+});
+test("one version, and the pages a plug or a tool needs are really there", () => {
+  assert.equal(reg.software, pkg.version); assert.ok(page("index.html").includes(`"softwareVersion":"${pkg.version}"`)); assert.match(help, new RegExp(`^routes ${pkg.version.replaceAll(".", "\\.")}`)); assert.deepEqual(JSON.parse(page("schema/plug.json")), JSON.parse(read("schema/plug.schema.json"))); assert.deepEqual(JSON.parse(page("v2/tools.json")).tools.map((t: any) => t.id), OURS.map((p) => p.id));
+  const eg = JSON.parse(/```json\n([\s\S]*?)```/.exec(read("site/docs/plug.md"))![1]!); return import("../src/plugs.ts").then(({ wrong }) => assert.deepEqual(wrong(eg), []));
+});

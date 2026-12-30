@@ -23,11 +23,11 @@ export async function tellHere(title: string, text: string): Promise<boolean> {
   if (has("osascript")) return (await osa(["display notification (item 2 of argv) with title (item 1 of argv)"], [title, text])).ok;
   return has("notify-send") ? (await quietly("notify-send", ["--app-name=Routes", title, text])).ok : false;
 }
-/** Asks on the screen. undefined: there is no way to ask here, or nobody answered within the time. */
-export async function askHere(title: string, text: string, yes: string, minutes = 60): Promise<boolean | undefined> {
+/** Asks on the screen, with one or two ways to say yes. The words of the one pressed; false: not now. With two, neither is pressed for them by the return key. undefined: there is no way to ask here, or nobody answered within the time. */
+export async function askHere(title: string, text: string, yes: [string] | [string, string], minutes = 60): Promise<string | false | undefined> {
   if (process.env.ROUTES_TELL === "off") return undefined;
-  if (has("osascript")) { const x = await osa([`set a to display dialog (item 2 of argv) with title (item 1 of argv) buttons {"Not now", (item 3 of argv)} default button 2 giving up after ${Math.round(minutes * 60)}`, 'if gave up of a then return "none"', "return button returned of a"], [title, text, yes], (minutes * 60 + 30) * 1000); return !x.ok || x.out === "none" ? undefined : x.out === yes; }
-  if (has("zenity") && process.env.DISPLAY) { const x = await quietly("zenity", ["--question", `--title=${title}`, `--text=${text}`, `--ok-label=${yes}`, "--cancel-label=Not now", "--no-markup", `--timeout=${Math.round(minutes * 60)}`], (minutes * 60 + 30) * 1000); return x.ok ? true : undefined; }
+  if (has("osascript")) { const x = await osa([`set a to display dialog (item 2 of argv) with title (item 1 of argv) buttons {"Not now", ${yes.map((_, i) => `(item ${i + 3} of argv)`).join(", ")}} ${yes.length === 1 ? "default button 2 " : ""}giving up after ${Math.round(minutes * 60)}`, 'if gave up of a then return "none"', "return button returned of a"], [title, text, ...yes], (minutes * 60 + 30) * 1000); return !x.ok || x.out === "none" ? undefined : yes.find((y) => y === x.out) ?? false; }
+  if (has("zenity") && process.env.DISPLAY) { const x = await quietly("zenity", ["--question", `--title=${title}`, `--text=${text}`, `--ok-label=${yes[0]}`, ...(yes[1] ? [`--extra-button=${yes[1]}`] : []), "--cancel-label=Not now", "--no-markup", `--timeout=${Math.round(minutes * 60)}`], (minutes * 60 + 30) * 1000); return x.ok ? yes[0] : yes[1] && x.out === yes[1] ? yes[1] : undefined; }
   return undefined;
 }
 /** Sends the same words to the owner's address. ntfy gets its own form; anything else gets JSON that Slack, Discord and most others read. */

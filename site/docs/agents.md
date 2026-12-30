@@ -1,6 +1,6 @@
 # Agent guide
 
-For an AI that uses Routes. Your own knowledge of AI prices and rules is probably out of date; this is looked up.
+For an AI that uses Routes. <what> You can ask it what is left, what is allowed and what could go on. Your own knowledge of AI prices and rules is probably out of date; this is looked up.
 
 **Not set up yet?** [The first page](/index.md) says how to ask once with nothing installed, and how to keep it. Ask for any page here as `text/markdown` and you get it without the furniture. `routes.sh/` and a model's name is that model, such as <https://routes.sh/glm-5.4>.
 
@@ -33,9 +33,13 @@ For an AI that uses Routes. Your own knowledge of AI prices and rules is probabl
 - Only `ready` means go. **Never say yes for the person, and never guess a code.**
 - `uncertain` can't be settled by asking. Read the company's page, or say it isn't known.
 - If there is a `warning`, don't state those facts as current.
+- If there is an `instead`, say it: those are plans they already pay for that may do the job with another model.
 - Look at `not_recognised`: a plan listed there wasn't counted. With `not_understood`, something said against the use wasn't clear, so nothing is ready until you settle it.
 
-## When little is left, or another AI was here first
+## When you, or another AI, run out
+
+- The person asks what happens when you run out? `routes doctor` says what is ready here. `routes rehearse` shows it, but only with the person at a terminal, because it asks them.
+- Never start `routes resume` for them. It closes the AI that ran out, which may be you.
 
 - You may be told that little of a plan is left. Then write where you have got to in `.routes/note.md`: what was asked, what is done, what was decided and why, what is left, how to check it. No keys. Keep it up to date.
 - You begin, and there is a `.routes/handover.md`? Another AI was here before you. Read it, look at what is done, and don't do it twice.

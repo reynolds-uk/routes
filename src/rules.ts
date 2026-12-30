@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { plug, plugs } from "./plugs.ts";
 
 /** Somewhere to go on: a program, a model in it, or both. A model may carry its seller: "openrouter/z-ai/glm-5.4". */
 export interface Next { program?: string; model?: string }
@@ -25,8 +26,9 @@ export interface Rules {
 export const DEFAULT: Rules = { when: "ask", next: [], business: false, may: "read", warn: 80, credits: {}, accept: [] };
 export interface Held { rules: Rules; /** Where they came from. Not there: nobody wrote any, and the default holds. */ file?: string; /** The settings are there, but not agreed to on this machine. They are left alone. */ unagreed?: true; faults: string[] }
 
-export const PROGRAMS: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", opencode: "OpenCode" };
-const program = (s: string) => ({ claude: "claude-code", "claude code": "claude-code", "claude-code": "claude-code", codex: "codex", chatgpt: "codex", opencode: "opencode", "open code": "opencode" })[s.trim().toLowerCase()];
+/** A program by the name people know it by. */
+export const nameOf = (id: string) => plug(id)?.name ?? id;
+const program = (s: string) => ({ claude: "claude-code", "claude code": "claude-code", "claude-code": "claude-code", codex: "codex", chatgpt: "codex", opencode: "opencode", "open code": "opencode" })[s.trim().toLowerCase()] ?? plugs().find((p) => [p.id, p.name.toLowerCase(), p.command.toLowerCase()].includes(s.trim().toLowerCase()))?.id;
 const list = (v: string) => v.split(/\s*(?:,|;|\bthen\b)\s*/i).map((x) => x.trim()).filter(Boolean);
 const KNOWN = ["when it runs out", "go on with", "for", "may", "warn me at", "check", "credits", "use although it isn't said"];
 
@@ -40,7 +42,7 @@ export function parse(text: string): { rules?: Rules; faults: string[]; block: s
     const m = /^([^:]+):\s*(.*)$/.exec(l); if (!m) return bad(`"${l}" needs a name, a colon and a value.`);
     const k = m[1]!.trim().toLowerCase().replace(/’/g, "'"), v = m[2]!.trim(), low = v.toLowerCase(); if (!KNOWN.includes(k)) return bad(`"${k}" isn't a setting. There are: ${KNOWN.join(", ")}.`); if (seen.has(k)) return bad(`"${k}" is there twice.`); seen.add(k); if (!v) return bad(`"${k}" says nothing.`);
     if (k === "when it runs out") { const w = /^tell(?: me)?$/.test(low) ? "tell" : /^ask(?: me)?$/.test(low) ? "ask" : /^(?:go|carry) on$/.test(low) ? "go" : undefined; if (w) rules.when = w; else bad('"when it runs out" is one of: tell me, ask me, go on.'); }
-    else if (k === "go on with") for (const x of list(v)) { const [, a = "", b] = /^(.+?)(?:\s+with\s+(\S+))?$/i.exec(x)!, p = program(a); if (b && !p) bad(`"${a}" isn't a program Routes can start: Claude Code, Codex or OpenCode.`); else if (!p && /\s/.test(a)) bad(`"${a}" isn't a program or a model.`); else rules.next.push(p ? { program: p, ...(b ? { model: b } : {}) } : { model: a }); }
+    else if (k === "go on with") for (const x of list(v)) { const [, a = "", b] = /^(.+?)(?:\s+with\s+(\S+))?$/i.exec(x)!, p = program(a); if (b && !p) bad(`"${a}" isn't a program Routes can start: ${plugs().map((p) => p.name).join(", ").replace(/, ([^,]+)$/, " or $1")}.`); else if (!p && /\s/.test(a)) bad(`"${a}" isn't a program or a model.`); else rules.next.push(p ? { program: p, ...(b ? { model: b } : {}) } : { model: a }); }
     else if (k === "for") { if (/^(?:me|myself)$/.test(low)) rules.business = false; else if (/^(?:work|business|a business)$/.test(low)) rules.business = true; else bad('"for" is one of: me, work.'); }
     else if (k === "may") { if (/^(?:only )?read$/.test(low)) rules.may = "read"; else if (/^change files$/.test(low)) rules.may = "change"; else bad('"may" is one of: read, change files.'); }
     else if (k === "warn me at") { const n = /^never$/.test(low) ? 0 : Number(/^(\d{1,2})\s*%$/.exec(low)?.[1] ?? NaN); if (Number.isNaN(n)) bad('"warn me at" is a share such as 80%, or never.'); else rules.warn = n; }
@@ -75,12 +77,13 @@ export function agree(file: string): void {
   mkdirSync(home(), { recursive: true, mode: 0o700 }); const part = `${agreedFile()}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify({ ...agreed(), [real(file)]: mark(p.block) }, null, 2)}\n`, { mode: 0o600 }); renameSync(part, agreedFile());
 }
 
-const nameNext = (n: Next) => n.program ? `${PROGRAMS[n.program]}${n.model ? ` with ${n.model}` : ""}` : n.model!;
+const nameNext = (n: Next) => n.program ? `${nameOf(n.program)}${n.model ? ` with ${n.model}` : ""}` : n.model!;
 export const nextWords = (l: Next[]) => l.map(nameNext).join(", then ");
 /** What the settings mean, in whole sentences. */
 export function explain(r: Rules): string[] {
   const money = Object.entries(r.credits).map(([s, n]) => `up to $${n} a month with ${s}`), out = [r.when === "tell" ? "When an AI runs out here, you are told, and nothing else happens." : r.when === "ask" ? "When an AI runs out here, you are asked, and it goes on only with your yes." : "When an AI runs out here, the work goes on by itself, and you are told."];
-  if (r.when !== "tell") out.push(r.next.length ? `It goes on with ${nextWords(r.next)}, the first that is open.` : "It goes on with another AI program you're signed in to here.");
+  if (r.when !== "tell") out.push(r.next.length ? `It goes on with ${nextWords(r.next)}, the first that is open.` : "It goes on with another AI program you're signed in to here. With more than one open, the one that has passed your own check more often goes first; until there is enough to go by, you pick.");
+  if (r.when !== "tell") out.push("Before that, the one that ran out is closed if it is still open, and the files are copied so that they can be put back.");
   out.push(money.length ? `Credits may be spent: ${money.join(", ")}.` : "Nothing is spent beyond what you already pay for.");
   if (r.when === "go") out.push(r.may === "change" ? "The next AI may change files in this folder with nobody there." : "With nobody there, the next AI may only read, so it can plan and answer but not change files.");
   if (r.check) out.push(`The work counts as done when this ends well: ${r.check}`);

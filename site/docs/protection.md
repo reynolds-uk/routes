@@ -1,0 +1,47 @@
+# What is protected
+
+Moving work is the easy part. The danger is in what can be lost on the way: two AIs changing the same file, or half a day's work overwritten. So these are looked up each time, not supposed.
+
+## One AI at a time
+
+**The first must have stopped.** Routes notes which process said that it ran out, by its number and the moment it began, because numbers are used again. That process is closed the ordinary way, and watched until it is gone. It is never forced. If something it started is still running, you are told its name and asked.
+
+**Nothing else may be at work there.** Routes looks for other AI programs in the same folder, one above it, or one below it. If there is one, you are asked.
+
+**The folder is held** by whoever goes on. A second job in the same folder waits, `routes do` and `routes run` included. If the holder dies, the folder is free again.
+
+When any of this can't be shown and nobody is there to ask, nothing goes on. **The honest limit:** this holds for programs on one machine. A second computer working in the same shared folder isn't seen.
+
+## The files are copied first
+
+In a project that uses git, the copy is kept inside git itself, under a name of its own. Your branches, your commits and what you have staged stay exactly as they were, and nothing is pushed. It holds what isn't committed yet, and new files too. Elsewhere, the files are copied to `~/.routes/copies`.
+
+To put them back:
+
+```sh by-hand
+routes work
+routes work back <its number>
+```
+
+What is there at that moment is copied too, so the same command again undoes it. Commits made since then stay, and so do files that git ignores.
+
+**Left out of the copy, and named to you:** files that usually hold keys, such as `.env`, any file over 50 MB, and a project inside your project. Outside git, a folder with more than 20,000 files or 500 MB isn't copied: you are told, and asked. Copies go after 30 days.
+
+## The record
+
+```sh by-hand
+routes work
+```
+
+It lists each handover here. With a number, it gives every step and its time: when the first ran out, when you were asked, when it was closed, when the files were copied, when the next one started, the first thing it did, and whether your check passed. **What wasn't seen isn't filled in.** `--json` gives the same to software.
+
+The record holds the names of programs and the folder, times, counts, the names of files that went missing, and your check command. It holds no question, no answer and no line of your work. It stays in `~/.routes/work`, and nothing sends it.
+
+## Rehearse it
+
+```sh by-hand
+routes rehearse
+routes doctor
+```
+
+The first moves a small made-up job from a stand-in to the real next AI on your machine, by the same steps as a true handover, and says what it saw. It uses a little of that AI's plan. The second only looks: what is ready here, and what isn't.

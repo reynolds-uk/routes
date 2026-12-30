@@ -8,11 +8,13 @@ import type { Found } from "./found.ts";
 import type { Routes } from "./index.ts";
 import { month, usd } from "./credits.ts";
 import { fileLedger, memoryLedger, stateFile, type State } from "./ledger.ts";
-import { codexLeft, drives, inProgram, type Runner } from "./programs.ts";
+import { codexLeft, drives, inProgram, plugsLeft, type Runner } from "./programs.ts";
 import { day, HOME, pen, REPO, wrap, type Look } from "./say.ts";
 import { and, heldPlans } from "./short.ts";
 import { left as leastLeft, meters } from "./signals.ts";
 import type { Mine } from "./mine.ts";
+import { nameOf } from "./rules.ts";
+import { hold } from "./writer.ts";
 
 export interface RunJob { id: string; models: string[]; task?: string; check?: string; kind?: string; unattended: boolean; business: boolean; no_extra_spend?: boolean; programs?: string[]; accept?: string[]; prefer?: string[]; conditions_met?: string[]; credits?: Record<string, number>; keep?: number; wait_minutes?: number; quiet_minutes?: number; check_minutes?: number; args?: Record<string, string[]>; with?: Record<string, string[]> }
 const KEYS: Record<string, string> = { id: "string", models: "strings", task: "string", check: "string", kind: "string", unattended: "boolean", business: "boolean", no_extra_spend: "boolean", programs: "strings", accept: "strings", prefer: "strings", conditions_met: "strings", credits: "money", keep: "number", wait_minutes: "number", quiet_minutes: "number", check_minutes: "number", args: "object", with: "object" };
@@ -57,7 +59,7 @@ export function plan(all: Rung[], o: Look, drive: (w: Pick<Way, "route" | "progr
   return out.join("\n");
 }
 
-export interface Ctx { routes: () => Routes; mine: Mine; look: Look; json: boolean; say: (s?: string) => void; note: (s: string) => void; file: string; dry: boolean; again: boolean; /** Asks the person at the terminal one thing. Not there when nobody is. */ ask?: (q: string) => Promise<string>; save?: (met: string[]) => void; /** Told what came of the job, for whoever began it. */ done?: (r: Carried<string>) => void }
+export interface Ctx { routes: () => Routes; mine: Mine; look: Look; json: boolean; say: (s?: string) => void; note: (s: string) => void; file: string; dry: boolean; again: boolean; /** Asks the person at the terminal one thing. Not there when nobody is. */ ask?: (q: string) => Promise<string>; save?: (met: string[]) => void; /** Told what came of the job, for whoever began it. */ done?: (r: Carried<string>) => void; /** Whoever began it already holds the folder. */ held?: true }
 const EXAMPLE = (models: string[]) => JSON.stringify({ jobs: [{ id: "tidy-tests", models, task: "task.md", check: "npm test", unattended: false, business: false, no_extra_spend: true }] }, null, 2);
 /** `routes run [id]`. 0: done. 75: nothing is open now, try later. 1: anything else. */
 export async function run(id: string | undefined, x: Ctx): Promise<number> {
@@ -83,6 +85,7 @@ export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Pr
   const task = given ?? (j.task ? (existsSync(join(at, j.task)) ? readFileSync(join(at, j.task), "utf8") : undefined) : process.stdin.isTTY ? undefined : await text(process.stdin));
   if (!task?.trim()) { x.note(j.task ? `  There is no ${j.task}, or nothing in it.` : `  Say what to do: put it in a file and name it in "task", or send it in: routes run ${j.id} < task.md`); return 1; }
   const lock = join(dirname(stateFile()), `run-${j.id.replace(/[^\w.-]/g, "_")}.lock`); if (!take(lock)) { x.note(`  "${j.id}" is already running.`); return 75; }
+  const own = x.held ? undefined : hold(at, "routes", j.id); if (own && "held" in own) { rmSync(lock, { recursive: true, force: true }); x.note(`  ${wrap(`${own.held.program && own.held.program !== "routes" ? `${nameOf(own.held.program)} is` : "Another job is"} at work in ${own.held.folder || "this folder"}. One at a time there, so that two AIs don't change the same files. Try again when it has ended.`, x.look.width - 2, "  ")}`); return 75; }
   const halt = new AbortController(), leave = () => halt.abort(); process.once("SIGINT", leave); process.once("SIGTERM", leave);
   try {
     const go = inProgram(task, { ...runner, stop: halt.signal }), started = Date.now();
@@ -99,7 +102,7 @@ export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Pr
     const later = (r.shut ?? []).filter((y) => y.until), hands = later.filter((y) => /^It (needs you|asks for pay)/.test(y.why)), wait = hands.length < later.length;
     if (x.json) x.say(JSON.stringify({ job: j.id, ...r, minutes: Math.round((Date.now() - started) / 6000) / 10 }, null, 2)); else { if (r.value !== undefined && r.ok) x.say(r.value); x.note(`\n  ${r.ok ? c.bold(`Done by ${short(r.way!.model)}, on ${plain(r.way!.name)}.`) : r.why === "no_way_open" && !wait ? "Nothing can go on without you." : r.why !== "nothing_allowed" ? r.say : !job.mine.length ? "No plan of yours is known on this machine." : r.shut?.some((y) => y.settle && drives(y, runner)) ? "It can't begin until this is settled." : r.say}${r.again && wait ? ` The first opens at ${clock(later.filter((y) => !hands.includes(y)).map((y) => y.until!).sort()[0]!)}.` : ""}${wait ? `\n${[...new Map(later.filter((y) => !hands.includes(y)).map((y) => [y.name + y.why, y])).values()].slice(0, 6).map((y) => `  ${plain(y.name)}: ${y.why}${y.until !== r.again ? ` Opens ${clock(y.until!)}.` : ""}`).join("\n")}` : ""}${hands.length ? `\n${[...new Map(hands.map((y) => [y.why + y.name, y])).values()].map((y) => `  ${plain(y.name)}: ${y.why}`).join("\n")}\n  Put that right, then ask again with --again.` : ""}`); if (r.why === "nothing_allowed") x.note(!job.mine.length ? `  Sign in to its program, or say what you pay for: ${c.bold("routes mine")}` : `\n${plan(ladder(x.routes(), job, ledger), x.look, (w) => drives(w, runner))}`); }
     return r.ok ? 0 : r.why === "no_way_open" ? 75 : 1;
-  } finally { rmSync(lock, { recursive: true, force: true }); process.off("SIGINT", leave); process.off("SIGTERM", leave); }
+  } finally { if (own && "free" in own) own.free(); rmSync(lock, { recursive: true, force: true }); process.off("SIGINT", leave); process.off("SIGTERM", leave); }
 }
 /** If nothing is open only because the owner hasn't said yes to something, and they are here, they are asked. Their yes is kept with their plans; a no is respected. */
 async function settle(job: Job, x: Ctx, ledger: ReturnType<typeof fileLedger>, drive: (w: Pick<Way, "route" | "program">) => boolean): Promise<Job> {
@@ -134,7 +137,7 @@ function take(lock: string): boolean {
   return false;
 }
 /** The owner's own check: a command that ends well only when the work is good. */
-const judge = (cmd: string, cwd: string, ms: number) => new Promise<true | string>((done) => { let out = ""; const p = spawn(cmd, { shell: true, cwd, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" }), t = setTimeout(() => { try { process.kill(-p.pid!, "SIGKILL"); } catch { p.kill("SIGKILL"); } done(`The check itself didn't end within ${Math.round(ms / 6e4)} minutes.`); }, ms); for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out = (out + d).slice(-8000); }); p.on("error", (e) => { clearTimeout(t); done(e.message); }); p.on("close", (code) => { clearTimeout(t); done(code === 0 ? true : out.trim() || `It ended with ${code}.`); }); });
+export const judge = (cmd: string, cwd: string, ms: number) => new Promise<true | string>((done) => { let out = ""; const p = spawn(cmd, { shell: true, cwd, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" }), t = setTimeout(() => { try { process.kill(-p.pid!, "SIGKILL"); } catch { p.kill("SIGKILL"); } done(`The check itself didn't end within ${Math.round(ms / 6e4)} minutes.`); }, ms); for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out = (out + d).slice(-8000); }); p.on("error", (e) => { clearTimeout(t); done(e.message); }); p.on("close", (code) => { clearTimeout(t); done(code === 0 ? true : out.trim() || `It ended with ${code}.`); }); });
 
 export interface LeftRow { plan: string; name: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string }
 /** What is left of the owner's plans, as far as this machine knows. */
@@ -159,7 +162,7 @@ export async function left(x: Omit<Ctx, "file" | "dry">, plan_?: string): Promis
     // As a status line in Claude Code: one short line, whatever else was asked.
     const l = leastLeft(m)!; x.say(`${Math.round(l.left * 100)}% left of the ${l.window}${l.resets ? `, starts again ${clock(l.resets)}` : ""}`); return 0;
   }
-  if (x.mine.found?.some((f) => f.by === "Codex")) noteLeft(ledger, "openai-chatgpt", await codexLeft());
+  if (x.mine.found?.some((f) => f.by === "Codex")) noteLeft(ledger, "openai-chatgpt", await codexLeft()); for (const l of plugsLeft()) noteLeft(ledger, l.plan, l.meters);
   const rows = leftRows(r, x.mine, ledger.read()); if (x.json) x.say(JSON.stringify(rows, null, 2)); else x.say(rows.length ? `\n${leftLines(rows, x.look)}\n` : `  No plans are known here yet. Say what you pay for: routes mine`); return 0;
 }
 

@@ -89,8 +89,8 @@ test("an AI that opens any page gets it as plain words, and routes.sh/ with a mo
 test("the first page tells an AI how to ask, how to keep it, and what a yes is", () => { const s = String(files.get("index.md")); for (const w of ["routes.sh/try | sh -s -- glm-5.4", "routes.sh/install | sh", "routes connect", "routes mine add", "Only \"Ready\" means go", "never put one in a command"]) assert.ok(s.includes(w), w); assert.ok(String(files.get("llms.txt")).startsWith(s.slice(0, 400))); assert.match(String(files.get("index.html")), /Say this to Claude Code, Codex or OpenCode/); });
 test("the first page shows work going on, and every case on it is the engine's own", () => {
   const h = String(files.get("index.html")); for (const [, id] of h.matchAll(/aria-controls="([^"]+)"/g)) assert.ok(h.includes(` id="${id}"`), id); assert.equal(h.match(/<h1>/g)!.length, 1); assert.match(h, /An example, with made-up times/);
-  for (const w of ["https://routes.sh/install | sh", "https://routes.sh/try | sh -s -- glm-5.4", "Set up routes.sh for me"]) assert.ok(h.includes(w), w);
-  const said = [...h.matchAll(/<pre tabindex="0">(\{[\s\S]*?)<\/pre>/g)].map((m) => JSON.parse(m[1]!.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"))); assert.equal(said.length, 4);
+  for (const w of ["https://routes.sh/install | sh", "routes rehearse", "Set up routes.sh for me"]) assert.ok(h.includes(w), w);
+  const said = [...String(files.get("look-up/index.html")).matchAll(/<pre tabindex="0">(\{[\s\S]*?)<\/pre>/g)].map((m) => JSON.parse(m[1]!.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"))); assert.equal(said.length, 4);
   const r = new Routes(registry); for (const x of said) assert.equal(runTool(r, "check_use", x.arguments).result.answer, x.answer); assert.match(String(files.get("style.css")), /html:not\(\.js\) \[role=tabpanel\]\[hidden\]/);
 });
 test("every script a page loads is on the site, and so is everything those load", () => {

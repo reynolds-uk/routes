@@ -3,6 +3,7 @@
 // the work doesn't pass, and remembers which size each kind of job needs. No AI decides anything here, and nothing is sent to us.
 //
 // It never does the work itself: the caller's `attempt` does, with the caller's own sign-in or key, which this never sees.
+import { nameOf } from "./rules.ts";
 import { month, nextMonth, type Row } from "./credits.ts";
 import type { Answer, Need, Routes } from "./index.ts";
 import { memoryLedger, type Ledger, type State } from "./ledger.ts";
@@ -69,7 +70,7 @@ export function ladder(r: Routes, job: Job, ledger: Ledger = memoryLedger(), now
   const isOut = (key: string) => { const o = s.out[key]; return o && Date.parse(o.until) > now ? o : undefined; };
   const rungs = job.models.map((said, i): Rung => {
     const only = /^program:([\w-]+)(?::(.+))?$/.exec(said), wanted = only ? only[2] ?? "" : said, seller = Object.keys(r.credits?.sellers ?? {}).find((x) => wanted.startsWith(`${x}/`) && !r.model(wanted)), asked = seller && wanted.slice(seller.length + 1), named = seller && Object.entries(r.credits!.sellers[seller]!.models).find(([m, row]) => row[0] === asked || m === asked)?.[0];
-    const model = wanted ? named ?? r.model(wanted) ?? wanted : `${{ codex: "Codex", "claude-code": "Claude Code", opencode: "OpenCode" }[only![1]!] ?? only![1]}'s usual model`, ways: Way[] = [], shut: Shut[] = [];
+    const model = wanted ? named ?? r.model(wanted) ?? wanted : `${nameOf(only![1]!)}'s usual model`, ways: Way[] = [], shut: Shut[] = [];
     // A model on the owner's own machine: nothing to run out, no rule to break and nothing to pay.
     if (wanted.startsWith("local/")) { const o = isOut(`local ${wanted}`); return { model: wanted, ways: o ? [] : [{ route: "local", plan: "local", name: "your own machine", program: "local", model: wanted, ask_for: wanted.slice(6) }], shut: o ? [{ route: "local", name: "your own machine", program: "local", model: wanted, why: OUT[o.why] ?? "It is out for now.", until: o.until }] : [] }; }
     if (only && !wanted && only[1] === "opencode") shut.push({ route: "opencode", name: "OpenCode", program: "opencode", model, why: "It needs to know which model, such as: opencode with glm-5.4." });

@@ -1,5 +1,6 @@
 // The Model Context Protocol, for one read-only server with tools only.
 // Two eras: revision 2026-07-28 (each request carries its version) and the older ones that begin with `initialize`.
+import { WHAT } from "./say.ts";
 import type { Routes } from "./index.ts";
 import type { Live } from "./open.ts";
 import { askWith, type Mine } from "./mine.ts";
@@ -8,7 +9,7 @@ import { personQuestions, runTool, TOOLS } from "./tools.ts";
 const MODERN = "2026-07-28", OLDER = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"], SUPPORTED = [MODERN, ...OLDER];
 const VERSION = "io.modelcontextprotocol/protocolVersion", SERVER = "io.modelcontextprotocol/serverInfo";
 const CAPS = "io.modelcontextprotocol/clientCapabilities";
-const INSTRUCTIONS = "Routes knows the ways to reach AI models: plans, prices, limits, what the rules allow, how to connect safely and what has changed. "
+const INSTRUCTIONS = `${WHAT} These tools answer what is left, what the rules of a plan allow, what else could carry on, how to connect it, and what has changed. `
   + "Use it when someone asks which AI plan or model to use, what else is like a plan they have, whether a use is allowed, or what to do when a limit is reached or a price changes; your own knowledge of prices and rules is likely out of date. "
   + "For a question, call can_i_use at once with only what the person said, and give them its answer: never ask them for details first, it says which of them matter. Before you really set up or run anything, use check_use with the whole job (model, application, unattended, business, no_extra_spend): only status 'ready' means go. At a limit, ask it again with used_up, and whats_left for when each plan opens. For work that should go on by itself through limits, write a job for `routes run` with the person's yes. Before building on a model, or when one is missing, use whats_ending. "
   + "Every answer has `answer` to pass on, `trust` for how far to rely on it, and `next` for what to do now: do the 'app' steps yourself, and ask the person only the 'person' ones. "

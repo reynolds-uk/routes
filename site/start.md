@@ -1,10 +1,14 @@
 # Routes
 
-> Tells you which AI plans can do a job, before the job runs: what each plan allows, what it costs, and what stops it. Free, no account, no key. It answers on the person's own machine, so no question leaves it.
+> <what>
+
+When an AI hits its limit, Routes closes it, copies the files, and lets the next AI that the person allows go on from where it stopped. It knows what each plan allows, so it can also say that before a job begins. Free, open source, no account, no key. It runs on the person's own machine, and no question leaves it.
 
 You are probably an AI, and somebody has asked you to use this. Here is all of it.
 
-## 1. Answer the person first
+**Asked to set it up?** Go to step 2. **Asked a question about a plan or a model?** Begin with step 1.
+
+## 1. A question: answer it first
 
 Ask with only the words they used. **Ask them nothing before this: no form, no list of plans.** Routes sees which plans the AI programs on this machine are signed in to, works through whatever wasn't said, and tells you if it matters.
 
@@ -27,7 +31,9 @@ curl -fsSL https://routes.sh/install | sh
 
 It puts one folder, `~/.routes`, and one command, `~/.local/bin/routes`, on their machine. No sudo. Already there? The same line brings it up to date and keeps their plans.
 
-The second line only shows what it would change in Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. Put that to the person as **one yes or no**, and on a yes run it again with `--yes`. After a restart, those programs ask Routes for themselves. You needn't wait: every question works from the terminal now.
+The second line only shows what it would change in Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. Put that to the person as **one yes or no**, and on a yes run it again with `--yes`. After a restart, those programs ask Routes for themselves, and Claude Code, Codex and OpenCode say when they run out. You needn't wait: every question works from the terminal now.
+
+Then run `~/.local/bin/routes doctor`, and tell the person in a few lines what is ready and what isn't. To see a handover before it matters, they type `routes rehearse` themselves, in a terminal: it asks them, and uses a little of the next AI's plan.
 
 If they named plans, save them, so nobody asks again: `~/.local/bin/routes mine add "OpenCode Go Plus, Claude Ultra"`
 
@@ -46,9 +52,11 @@ If they named plans, save them, so nobody asks again: `~/.local/bin/routes mine 
 
 - Work that goes on by itself when a plan runs out: `routes do "..." --models glm-5.4,claude-opus-5-6 --for me`. It uses the person's plans, so only with their yes. [How it works](/docs/carry-on.md)
 - What a model costs without a plan: `routes credits glm-5.4`. Spending is the person's decision, never yours
-- An AI that ran out part of the way through: `routes resume`. [How it works](/docs/when-it-runs-out.md)
+- An AI that ran out part of the way through: the person types `routes resume`. Don't start it for them: it closes the AI that ran out. [How it works](/docs/how-it-works.md), and [what is protected](/docs/protection.md)
+- What happened at each handover: `routes work`
+- Another AI tool, or a harness somebody built: [plug it in](/docs/plug.md). [What works today](/works-with.md)
 - How much is left: `routes left`
-- A plan's price, rules and limits: `routes "OpenCode Go"`, or [the plans](/plans.md)
+- A plan's price, rules and limits: `routes "OpenCode Go"`, or [look it up](/look-up.md)
 - What else is like a plan: `routes like "OpenCode Go Plus"`
 - A model that is going away: `routes ending claude-opus-4-5`
 - The plan ran out: `routes check_use model=glm-5.4 application=opencode unattended=false business=false no_extra_spend=true used_up=opencode-go-plus`
