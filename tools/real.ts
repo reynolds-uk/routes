@@ -2,7 +2,7 @@
 // Their companies are played by a small server here, so there is no account, no model and no cost. What the "AI" says is written down below; everything else,
 // from hearing the limit to closing one and starting the next, is the real thing. Linux only. Usage: node tools/real.ts [claude-code:codex ...] [--show]
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -57,12 +57,16 @@ function machine() {
   put(".codex/config.toml", `openai_base_url = "${AT}/v1"\ncheck_for_update_on_startup = false\n\n[projects."${dir}"]\ntrust_level = "trusted"\n`); put(".codex/auth.json", { auth_mode: "apikey", OPENAI_API_KEY: "nobody" });
   const two = Number((version("opencode") ?? "1").split(".")[0]) >= 2; put(".config/opencode/opencode.json", two ? { providers: { ours: { name: "Ours", package: "@opencode/ai/providers/openai-compatible", settings: { baseURL: `${AT}/v1`, apiKey: "nobody" }, models: { one: { name: "One" } } } }, model: "ours/one", autoupdate: false } : { provider: { ours: { npm: "@ai-sdk/openai-compatible", name: "Ours", options: { baseURL: `${AT}/v1`, apiKey: "nobody" }, models: { one: { name: "One" } } } }, model: "ours/one", small_model: "ours/one", autoupdate: false });
   const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: home, ROUTES_HOME: join(home, ".routes"), TERM: "xterm-256color", LANG: "C.UTF-8", SHELL: "/bin/bash", NODE_NO_WARNINGS: "1", ROUTES_DEBUG: "1", ROUTES_OPEN: "/bin/true" };
+  if (existsSync(KEPT)) cpSync(KEPT, join(home, ".config/opencode"), { recursive: true });
   writeFileSync(join(dir, "README.md"), "# Shop\n"); for (const a of [["init", "-q"], ["add", "."], ["-c", "user.name=n", "-c", "user.email=n@example.com", "commit", "-qm", "Start"]]) spawnSync("git", a, { cwd: dir, env });
   const routes = (...a: string[]) => { const r = spawnSync(process.execPath, [CLI, ...a], { cwd: dir, env, encoding: "utf8", timeout: 90_000, input: "" }); return { code: r.status, out: `${r.stdout}${r.stderr}` }; };
   return { home, dir, env, routes };
 }
+/** OpenCode 1 fetches its own plugin package before its first start with any plugin, and shows nothing until it has it. Once is enough here. */
+const KEPT = join(homedir(), `routes-real-kept-${process.pid}`), OWN = ["node_modules", "package.json", "package-lock.json"];
 /** Ends whatever was started for this made-up person, and nothing else: each process is known by its home. */
-const tidy = (m: Machine) => { for (const n of readdirSync("/proc")) if (/^\d+$/.test(n) && Number(n) !== process.pid) try { if (readFileSync(`/proc/${n}/environ`, "utf8").split("\0").includes(`HOME=${m.home}`) && !/^tmux/.test(readFileSync(`/proc/${n}/cmdline`, "utf8"))) process.kill(Number(n), "SIGKILL"); } catch { /* gone, or not ours */ } };
+const tidy = (m: Machine) => { const at = join(m.home, ".config/opencode"); if (!existsSync(KEPT) && existsSync(join(at, "node_modules/@opencode-ai/plugin/package.json"))) { mkdirSync(KEPT); for (const f of OWN) if (existsSync(join(at, f))) cpSync(join(at, f), join(KEPT, f), { recursive: true }); }
+  for (const n of readdirSync("/proc")) if (/^\d+$/.test(n) && Number(n) !== process.pid) try { if (readFileSync(`/proc/${n}/environ`, "utf8").split("\0").includes(`HOME=${m.home}`) && !/^tmux/.test(readFileSync(`/proc/${n}/cmdline`, "utf8"))) process.kill(Number(n), "SIGKILL"); } catch { /* gone, or not ours */ } };
 type Machine = ReturnType<typeof machine>;
 /** A terminal with a program in it, kept by tmux, which draws the screen as a person would see it. What the program asks the person is answered by `says`, once each. */
 function terminal(m: Machine, cmd: string[], says: [RegExp, string[]][]) {
@@ -86,14 +90,14 @@ async function handover(from: string, to: string): Promise<{ steps: Step[]; log:
   m.routes("mine", "add", "Claude Pro"); m.routes("mine", "add", "ChatGPT Plus");
   const task = "Write price.mjs with total and withDelivery. Under 50 pounds, delivery is 3.99.", first = terminal(m, from === "opencode" ? ["opencode", "--prompt", task] : [COMMAND[from]!, task], TRUST);
   try {
-    const half = await until(() => existsSync(join(m.dir, "price.mjs")), 150_000); add(`${from} did half of the job`, half); const heard = half && await until(() => kept(m, "handovers").length > 0, 45_000), h = kept(m, "handovers")[0];
+    const half = await until(() => existsSync(join(m.dir, "price.mjs")), 240_000); add(`${from} did half of the job`, half); const heard = half && await until(() => kept(m, "handovers").length > 0, 45_000), h = kept(m, "handovers")[0];
     if (!add(`${from} said that it had run out`, heard && h.program === from && h.why === "limit", h ? `${h.program}: ${h.why}${h.until ? `, until ${h.until}` : ""}${h.proc ? "" : ", process not known"}${h.proc?.shared ? ", in the background" : ""}` : undefined)) { log.push(`── ${from}\n${first.text()}`, logs(m)); return done(); }
     const second = terminal(m, [process.execPath, CLI, "resume", h.id, "--yes", "--with", to], [[/Has it stopped working in this folder\?/, ["y", "Enter"]], [/must not change files while/, ["y", "Enter"]], [/Has it stopped\?/, ["y", "Enter"]], [/all right to leave running\?/, ["y", "Enter"]], ...TRUST, [/Do you want to proceed\?|Would you like to run/, ["Enter"]]]);
     try {
-      const whole = await until(() => /withDelivery/.test(readFileSync(join(m.dir, "price.mjs"), "utf8")) || second.over(), 180_000), good = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(join(m.dir, "price.mjs"))}).then((p) => process.exit(p.withDelivery([{ price: 100, count: 2 }]) === 599 && p.withDelivery([{ price: 5000, count: 1 }]) === 5000 ? 0 : 1), () => process.exit(1))`]).status === 0;
+      const whole = await until(() => /withDelivery/.test(readFileSync(join(m.dir, "price.mjs"), "utf8")) || second.over(), 240_000), good = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(join(m.dir, "price.mjs"))}).then((p) => process.exit(p.withDelivery([{ price: 100, count: 2 }]) === 599 && p.withDelivery([{ price: 5000, count: 1 }]) === 5000 ? 0 : 1), () => process.exit(1))`]).status === 0;
       add(`${to} was given the note`, /What the person asked|price\.mjs/.test(play.told[to] ?? "") && /Carry this on/.test(play.told[to] ?? "")); add("The note holds what was asked", existsSync(join(m.dir, ".routes/handover.md")) && readFileSync(join(m.dir, ".routes/handover.md"), "utf8").includes("delivery is 3.99")); add(`${to} finished the job, and it works`, whole && good);
       const w = kept(m, "work")[0], what: string[] = (w?.events ?? []).map((e: any) => e.what); add(`${from} was stopped, and shown to be`, what.includes("closed") || what.includes("found_stopped") || what.includes("told_to_stop"), what.join(", "));
-      await nap(2500); await second.press(["/exit", "Enter"]); if (!await until(() => second.over(), 10_000)) await second.press(["Enter", "C-c", "C-c"]); add(`${to} was left, and what it did was looked over`, await until(() => second.over(), 40_000) && /went on\./.test(second.all()));
+      await nap(2500); await second.press(["/exit", "Enter"]); if (!await until(() => second.over(), 10_000)) await second.press(["Enter", "C-c", "C-c"]); const left_ = await until(() => second.over(), 40_000); await nap(300); add(`${to} was left, and what it did was looked over`, left_ && /went on\./.test(second.text()));
       log.push(`\n── ${from}\n${first.text()}\n── ${to}\n${second.text()}`, logs(m));
     } finally { second.end(); }
   } finally { first.end(); tidy(m); log.push(`\n── what was asked of the companies\n${[...new Set(play.calls)].join("\n").slice(0, 5000)}`); }
