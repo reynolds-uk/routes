@@ -1,18 +1,21 @@
-// Whole handovers between the real programs: Claude Code, Codex and OpenCode as anybody installs them, in a terminal of their own, with a job half done.
+// Whole handovers between the real programs: Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes as anybody installs them, in a terminal of their own, with a job half done.
 // Their companies are played by a small server here, so there is no account, no model and no cost. What the "AI" says is written down below; everything else,
 // from hearing the limit to closing one and starting the next, is the real thing. Linux only. Usage: node tools/real.ts [claude-code:codex ...] [--show]
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fill, MORE, OURS, plug } from "../src/plugs.ts";
 
 const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url)), SHOW = process.argv.includes("--show"), SOCKET = `routes-real-${process.pid}`, nap = (ms: number) => new Promise((f) => setTimeout(f, ms));
-const ALL = ["claude-code", "codex", "opencode"], COMMAND: Record<string, string> = { "claude-code": "claude", codex: "codex", opencode: "opencode" }, OF = Object.fromEntries(Object.entries(COMMAND).map(([a, b]) => [b, a]));
+const ALL = [...OURS, ...MORE].map((p) => p.id), COMMAND: Record<string, string> = Object.fromEntries([...OURS, ...MORE].map((p) => [p.id, p.command])), OF = Object.fromEntries(Object.entries(COMMAND).map(([a, b]) => [b, a]));
 const version = (cmd: string) => /\d+\.\d+\.\d+/.exec(spawnSync(cmd, ["--version"], { encoding: "utf8", timeout: 30_000 }).stdout ?? "")?.[0];
 
 // ── The companies ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Those that speak the common form are told apart by the name of the model each is set to. */
+const SPEAKS: Record<string, string> = { one: "opencode", two: "copilot", three: "grok-build", four: "hermes" };
 /** Who has run out, and how many things each has done. */
 let serial = 0, inside = "";
 const play = { out: "", did: {} as Record<string, number>, calls: [] as string[], told: {} as Record<string, string> };
@@ -25,7 +28,7 @@ const json = (s: ServerResponse, code: number, o: unknown, h: Record<string, str
 const soon = () => Math.floor(Date.now() / 1000) + 7200;
 const server = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d; }); q.on("end", () => {
   const url = q.url ?? "", o = (() => { try { return JSON.parse(b); } catch { return {}; } })(), names: string[] = [...(o.tools ?? []), ...(Array.isArray(o.input) ? o.input : []).filter((i: any) => i.type === "additional_tools").flatMap((i: any) => i.tools)].flatMap((t: any) => t.type === "namespace" ? (t.tools ?? []).map((y: any) => ({ ...y, in: t.name })) : [t]).map((t: any) => { if (t.in && t.name === "exec") inside = t.in; return t.name ?? t.function?.name ?? t.type; }); play.calls.push(`${q.method} ${url} ${o.model ?? ""} [${names.slice(0, 40).join(" ")}]`);
-  const id = `x${++serial}`, tool = names.find((n) => /^(?:Bash|bash|shell|exec_command|shell_command)$/.test(n));
+  const id = `x${++serial}`, tool = names.find((n) => /^(?:Bash|bash|shell|exec_command|shell_command|terminal|run_terminal_command)$/.test(n));
   if (/\/messages(?:\?|$)/.test(url)) { // Anthropic
     const start = { type: "message_start", message: { id, type: "message", role: "assistant", model: o.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 9, output_tokens: 1 } } }, done = (r: string) => [{ type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: r, stop_sequence: null }, usage: { output_tokens: 9 } }, { type: "message_stop" }], text = (t: string) => sse(s, [start, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: t } }, ...done("end_turn")]);
     if (!tool) return text("ok"); const x = next("claude-code", (b.match(/"type":"tool_result"/g) ?? []).length); play.did["claude-code"] = (play.did["claude-code"] ?? 0) + 1; play.told["claude-code"] = b;
@@ -40,8 +43,8 @@ const server = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d
   }
   if (/\/chat\/completions/.test(url)) { // A seller that speaks the common form
     const part = (delta: object, finish: string | null = null) => ({ id, object: "chat.completion.chunk", created: soon(), model: o.model, choices: [{ index: 0, delta, finish_reason: finish }] }), text = (t: string) => sse(s, [part({ role: "assistant", content: t }), part({}, "stop"), "[DONE]"], false);
-    if (!tool) return text("ok"); const x = next("opencode", (o.messages ?? []).filter((m: any) => m.role === "tool").length); play.did.opencode = (play.did.opencode ?? 0) + 1; play.told.opencode = b;
-    if (!x) return json(s, 429, { error: { type: "usage_limit_reached", message: "Usage limit reached. It resets in 2 hours." } }, { "retry-after": "7200" }); if ("say" in x) return text(x.say);
+    const who = SPEAKS[String(o.model)] ?? "opencode"; if (!tool) return text("ok"); const x = next(who, (o.messages ?? []).filter((m: any) => m.role === "tool").length); play.did[who] = (play.did[who] ?? 0) + 1; play.told[who] = b;
+    if (!x) return json(s, 429, { error: { type: "usage_limit_reached", message: "Usage limit reached. It resets in 2 hours." } }, who === "grok-build" ? {} : { "retry-after": "7200" }); /* Told that, Grok Build waits two minutes before it says the same. */ if ("say" in x) return text(x.say);
     return sse(s, [part({ role: "assistant", tool_calls: [{ index: 0, id: `call_${id}`, type: "function", function: { name: tool, arguments: JSON.stringify({ command: x.run, description: "Work" }) } }] }), part({}, "tool_calls"), "[DONE]"], false);
   }
   if (/\/usage$/.test(url)) return json(s, 200, /go\/v1/.test(url) ? { usage: Object.fromEntries([["rolling", 25], ["weekly", 40], ["monthly", 60]].map(([k, v]) => [k, { status: "ok", percent: v, resetsAt: new Date(soon() * 1000).toISOString() }])) } : { user_id: "u", account_id: "a", email: "nobody@example.com", plan_type: "plus", rate_limit: { allowed: true, limit_reached: false, primary_window: { used_percent: 25, limit_window_seconds: 18000, reset_after_seconds: 7200, reset_at: soon() }, secondary_window: { used_percent: 40, limit_window_seconds: 604800, reset_after_seconds: 90000, reset_at: soon() } }, credits: { has_credits: false, unlimited: false, balance: "0" } });
@@ -50,13 +53,18 @@ const server = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d
 await new Promise<void>((f) => server.listen(0, "127.0.0.1", f)); const PORT = (server.address() as any).port, AT = `http://127.0.0.1:${PORT}`;
 
 // ── A person's machine, made up ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const where = (cmd: string) => (process.env.PATH ?? "").split(":").map((d) => join(d, cmd)).find((f) => existsSync(f));
 /** Codex is given a key that is nobody's, and not a plan: with a plan it asks its company where to go, and won't be sent here. Its limit is told in the same words either way. */
 function machine() {
   const root = mkdtempSync(join(homedir(), "routes-real-")), home = join(root, "home"), dir = join(root, "shop"), put = (f: string, t: string | object) => { mkdirSync(join(home, f, ".."), { recursive: true }); writeFileSync(join(home, f), typeof t === "string" ? t : JSON.stringify(t, null, 2)); }; mkdirSync(home); mkdirSync(dir);
   put(".claude/settings.json", { env: { ANTHROPIC_BASE_URL: AT, ANTHROPIC_AUTH_TOKEN: "nobody", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1", CLAUDE_CODE_MAX_RETRIES: "0" }, permissions: { allow: ["Bash"] } }); put(".claude.json", { hasCompletedOnboarding: true, theme: "dark", projects: { [dir]: { hasTrustDialogAccepted: true } } });
   put(".codex/config.toml", `openai_base_url = "${AT}/v1"\ncheck_for_update_on_startup = false\n\n[projects."${dir}"]\ntrust_level = "trusted"\n`); put(".codex/auth.json", { auth_mode: "apikey", OPENAI_API_KEY: "nobody" });
   const two = Number((version("opencode") ?? "1").split(".")[0]) >= 2; put(".config/opencode/opencode.json", two ? { providers: { ours: { name: "Ours", package: "@opencode/ai/providers/openai-compatible", settings: { baseURL: `${AT}/v1`, apiKey: "nobody" }, models: { one: { name: "One" } } } }, model: "ours/one", autoupdate: false } : { provider: { ours: { npm: "@ai-sdk/openai-compatible", name: "Ours", options: { baseURL: `${AT}/v1`, apiKey: "nobody" }, models: { one: { name: "One" } } } }, model: "ours/one", small_model: "ours/one", autoupdate: false });
-  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: home, ROUTES_HOME: join(home, ".routes"), TERM: "xterm-256color", LANG: "C.UTF-8", SHELL: "/bin/bash", NODE_NO_WARNINGS: "1", ROUTES_DEBUG: "1", ROUTES_OPEN: "/bin/true" };
+  put(".copilot/config.json", { trustedFolders: [dir], trusted_folders: [dir] }); put(".grok/config.toml", `[models]\ndefault = "ours"\n\n[model.ours]\nmodel = "three"\nname = "Ours"\nbase_url = "${AT}/v1"\napi_key = "nobody"\ncontext_window = 200000\n`);
+  put(".hermes/config.yaml", `model:\n  default: four\n  provider: custom\n  base_url: ${AT}/v1\n  api_key: nobody\n  context_length: 200000\n`);
+  // Copilot is sent to our pretend company by the settings round it, and Routes rightly passes none of those on. In this made-up home the command carries them itself.
+  const copilot = where("copilot"); if (copilot) { put("bin/copilot", `#!/bin/sh\nexport COPILOT_OFFLINE=true COPILOT_PROVIDER_BASE_URL=${AT}/v1 COPILOT_PROVIDER_API_KEY=nobody COPILOT_MODEL=two\nexec '${copilot}' "$@"\n`); chmodSync(join(home, "bin/copilot"), 0o755); }
+  const env: NodeJS.ProcessEnv = { PATH: `${join(home, "bin")}:${process.env.PATH}`, GROK_DISABLE_AUTOUPDATER: "1", HOME: home, ROUTES_HOME: join(home, ".routes"), TERM: "xterm-256color", LANG: "C.UTF-8", SHELL: "/bin/bash", NODE_NO_WARNINGS: "1", ROUTES_DEBUG: "1", ROUTES_OPEN: "/bin/true" };
   if (existsSync(KEPT)) cpSync(KEPT, join(home, ".config/opencode"), { recursive: true });
   writeFileSync(join(dir, "README.md"), "# Shop\n"); for (const a of [["init", "-q"], ["add", "."], ["-c", "user.name=n", "-c", "user.email=n@example.com", "commit", "-qm", "Start"]]) spawnSync("git", a, { cwd: dir, env });
   const routes = (...a: string[]) => { const r = spawnSync(process.execPath, [CLI, ...a], { cwd: dir, env, encoding: "utf8", timeout: 90_000, input: "" }); return { code: r.status, out: `${r.stdout}${r.stderr}` }; };
@@ -77,9 +85,11 @@ function terminal(m: Machine, cmd: string[], says: [RegExp, string[]][]) {
   const clock = setInterval(look, 400); return { press, over, text: () => look(), all: () => seen.join("\n"), end: () => { clearInterval(clock); tmux("kill-session", "-t", name); } };
 }
 const until = async (f: () => boolean, ms: number) => { for (const end = Date.now() + ms; Date.now() < end; await nap(250)) if (f()) return true; return f(); };
+/** What a person says yes to, as the program asks it, before each command that it runs. */
+const YES: [RegExp, string[]][] = [0, 1, 2].flatMap((): [RegExp, string[]][] => [[/Do you want to run this command\?/, ["Enter"]], [/Yes, proceed .*No, reject/, ["Enter"]]]);
 const TRUST: [RegExp, string[]][] = [[/Trust all and continue/, ["Down", "Enter"]], [/Do you trust the (?:files|contents)|Is this a project you (?:created|trust)/, ["Enter"]]];
 /** What the programs wrote down of themselves, when something went wrong. */
-const logs = (m: Machine) => spawnSync("sh", ["-c", "find .codex/log .local/share/opencode/log .local/state/opencode .codex/app-server* -type f -name '*.log' 2>/dev/null | head -8 | while read f; do echo \"── $f\"; tail -c 2500 \"$f\"; done"], { cwd: m.home, encoding: "utf8" }).stdout;
+const logs = (m: Machine) => spawnSync("sh", ["-c", "find .codex/log .local/share/opencode/log .local/state/opencode .codex/app-server* .copilot/logs .grok/logs .hermes/logs -type f -name '*.log' 2>/dev/null | head -8 | while read f; do echo \"── $f\"; tail -c 2500 \"$f\"; done"], { cwd: m.home, encoding: "utf8" }).stdout;
 const kept = (m: Machine, d: string): any[] => { const at = join(m.home, ".routes", d); return existsSync(at) ? readdirSync(at).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(at, f), "utf8"))) : []; };
 
 // ── One whole handover ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -88,11 +98,13 @@ async function handover(from: string, to: string): Promise<{ steps: Step[]; log:
   const m = machine(), steps: Step[] = [], log: string[] = [], add = (step: string, ok: boolean, say?: string) => { steps.push({ step, ok, ...(say ? { say } : {}) }); return ok; }, done = () => ({ steps, log: log.join("\n") }); play.out = from; play.did = {}; play.calls = []; play.told = {};
   const c = m.routes("connect", COMMAND[from]!, COMMAND[to]!, "--yes"); log.push(c.out); add("Both let Routes in", c.code === 0 && !/left alone|it gave no reason|✕/.test(c.out));
   m.routes("mine", "add", "Claude Pro"); m.routes("mine", "add", "ChatGPT Plus");
-  const task = "Write price.mjs with total and withDelivery. Under 50 pounds, delivery is 3.99.", first = terminal(m, from === "opencode" ? ["opencode", "--prompt", task] : [COMMAND[from]!, task], TRUST);
+  const task = "Write price.mjs with total and withDelivery. Under 50 pounds, delivery is 3.99.", first = terminal(m, fill(plug(from)!.start.open, { task }), [...TRUST, ...YES]);
   try {
     const half = await until(() => existsSync(join(m.dir, "price.mjs")), 240_000); add(`${from} did half of the job`, half); const heard = half && await until(() => kept(m, "handovers").length > 0, 45_000), h = kept(m, "handovers")[0];
     if (!add(`${from} said that it had run out`, heard && h.program === from && h.why === "limit", h ? `${h.program}: ${h.why}${h.until ? `, until ${h.until}` : ""}${h.proc ? "" : ", process not known"}${h.proc?.shared ? ", in the background" : ""}` : undefined)) { log.push(`── ${from}\n${first.text()}`, logs(m)); return done(); }
-    const second = terminal(m, [process.execPath, CLI, "resume", h.id, "--yes", "--with", to], [[/Has it stopped working in this folder\?/, ["y", "Enter"]], [/must not change files while/, ["y", "Enter"]], [/Has it stopped\?/, ["y", "Enter"]], [/all right to leave running\?/, ["y", "Enter"]], ...TRUST, [/Do you want to proceed\?|Would you like to run/, ["Enter"]]]);
+    // Only its owner can stop Hermes, in its own window. Routes then sees by itself that it has.
+    if (plug(from)!.stop === "person") { await first.press(["/stop", "Enter"]); add(`${from} was seen to have stopped, without a question`, await until(() => kept(m, "hermes").length === 0, 30_000)); }
+    const second = terminal(m, [process.execPath, CLI, "resume", h.id, "--yes", "--with", to], [[/Has it stopped working in this folder\?/, ["y", "Enter"]], [/must not change files while/, ["y", "Enter"]], [/Has it stopped\?/, ["y", "Enter"]], [/all right to leave running\?/, ["y", "Enter"]], ...TRUST, ...YES, [/Do you want to proceed\?|Would you like to run/, ["Enter"]]]);
     try {
       const whole = await until(() => /withDelivery/.test(readFileSync(join(m.dir, "price.mjs"), "utf8")) || second.over(), 240_000), good = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(join(m.dir, "price.mjs"))}).then((p) => process.exit(p.withDelivery([{ price: 100, count: 2 }]) === 599 && p.withDelivery([{ price: 5000, count: 1 }]) === 5000 ? 0 : 1), () => process.exit(1))`]).status === 0;
       add(`${to} was given the note`, /What the person asked|price\.mjs/.test(play.told[to] ?? "") && /Carry this on/.test(play.told[to] ?? "")); add("The note holds what was asked", existsSync(join(m.dir, ".routes/handover.md")) && readFileSync(join(m.dir, ".routes/handover.md"), "utf8").includes("delivery is 3.99")); add(`${to} finished the job, and it works`, whole && good);
@@ -116,7 +128,9 @@ async function left(program: string): Promise<{ steps: Step[]; log: string }> {
   tidy(m); log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
 }
 
-const has = ALL.filter((p) => version(COMMAND[p]!)), want = process.argv.slice(2).filter((a) => a.includes(":")), pairs = want.length ? want.filter((w) => !w.startsWith("left:")).map((w) => w.split(":").map((x) => OF[x] ?? x) as [string, string]) : has.flatMap((a) => has.filter((b) => b !== a).map((b): [string, string] => [a, b]));
+/** Every direction between the first three. Each of the others goes both ways with Claude Code, and to the next of its kind. */
+const together = (a: string, b: string) => { const x = MORE.map((p) => p.id), i = x.indexOf(a), j = x.indexOf(b); return (i < 0 && j < 0) || a === "claude-code" || b === "claude-code" || (i >= 0 && j === (i + 1) % x.length); };
+const has = ALL.filter((p) => version(COMMAND[p]!)), want = process.argv.slice(2).filter((a) => a.includes(":")), pairs = want.length ? want.filter((w) => !w.startsWith("left:")).map((w) => w.split(":").map((x) => OF[x] ?? x) as [string, string]) : has.flatMap((a) => has.filter((b) => b !== a && together(a, b)).map((b): [string, string] => [a, b]));
 console.log(has.map((p) => `${p} ${version(COMMAND[p]!)}`).join(", ")); let bad = 0;
 const tell = (name: string, t: number, r: { steps: Step[]; log: string }, ok: boolean) => { if (!ok) bad++; console.log(`\n${ok ? "PASSED" : "FAILED"}  ${name}, ${Math.round((Date.now() - t) / 1000)} s`); for (const s of r.steps) console.log(`  ${s.ok ? "yes" : "NO "}  ${s.step}${s.say ? ` (${s.say})` : ""}`); if (!ok || SHOW) console.log(r.log.replace(/\n{3,}/g, "\n\n")); };
 const says = want.length && !process.argv.includes("left:opencode") ? [] : has.filter((p) => p === "opencode" && !version("opencode")!.startsWith("1.")); for (const p of says) { const t = Date.now(), r = await left(p); tell(`${p} says what is left`, t, r, r.steps.every((s) => s.ok)); }

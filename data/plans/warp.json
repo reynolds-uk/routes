@@ -1,0 +1,130 @@
+{
+  "id": "warp",
+  "name": "Warp",
+  "company": "Warp",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "Two prices stand on the page for each, and it doesn't say why.",
+    "source": "https://www.warp.dev/pricing",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "warp-build",
+      "name": "Build",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "The page shows both $18 and $20."
+      }
+    },
+    {
+      "id": "warp-max",
+      "name": "Max",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "The page shows both $180 and $200."
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "$20 of use a month on Build and $200 on Max, at API prices.",
+    "source": "https://www.warp.dev/pricing",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Every 30 days from the day you joined.",
+    "source": "https://www.warp.dev/pricing",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "text": "Cloud agents are listed. No rule is given.",
+      "source": "https://www.warp.dev/pricing",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "not_said",
+      "source": "https://www.warp.dev/pricing",
+      "read": "2026-12-31"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://www.warp.dev/pricing",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "Warp says its agreements bar model companies from training on it. Its own use is a setting: Privacy, Help Improve Warp.",
+    "source": "https://www.warp.dev/pricing",
+    "read": "2026-12-31"
+  },
+  "routes": [
+    {
+      "id": "warp/warp",
+      "name": "Warp's own programs",
+      "tools": {
+        "is": "limited",
+        "text": "The Warp terminal and its own command line agent.",
+        "source": "https://www.warp.dev/pricing",
+        "read": "2026-12-31",
+        "names": [
+          "warp"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "Reloading by itself is part of the plan. Whether it is on from the start isn't said.",
+          "source": "https://www.warp.dev/pricing",
+          "read": "2026-12-31"
+        },
+        "needs": [
+          "no-auto-top-up"
+        ]
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Warp."
+        },
+        {
+          "who": "person",
+          "do": "In Warp's billing settings, look whether auto-reload is off."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "can_turn_off",
+    "keeps_it": "not_held"
+  }
+}

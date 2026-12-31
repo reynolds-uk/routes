@@ -163,7 +163,7 @@ function jobs(file: string): Workflow[] {
   const mine = readMine(); return f.jobs.map((j) => ({ id: j.id, route: j.route, need: { ...(j.model !== undefined ? { model: j.model } : {}), ...(j.application !== undefined ? { application: j.application } : {}), ...(j.unattended !== undefined ? { unattended: j.unattended } : {}), ...(j.business !== undefined ? { business: j.business } : {}), ...(j.no_extra_spend !== undefined ? { noExtraSpend: j.no_extra_spend } : {}), have: j.conditions_met ?? [], mine: mine.tiers.map((tier) => ({ tier })) } satisfies Need }));
 }
 async function steps(all: Step[], done: string) {
-  if (!all.length) return say("  No AI program that Routes knows was found on this machine.\n  It looks for Claude Code, OpenCode, Codex, Gemini CLI and Grok Build.");
+  if (!all.length) return say("  No AI program that Routes knows was found on this machine.\n  It looks for Claude Code, OpenCode, Codex, GitHub Copilot, Grok Build, Hermes and Gemini CLI.");
   let last = ""; for (const s of all) { if (s.program !== last) say(`\n  ${p.bold(last = s.program)}`); say(`    ${s.say}`); } say();
   if (!flags.has("--yes")) return stop("  Nothing was changed. Add --yes to go ahead.");
   let bad = 0; for (const s of all) { const e = s.do(); if (e) { bad++; say(`  ${s.program}: not done. ${e}`); } } say(bad ? `\n  ${all.length - bad} of ${all.length} done.` : `  ${done}`); if (bad) process.exitCode = 1;

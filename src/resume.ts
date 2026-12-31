@@ -6,12 +6,13 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ladder, type Job, type Way } from "./carry.ts";
+import { listening } from "./connect.ts";
 import { usd } from "./credits.ts";
 import { changeHandover, folder, handover, handovers, ownFolder, page, writePage, type Left } from "./handover.ts";
 import type { Routes } from "./index.ts";
 import { fileLedger, type State } from "./ledger.ts";
 import type { Mine } from "./mine.ts";
-import { fill, isOurs, OURS, ownServer, plug, SHARED, plugs, has as onPath, without } from "./plugs.ts";
+import { comes, fill, isOurs, OURS, ownServer, plug, SHARED, plugs, has as onPath, without } from "./plugs.ts";
 import { drives, oddModel } from "./programs.ts";
 import { nameOf, rulesFor, type Rules } from "./rules.ts";
 import { clock, judge, perform, plain, plan, tiersOf, type Ctx } from "./run.ts";
@@ -25,8 +26,10 @@ import { background, close, hold, others, stands } from "./writer.ts";
 export interface Option { program: string; name: string; /** The word for the program's own --model. */ model?: string; way?: Way; /** Set when it can't be used now. */ shut?: string; until?: string; /** Allowed, as far as is known, but there is something its owner should know first. */ caution?: string; /** The bill isn't known: the program's own usual model may be on a plan or paid by use. */ unsure?: true }
 const TASK = "Read .routes/handover.md in this folder, and carry the work on as it says.";
 const has = (cmd: string) => onPath(cmd), CMD = (id: string) => plug(id)?.command ?? id, signedIn = (m: Mine, p: string) => p === "opencode" || !!m.found?.some((f) => f.by === nameOf(p));
+/** Of the others that come with Routes, only one that its owner has connected is offered unasked. */
+const joined = (cmd: string) => listening({ home: homedir(), path: "", run: [] }, cmd);
 /** Programs that could go on when the owner has named none: those here and signed in, by name. The order says nothing of which is better. */
-const unnamed = (h: Left, mine: Mine) => plugs().filter((p) => p.id !== h.program && has(p.command) && (!isOurs(p.id) || signedIn(mine, p.id))).map((p) => p.id).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+const unnamed = (h: Left, mine: Mine) => plugs().filter((p) => p.id !== h.program && has(p.command) && (isOurs(p.id) ? signedIn(mine, p.id) : !comes(p.id) || joined(p.command))).map((p) => p.id).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
 /** The one that has passed its owner's own check more often here goes first, once each has been tried three times. Before that nothing is said of any of them. */
 export function ranked(ids: string[]): { ids: string[]; by?: string } {
   const r = results(), share = (id: string) => r[id] ? r[id].passed / r[id].of : 0; if (ids.length < 2 || ids.some((id) => (r[id]?.of ?? 0) < 3)) return { ids }; const l = [...ids].sort((a, b) => share(b) - share(a)); if (share(l[0]!) === share(l[1]!)) return { ids };
@@ -111,7 +114,7 @@ async function makeSafe(h: Left, o: Pick<Option, "program" | "name">, x: Ctx, sa
   }
   // Where its owner has just said that the first has stopped here, a window of its that is still open isn't asked about a second time.
   // Nor one whose work is all in the server that has just been asked. One with a server of its own is still looked at.
-  const near = others(h.cwd, plugs().map((p) => p.command).filter((c) => !(told && c === CMD(h.program))), h.proc ? [h.proc] : [], (n, line) => shown && n === CMD(h.program) && !new RegExp(`\\s(?:${SHARED[h.program]?.flag}|exec|e)\\b`).test(line));
+  const near = others(h.cwd, plugs().map((p) => p.command).filter((c) => !(told && c === CMD(h.program))), h.proc ? [h.proc] : [], (n, line) => shown && n === CMD(h.program) && !new RegExp(`\\s(?:${SHARED[h.program]?.flag || "(?!)"}|exec|e)\\b`).test(line));
   if (!near || near.length) { const l = near ? `${[...new Set(near.map((p) => plugs().find((y) => y.command === p.command)?.name ?? p.command))].join(" and ")} is open in this folder too (process ${near.map((p) => p.pid).join(", ")}).` : "Whether another AI is at work here can't be seen on this machine."; if (!await ask(`${l} It must not change files while ${o.name} does. Go on?`)) return no(`${l} Nothing went on.`); }
   // One that works in the background has no window here to be seen by. What it told of its work in the last few minutes is all there is to go by.
   const late: string[] = []; for (const p of lately(h.cwd)) if (p !== h.program && background([CMD(p)]).length && (await quiet(p, h.cwd)).is !== "idle") late.push(p); const hid = late.map((p) => CMD(p)); if (hid.length) { const l = `${hid.map((c) => plugs().find((y) => y.command === c)?.name ?? c).join(" and ")} worked in this folder in the last few minutes, and may still be at it in the background.`; if (!await ask(`${l} Has it stopped?`)) return no(`${l} Two AIs must not change the same files, so nothing went on.`); }
@@ -162,7 +165,7 @@ export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wan
   if (!pick.length) { x.note(`\n  Nothing else can go on now.${all.length ? `\n${all.map((y) => `  ${y.name}: ${y.shut ?? ""}${y.until ? ` Opens ${clock(y.until)}.` : ""}`).join("\n")}` : ` Sign in to ${OURS.filter((p) => p.id !== h.program).map((p) => p.name).join(" or ")}, or name what may be used: routes rules new`}\n`); return 75; }
   if (!o) { if (!x.ask) { line(`${all_.why} Say which: ${pick.map((y) => `routes resume ${h.id} --with ${CMD(y.program)}`).join(", or ")}`); return 1; } line(all_.why); const a = (await x.ask(`\n${pick.map((y, i) => `  ${i + 1}  ${y.name}`).join("\n")}\n\n  Which should go on? [1-${pick.length}, or n] `)).trim(); o = pick[Number(a) - 1]; if (!o) { x.note("  Left as it is. It waits here: routes resume"); return 1; } m = { ...m, yes: true }; }
   if (o.caution) line(aside(o.caution));
-  if (o.unsure) line(isOurs(o.program) ? "OpenCode's own usual model may be paid by use. To be sure, name one in your rules: opencode with glm-5.4" : `${o.name} was added by you. Routes doesn't know its rules, or who pays for its use.`); if (o.way?.pays) line(`${o.name} is paid by use: ${usd(o.way.pays.row[1])} in and ${usd(o.way.pays.row[2])} out for a million tokens. In a window of its own nothing here can count or stop what it spends, so set a limit on the key at the seller too.`);
+  if (o.unsure) line(isOurs(o.program) ? "OpenCode's own usual model may be paid by use. To be sure, name one in your rules: opencode with glm-5.4" : comes(o.program) ? `What ${o.name} uses, and who pays for it, is as you have set it there. Routes can't see that yet.` : `${o.name} was added by you. Routes doesn't know its rules, or who pays for its use.`); if (o.way?.pays) line(`${o.name} is paid by use: ${usd(o.way.pays.row[1])} in and ${usd(o.way.pays.row[2])} out for a million tokens. In a window of its own nothing here can count or stop what it spends, so set a limit on the key at the seller too.`);
   began(h, o, false, m.rehearsal);
   if (!m.yes) { if (!x.ask) { x.note(`  ${o.name} could go on. Nobody is here to say yes: add --yes, or --alone for a job with nobody there.`); return 1; } event(h.id, "asked", { say: "at a terminal" });
     if (!wanted) x.note(`  ${c.dim(wrap(all_.why, W, "  "))}`); line(`${stands(h.proc).is === "open" && plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files. ` : ""}The files are copied before it begins, so that you can go back.`);

@@ -41,7 +41,7 @@ curl -fsSL https://routes.sh/install | sh
 
 It puts one folder, `~/.routes`, and one command, `~/.local/bin/routes`, on their machine. No sudo. Already there? The same line brings it up to date and keeps their plans.
 
-The second line only shows what it would change in Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. Put that to the person as **one yes or no**, and on a yes run it again with `--yes`. After a restart, those programs ask Routes for themselves, and Claude Code, Codex and OpenCode say when they run out. You needn't wait: every question works from the terminal now.
+The second line only shows what it would change in the AI tools it finds: Claude Code, OpenCode, Codex, GitHub Copilot, Grok Build, Hermes and Gemini CLI. Put that to the person as **one yes or no**, and on a yes run it again with `--yes`. After a restart, those programs ask Routes for themselves, and all but Gemini CLI say when they run out. You needn't wait: every question works from the terminal now.
 
 Once they have said yes, both lines can be one, with only the tools they use: `curl -fsSL https://routes.sh/install | sh -s -- claude codex opencode`. It connects those that are there and passes over the rest. More: <https://routes.sh/connect.md>
 

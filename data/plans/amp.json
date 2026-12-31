@@ -1,0 +1,185 @@
+{
+  "id": "amp",
+  "name": "Amp",
+  "company": "Amp",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "For one person. Teams have a plan of their own.",
+    "source": "https://ampcode.com/pricing",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "amp-megawatt",
+      "name": "Megawatt",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 20,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "amp-megawatt-50",
+      "name": "Megawatt 50",
+      "price": {
+        "amount": 50,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 50,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "amp-megawatt-100",
+      "name": "Megawatt 100",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 100,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "amp-gigawatt",
+      "name": "Gigawatt",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 200,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "The fee comes back as credit, with minutes for work in Amp's cloud. Your own ChatGPT, Claude or Grok plan can be used in Amp with no fee to Amp.",
+    "source": "https://ampcode.com/pricing",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Monthly.",
+    "source": "https://ampcode.com/pricing",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "text": "Automations are in every plan. No rule is given.",
+      "source": "https://ampcode.com/pricing",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "not_said",
+      "source": "https://ampcode.com/pricing",
+      "read": "2026-12-31"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://ampcode.com/pricing",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "amp/amp",
+      "name": "Amp itself",
+      "tools": {
+        "is": "limited",
+        "text": "Amp's own command line, editor add-ons and cloud.",
+        "source": "https://ampcode.com/pricing",
+        "read": "2026-12-31",
+        "names": [
+          "amp"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "You go on by a bigger plan or by buying credit. Whether bought credit is used by itself isn't said.",
+          "source": "https://ampcode.com/pricing",
+          "read": "2026-12-31"
+        },
+        "needs": [
+          "no-credits-held"
+        ]
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Amp."
+        },
+        {
+          "who": "person",
+          "do": "Hold no bought credit, if you want no extra cost."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

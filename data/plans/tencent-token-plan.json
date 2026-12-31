@@ -1,0 +1,193 @@
+{
+  "id": "tencent-token-plan",
+  "name": "Token Plan, Personal Edition",
+  "company": "Tencent",
+  "kind": "allowance",
+  "models_dev": [
+    "tencent-token-plan-intl",
+    "tencent-token-plan"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "The international edition.",
+    "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "tencent-token-lite",
+      "name": "Lite",
+      "price": {
+        "amount": 7,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 1000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tencent-token-standard",
+      "name": "Standard",
+      "price": {
+        "amount": 17,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 2600,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tencent-token-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 51,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 7900,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tencent-token-max",
+      "name": "Max",
+      "price": {
+        "amount": 103,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 15900,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Credits, by the size of the plan, shared by all the tools you use it in.",
+    "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Every month of the subscription. What is left over is lost.",
+    "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_said",
+      "text": "It is called a personal plan.",
+      "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "models_from": "tencent-token-plan-intl",
+  "routes": [
+    {
+      "id": "tencent-token-plan/key",
+      "name": "Token Plan key",
+      "tools": {
+        "is": "limited",
+        "text": "OpenClaw and coding tools: Claude Code, OpenCode, Cline, Cursor, Kilo Code and Codex among them.",
+        "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+        "read": "2026-12-31",
+        "names": [
+          "claude-code",
+          "opencode",
+          "openclaw",
+          "kilo",
+          "cline",
+          "codex",
+          "cursor"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "secondhand",
+          "text": "As models.dev records it.",
+          "source": "https://github.com/anomalyco/models.dev",
+          "read": "2026-12-31"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://tokenhub-intl.tencentcloudmaas.com/plan/v3"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Choose a plan and make its own key. Put it straight into the tool's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set the plan's own address, and send one short test request."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

@@ -8,7 +8,7 @@ You are in the middle of something, and the AI you are using hits its limit. **R
 routes connect
 ```
 
-It shows every change first. With your yes, Claude Code, Codex and OpenCode then tell Routes when they have run out. In Codex, type `/hooks` once and trust it: Codex asks that of any addition.
+It shows every change first. With your yes, Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes then tell Routes when they have run out. In Codex, type `/hooks` once and trust it: Codex asks that of any addition.
 
 See what is ready here, and how you are told:
 
@@ -85,7 +85,7 @@ An AI opened in your home folder, and not in a project, has everything you own a
 ## What it can't do
 
 - **Move a conversation.** The next AI begins afresh, with the page and the files.
-- **Hear every program.** Claude Code, Codex and OpenCode say when they run out. Gemini CLI, Grok Build and the chat apps don't tell Routes.
+- **Hear every program.** Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out. Gemini CLI and the chat apps don't tell Routes.
 - **Close what is shared.** Codex and OpenCode keep one server in the background for all their windows, so only the task that ran out is ever stopped.
 
 [Works with](/works-with/) says which of this is ready with each tool, and which is in beta.

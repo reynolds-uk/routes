@@ -1,0 +1,121 @@
+{
+  "id": "devin",
+  "name": "Devin",
+  "company": "Cognition",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "Devin Desktop was Windsurf.",
+    "source": "https://devin.ai/pricing",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "devin-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "devin-max",
+      "name": "Max",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Given in words only: more on Pro, much more on Max.",
+    "source": "https://devin.ai/pricing",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Pro refreshes daily and weekly, and Max weekly.",
+    "source": "https://devin.ai/pricing",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://devin.ai/pricing",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "not_said",
+      "source": "https://devin.ai/pricing",
+      "read": "2026-12-31"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://devin.ai/pricing",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "devin/devin",
+      "name": "Devin's own programs",
+      "tools": {
+        "is": "limited",
+        "text": "Devin's own apps, with its cloud agents. The page doesn't say more of which.",
+        "source": "https://devin.ai/pricing",
+        "read": "2026-12-31",
+        "names": [
+          "devin"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "Extra use can be bought at API prices. Whether that is on from the start isn't said.",
+          "source": "https://devin.ai/pricing",
+          "read": "2026-12-31"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Devin."
+        },
+        {
+          "who": "person",
+          "do": "Look in Devin's billing settings whether extra use is off."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

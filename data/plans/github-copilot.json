@@ -151,6 +151,7 @@
         "read": "2026-12-31",
         "names": [
           "copilot-cli",
+          "copilot",
           "opencode"
         ],
         "needs": [

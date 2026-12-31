@@ -1,0 +1,104 @@
+{
+  "id": "replit",
+  "name": "Replit",
+  "company": "Replit",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "secondhand",
+    "text": "From an open list. We haven't read the company's own page yet.",
+    "source": "https://github.com/allaiprice/open-data/blob/main/data/coding-plans.json",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "replit-core",
+      "name": "Core",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2026-12-31"
+        }
+      }
+    },
+    {
+      "id": "replit-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2026-12-31"
+        }
+      }
+    }
+  ],
+  "allowance": {
+    "is": "not_checked"
+  },
+  "resets": {
+    "is": "not_checked"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "replit/replit",
+      "name": "Replit's own apps",
+      "tools": {
+        "is": "not_checked"
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Replit. Read its own page for what it allows: https://replit.com/pricing"
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

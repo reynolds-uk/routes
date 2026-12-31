@@ -1,0 +1,120 @@
+{
+  "source": "https://github.com/neondatabase/add-mcp",
+  "maker": "Neon",
+  "licence": "Apache-2.0",
+  "read": "2026-12-31",
+  "tools": [
+    {
+      "id": "amp",
+      "name": "Amp"
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity"
+    },
+    {
+      "id": "cline",
+      "name": "Cline VSCode Extension"
+    },
+    {
+      "id": "cline-cli",
+      "name": "Cline CLI"
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code"
+    },
+    {
+      "id": "claude-desktop",
+      "name": "Claude Desktop"
+    },
+    {
+      "id": "codex",
+      "name": "Codex"
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor"
+    },
+    {
+      "id": "devin",
+      "name": "Devin"
+    },
+    {
+      "id": "factory-droid",
+      "name": "Factory Droid"
+    },
+    {
+      "id": "fx",
+      "name": "fx"
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI"
+    },
+    {
+      "id": "goose",
+      "name": "Goose"
+    },
+    {
+      "id": "github-copilot-cli",
+      "name": "GitHub Copilot CLI"
+    },
+    {
+      "id": "grok-build",
+      "name": "Grok Build"
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes Agent"
+    },
+    {
+      "id": "junie",
+      "name": "Junie"
+    },
+    {
+      "id": "kilo-code",
+      "name": "Kilo Code"
+    },
+    {
+      "id": "kimi-code",
+      "name": "Kimi Code"
+    },
+    {
+      "id": "kiro-cli",
+      "name": "Kiro CLI"
+    },
+    {
+      "id": "mastracode",
+      "name": "Mastra Code"
+    },
+    {
+      "id": "mcporter",
+      "name": "MCPorter"
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw"
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode"
+    },
+    {
+      "id": "pi",
+      "name": "Pi"
+    },
+    {
+      "id": "vscode",
+      "name": "VS Code"
+    },
+    {
+      "id": "windsurf",
+      "name": "Windsurf"
+    },
+    {
+      "id": "zed",
+      "name": "Zed"
+    }
+  ]
+}

@@ -91,6 +91,9 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 | Claude Code | Ready | Ready | Ready | Ready |
 | Codex | Ready | Ready | Ready | Ready |
 | OpenCode | Ready | Ready | Ready | Ready |
+| GitHub Copilot | Ready | Not yet | Ready | Ready |
+| Grok Build | Ready | Not yet | Ready | Ready |
+| Hermes | Ready | Not yet | Ready | You confirm |
 | Your own | Any tool that does these four things can join |  |  |  |
 <!-- /tools -->
 
@@ -119,7 +122,7 @@ Those settings count only once you have agreed to them on your machine. A projec
 |---|---|
 | `routes` | Open it. Move with the arrow keys, or type a model or a plan |
 | `routes mine` | My AI: your plans, their cost, what each allows, what is left, and what you pay for twice |
-| `routes connect` | Let Claude Code, Codex and OpenCode say when they run out, and let those, Gemini CLI and Grok Build ask Routes. Name some to do only those: `routes connect claude codex` |
+| `routes connect` | Let Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out, and let those and Gemini CLI ask Routes. Name some to do only those: `routes connect claude codex` |
 | `routes resume` | Go on, in another AI, with what one had to leave |
 | `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too |
 | `routes rules` | What happens here when one runs out: tell me, ask me, or go on |

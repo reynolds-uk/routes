@@ -4,7 +4,7 @@
     "program": "Seen with the real program. Its company's server was played by ours",
     "stand_in": "Built, and tested with a stand-in for the program",
     "person": "Only its owner can do this part, and Routes asks for it",
-    "no": "Routes has no way to hear this yet"
+    "no": "Routes has no way to see this yet"
   },
   "parts": [
     ["ran_out", "Says it has run out"],
@@ -18,15 +18,94 @@
     "confirm": "Routes asks you to stop the tool yourself, because it may be doing other work of yours",
     "not_yet": "It is planned, and isn't there today"
   },
-  "handover": { "day": "2026-12-31", "from": "codex", "to": "claude-code", "say": "Codex met the limit of its plan before it could begin a one-line job, its owner said yes on the screen, and Claude Code did the job from the note." },
+  "handover": {
+    "day": "2026-12-31",
+    "from": "codex",
+    "to": "claude-code",
+    "say": "Codex met the limit of its plan before it could begin a one-line job, its owner said yes on the screen, and Claude Code did the job from the note."
+  },
   "tools": [
-    { "id": "claude-code", "does": "Hands work on when it runs out, and takes work over. Shows what is left of your plan, and can ask Routes by itself.", "name": "Claude Code", "guide": "/docs/claude-code/", "ran_out": "program", "left": "real", "takes_over": "real", "stops": "program", "tried": "2026-12-31", "say": "Version 2.1.358 told Routes that it had run out, was closed, and in another run took a half-done job over from a note and finished it. Asked for its own usage report, it said what was left and whether usage credits were on, with no model asked. The answers it was given came from a server of ours, so no real plan was used for those. On a real plan it has said what was left, and it has done a small job that Codex had to leave, from the note alone." },
-    { "id": "codex", "does": "Hands work on when it runs out, takes work over, and shows what is left of your plan. Codex keeps working in the background after its window is closed, so Routes asks Codex itself whether it has stopped, and never closes what your other windows share.", "name": "Codex", "guide": "/docs/codex/", "ran_out": "real", "left": "real", "takes_over": "real", "stops": "program", "tried": "2026-12-31", "say": "The real Codex 0.180.0 met the real limit of a real plan and told Routes, and its owner was asked on the screen of a Mac which AI should go on. Claude Code did. It has also said what was left of that plan. On the same Mac and plan it took over a half-done job from a note, finished it, and passed the check. That was a rehearsal: the AI that ran out was a stand-in. Being asked by Routes through its own server whether it had stopped was seen with the real program on Linux, its company's server played by ours." },
-    { "id": "opencode", "does": "Hands work on when it runs out, and takes work over, in version 1 and version 2. Version 2 also shows what is left of OpenCode Go, if you are signed in to OpenCode's Console. One server can serve several windows, so Routes stops only the task that ran out.", "name": "OpenCode", "guide": "/docs/opencode/", "ran_out": "program", "left": "program", "takes_over": "program", "stops": "program", "tried": "2026-12-31", "say": "The real OpenCode 1.19.6 and 2.7.0 told Routes that they had run out, were stopped, and took half-done jobs over from a note, on Linux, with the seller's server played by ours. Version 1 waits at a limit instead of ending, and is heard all the same. Version 2 said what was left of OpenCode Go, from a Console played by ours. No real plan at its real limit has been seen." }
+    {
+      "id": "claude-code",
+      "does": "Hands work on when it runs out, and takes work over. Shows what is left of your plan, and can ask Routes by itself.",
+      "name": "Claude Code",
+      "guide": "/docs/claude-code/",
+      "ran_out": "program",
+      "left": "real",
+      "takes_over": "real",
+      "stops": "program",
+      "tried": "2026-12-31",
+      "say": "Version 2.1.358 told Routes that it had run out, was closed, and in another run took a half-done job over from a note and finished it. Asked for its own usage report, it said what was left and whether usage credits were on, with no model asked. The answers it was given came from a server of ours, so no real plan was used for those. On a real plan it has said what was left, and it has done a small job that Codex had to leave, from the note alone."
+    },
+    {
+      "id": "codex",
+      "does": "Hands work on when it runs out, takes work over, and shows what is left of your plan. Codex keeps working in the background after its window is closed, so Routes asks Codex itself whether it has stopped, and never closes what your other windows share.",
+      "name": "Codex",
+      "guide": "/docs/codex/",
+      "ran_out": "real",
+      "left": "real",
+      "takes_over": "real",
+      "stops": "program",
+      "tried": "2026-12-31",
+      "say": "The real Codex 0.180.0 met the real limit of a real plan and told Routes, and its owner was asked on the screen of a Mac which AI should go on. Claude Code did. It has also said what was left of that plan. On the same Mac and plan it took over a half-done job from a note, finished it, and passed the check. That was a rehearsal: the AI that ran out was a stand-in. Being asked by Routes through its own server whether it had stopped was seen with the real program on Linux, its company's server played by ours."
+    },
+    {
+      "id": "opencode",
+      "does": "Hands work on when it runs out, and takes work over, in version 1 and version 2. Version 2 also shows what is left of OpenCode Go, if you are signed in to OpenCode's Console. One server can serve several windows, so Routes stops only the task that ran out.",
+      "name": "OpenCode",
+      "guide": "/docs/opencode/",
+      "ran_out": "program",
+      "left": "program",
+      "takes_over": "program",
+      "stops": "program",
+      "tried": "2026-12-31",
+      "say": "The real OpenCode 1.19.6 and 2.7.0 told Routes that they had run out, were stopped, and took half-done jobs over from a note, on Linux, with the seller's server played by ours. Version 1 waits at a limit instead of ending, and is heard all the same. Version 2 said what was left of OpenCode Go, from a Console played by ours. No real plan at its real limit has been seen."
+    },
+    {
+      "id": "copilot",
+      "does": "Hands work on when it runs out, and takes work over. This is Copilot in the terminal.",
+      "name": "GitHub Copilot",
+      "guide": "/docs/copilot/",
+      "ran_out": "program",
+      "left": "no",
+      "takes_over": "program",
+      "stops": "program",
+      "tried": "2026-12-31",
+      "say": "The real Copilot 1.0.129 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen."
+    },
+    {
+      "id": "grok-build",
+      "does": "Hands work on when it runs out, and takes work over. This is Grok Build in the terminal.",
+      "name": "Grok Build",
+      "guide": "/docs/grok-build/",
+      "ran_out": "program",
+      "left": "no",
+      "takes_over": "program",
+      "stops": "program",
+      "tried": "2026-12-31",
+      "say": "The real Grok Build 1.0.122 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen."
+    },
+    {
+      "id": "hermes",
+      "does": "Says when it runs out, and takes work over. It works in the background, so you type /stop in it before another goes on, and Routes sees that it has stopped.",
+      "name": "Hermes",
+      "guide": "/docs/hermes/",
+      "ran_out": "program",
+      "left": "no",
+      "takes_over": "program",
+      "stops": "person",
+      "tried": "2026-12-31",
+      "say": "The real Hermes 1.1.2 told Routes at the first refusal, with half a job done. Its owner typed /stop, Routes saw by itself that it had stopped, and Claude Code finished the job from the note. It has also finished a job that Claude Code had to leave. The seller's server was played by ours, on Linux."
+    }
   ],
   "asks_only": [
-    { "name": "Gemini CLI", "say": "It can ask Routes. Routes can't hear yet when it runs out" },
-    { "name": "Grok Build", "say": "It can ask Routes. Routes can't hear yet when it runs out" },
-    { "name": "Any program that speaks MCP", "say": "It can ask Routes" }
+    {
+      "name": "Gemini CLI",
+      "say": "It can ask Routes. Routes can't hear yet when it runs out"
+    },
+    {
+      "name": "Any program that speaks MCP",
+      "say": "It can ask Routes"
+    }
   ]
 }

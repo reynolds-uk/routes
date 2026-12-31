@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { changeHandover, handovers, ownFolder, recordLeft } from "./handover.ts";
+import { changeHandover, handovers, ownFolder, recordLeft, transcript, type Left } from "./handover.ts";
 import { fileLedger } from "./ledger.ts";
 import { plug } from "./plugs.ts";
 import { nameOf, rulesFor } from "./rules.ts";
@@ -28,12 +28,14 @@ const first = (key: string) => { const d = join(process.env.ROUTES_HOME ?? join(
 
 /** Which process spoke. If the number it gave has gone already, that is kept too: nothing running now can match it, so it is known to have stopped. */
 function who(pid: number, command: string): Proc | undefined { const all = processes(); if (!all) return undefined; return caller(pid, command, all) ?? (all.some((x) => x.pid === pid) ? undefined : { pid, started: "", command }); }
+/** Copilot can be set to somebody else's model, by its owner's own key. A limit there is nothing to do with the plan. */
+const ownKey = (o: { session?: string; transcript?: string }) => /"surface":"[^"]*byok|"isByok":true/.test(transcript({ program: "copilot", cwd: "", ...o } as Left));
 /** A turn that ended badly. Returns the record's id, if the owner should hear of it. */
 export function ended(program: string, x: Signal, o: { cwd: string; session?: string; transcript?: string; provider?: string; pid?: number }, now = Date.now()): string | undefined {
   if (!["limit", "pay", "no_model", "sign_in", "busy", "refused"].includes(x.kind)) return undefined;
   const plan = planOf(program) ?? (o.provider && /^[\w-]+$/.test(o.provider) ? o.provider : undefined);
   // Only a limit says something of the plan itself. A bill refused may be for credits, which are apart from it.
-  if (plan && x.kind === "limit" && !(program === "claude-code" && process.env.ANTHROPIC_API_KEY)) fileLedger().change((s) => { s.out[plan] = { until: x.until ?? new Date(now + HOUR).toISOString(), why: "limit", ...(x.until ? {} : { guessed: true as const }) }; });
+  if (plan && x.kind === "limit" && !(program === "claude-code" && process.env.ANTHROPIC_API_KEY) && !(program === "copilot" && ownKey(o))) fileLedger().change((s) => { s.out[plan] = { until: x.until ?? new Date(now + HOUR).toISOString(), why: "limit", ...(x.until ? {} : { guessed: true as const }) }; });
   const proc = o.pid ? who(o.pid, plug(program)?.command ?? program) : undefined;
   return recordLeft({ program, cwd: o.cwd, ...(proc ? { proc } : {}), ...(o.session ? { session: o.session } : {}), ...(o.transcript ? { transcript: o.transcript } : {}), why: x.kind, ...(x.until ? { until: x.until } : {}) }, now)?.id;
 }
@@ -55,11 +57,11 @@ async function main(program = "", ...more: string[]): Promise<void> {
   }
   // A job that Routes itself runs already moves on by itself. Nobody needs to hear of it twice.
   // Grok Build runs what is in Claude Code's own settings too. It isn't Claude Code, and what is left of Claude's plan is nothing to it.
-  if (process.env.GROK_HOOK_EVENT) return;
+  if (process.env.GROK_HOOK_EVENT && program !== "grok-build") return;
   if (process.env.ROUTES_RUN || process.env.ROUTES_LISTEN === "off") return; let e: any; try { e = JSON.parse(text); } catch { return; } if (!e || typeof e !== "object") return;
   const cwd = typeof e.cwd === "string" && existsSync(e.cwd) ? e.cwd : process.cwd(), session = typeof e.session_id === "string" ? e.session_id : undefined, pid = Number(process.env.ROUTES_PARENT ?? e.pid ?? process.ppid), about = { cwd, ...(pid > 1 ? { pid } : {}), ...(session ? { session } : {}), ...(typeof e.transcript_path === "string" ? { transcript: e.transcript_path } : {}), ...(typeof e.provider === "string" ? { provider: e.provider } : {}) }, name = e.hook_event_name;
-  const bad = name === "StopFailure" ? signal({ code: e.error, message: `${e.last_assistant_message ?? ""} ${e.error_details ?? ""}` }) : name === "PostModelRequest" && e.status === "failed" ? signal({ message: String(e.error ?? "") }) : name === "SessionError" ? signal(e.error) : undefined;
-  if (bad) { if (program === "codex" && bad.kind !== "limit" && bad.kind !== "pay") return; const id = ended(program, bad, about); if (id) later(["heard", id]); return; }
+  const bad = name === "StopFailure" ? signal({ code: e.error, message: `${e.last_assistant_message ?? ""} ${e.error_details ?? e.errorDetails ?? ""}` }) : name === "PostModelRequest" && e.status === "failed" ? signal({ message: String(e.error ?? "") }) : name === "SessionError" ? signal(e.error) : name === "ErrorOccurred" ? signal({ message: String(e.error?.message ?? "") }) : undefined;
+  if (bad) { if (["codex", "copilot", "hermes"].includes(program) && bad.kind !== "limit" && bad.kind !== "pay") return; const id = ended(program, bad, about); if (id) later(["heard", id]); return; }
   if (/^PostTool/.test(name) || name === "PostModelRequest") try { seen(cwd, program); atWork(cwd, program); } catch { /* the work matters more than its record */ }
   if (name === "PostModelRequest") { const at = fileLedger().read().left["openai-chatgpt"]?.at; if (!at || Date.now() - Date.parse(at) > 5 * 6e4) later(["heard", "codex-left"]); return; }
   if (e.agent_id) return; const c = context(program, cwd, session); if (c.tell) later(["heard", "say", ...c.tell]);

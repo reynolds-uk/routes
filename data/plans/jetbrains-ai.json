@@ -1,0 +1,125 @@
+{
+  "id": "jetbrains-ai",
+  "name": "JetBrains AI",
+  "company": "JetBrains",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "One table on JetBrains' own page says $10 and $30, and another says $20 and $60.",
+    "source": "https://www.jetbrains.com/help/ai-assistant/licensing-and-subscriptions.html",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "jetbrains-ai-pro",
+      "name": "AI Pro",
+      "price": {
+        "amount": 10,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2026-12-31"
+        }
+      }
+    },
+    {
+      "id": "jetbrains-ai-ultimate",
+      "name": "AI Ultimate",
+      "price": {
+        "amount": 30,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2026-12-31"
+        }
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "AI credits, by the size of the plan. The page gives two sets of numbers.",
+    "source": "https://www.jetbrains.com/help/ai-assistant/licensing-and-subscriptions.html",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Every 30 days from your first use.",
+    "source": "https://www.jetbrains.com/help/ai-assistant/licensing-and-subscriptions.html",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://www.jetbrains.com/help/ai-assistant/licensing-and-subscriptions.html",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "jetbrains-ai/ide",
+      "name": "JetBrains' own programs",
+      "tools": {
+        "is": "limited",
+        "text": "AI in JetBrains' editors. Whether it covers Junie's command line isn't said there.",
+        "source": "https://www.jetbrains.com/help/ai-assistant/licensing-and-subscriptions.html",
+        "read": "2026-12-31",
+        "names": [
+          "junie"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "When the credits are gone you wait, or buy more by hand. Buying by itself is spoken of only for companies.",
+          "source": "https://www.jetbrains.com/help/ai-assistant/licensing-and-subscriptions.html",
+          "read": "2026-12-31"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Turn it on inside your JetBrains editor."
+        },
+        {
+          "who": "person",
+          "do": "Buy no top-up credits, if you want no extra cost."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

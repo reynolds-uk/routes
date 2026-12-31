@@ -1,0 +1,133 @@
+{
+  "id": "zed",
+  "name": "Zed",
+  "company": "Zed",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "For one person.",
+    "source": "https://zed.dev/pricing",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "zed-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 10,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "usd_at_list_price",
+        "amount": 5,
+        "amount_is": "exact",
+        "note": "Past this, the list price and 10%.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "$5 of tokens a month, and edit predictions without a limit.",
+    "source": "https://zed.dev/pricing",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Monthly.",
+    "source": "https://zed.dev/pricing",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://zed.dev/pricing",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "not_said",
+      "source": "https://zed.dev/pricing",
+      "read": "2026-12-31"
+    },
+    "business": {
+      "is": "not_said",
+      "text": "Companies are pointed to a plan of their own.",
+      "source": "https://zed.dev/pricing",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "zed/zed",
+      "name": "Zed itself",
+      "tools": {
+        "is": "limited",
+        "text": "The models that Zed hosts, inside Zed. Other agents used in Zed keep to their own plans.",
+        "source": "https://zed.dev/pricing",
+        "read": "2026-12-31",
+        "names": [
+          "zed"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "spends",
+        "fact": {
+          "is": "stated",
+          "text": "Past $5 it is charged at the list price and 10%. You can set a cap.",
+          "source": "https://zed.dev/pricing",
+          "read": "2026-12-31"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "Zed's billing settings",
+            "setting": "Monthly spending cap",
+            "value": "nothing past the $5",
+            "code": "set:zed-cap",
+            "ask": "In Zed's billing settings, is the spending cap set to nothing past the $5?"
+          }
+        ]
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Zed."
+        },
+        {
+          "who": "person",
+          "do": "In Zed's billing settings, set the cap to nothing past the $5."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

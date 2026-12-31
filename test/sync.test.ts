@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { SKILL } from "../src/connect.ts";
-import { OURS } from "../src/plugs.ts";
+import { MORE, OURS } from "../src/plugs.ts";
 import { DOES, PROMISE, WHAT } from "../src/say.ts";
 import { TOOLS } from "../src/tools.ts";
 import { Routes } from "../src/index.ts";
@@ -46,7 +46,7 @@ test("what it does, and how the next one is chosen, are the same on the first pa
   for (const re of [/Your rules first/, /your own results/i, /you pick/, /says why/, /Nobody can pay to be placed higher/i, /passes the same tests/]) for (const t of [read("README.md"), read("site/docs/how-it-works.md"), page("index.html")]) assert.match(flat(t), re);
 });
 test("what works with each tool is said once, fits what the program can do, and is never called ready without the real program", () => {
-  assert.deepEqual(KNOWN.tools.map((t) => t.id), OURS.map((p) => p.id)); for (const t of KNOWN.tools) { const p = OURS.find((x) => x.id === t.id)!; assert.equal(t.name, p.name); assert.equal(t.stops === "person", p.stop === "person", t.id); assert.equal(t.left === "no", !p.tells?.includes("left") && !p.left, t.id); assert.equal(t.ran_out === "no", !p.tells?.includes("ran_out"), t.id); assert.ok(t.tried! <= reg.built.slice(0, 10)); for (const [k] of KNOWN.parts) assert.ok(t[k]! in KNOWN.levels, `${t.id} ${k}`); }
+  assert.deepEqual(KNOWN.tools.map((t) => t.id), [...OURS, ...MORE].map((p) => p.id)); for (const t of KNOWN.tools) { const p = [...OURS, ...MORE].find((x) => x.id === t.id)!; assert.equal(t.name, p.name); assert.equal(t.stops === "person", p.stop === "person", t.id); assert.equal(t.left === "no", !p.tells?.includes("left") && !p.left, t.id); assert.equal(t.ran_out === "no", !p.tells?.includes("ran_out"), t.id); assert.ok(t.tried! <= reg.built.slice(0, 10)); for (const [k] of KNOWN.parts) assert.ok(t[k]! in KNOWN.levels, `${t.id} ${k}`); }
   assert.ok(read("README.md").includes(readmeTable()), "node tools/build.ts --ours writes it");
   // A visitor is told ready, beta or not yet. What stands behind each word is in TESTING.md, and nowhere else is our own testing the subject.
   assert.equal(read("TESTING.md"), testing(), "node tools/build.ts --ours writes it"); for (const [l, w] of Object.entries(STATUS)) assert.equal(w === "ready", l === "real" || l === "program", l);
@@ -64,7 +64,7 @@ test("the daily look keeps its memory from being built, every workflow has its l
   assert.deepEqual(JSON.parse(read("vercel.json")).git.deploymentEnabled, { main: true, "**": false }); assert.match(read("AGENTS.md"), /Batch your work/); assert.match(read("CONTRIBUTING.md"), /AGENTS\.md/); assert.equal(pkg.name, "routes.sh"); assert.equal(pkg.dependencies, undefined);
 });
 test("one version, and the pages a plug or a tool needs are really there", () => {
-  assert.equal(reg.software, pkg.version); assert.ok(page("index.html").includes(`"softwareVersion":"${pkg.version}"`)); assert.match(help, new RegExp(`^routes ${pkg.version.replaceAll(".", "\\.")}`)); assert.deepEqual(JSON.parse(page("schema/plug.json")), JSON.parse(read("schema/plug.schema.json"))); assert.deepEqual(JSON.parse(page("v2/tools.json")).tools.map((t: any) => t.id), OURS.map((p) => p.id));
+  assert.equal(reg.software, pkg.version); assert.ok(page("index.html").includes(`"softwareVersion":"${pkg.version}"`)); assert.match(help, new RegExp(`^routes ${pkg.version.replaceAll(".", "\\.")}`)); assert.deepEqual(JSON.parse(page("schema/plug.json")), JSON.parse(read("schema/plug.schema.json"))); assert.deepEqual(JSON.parse(page("v2/tools.json")).tools.map((t: any) => t.id), [...OURS, ...MORE].map((p) => p.id));
   const eg = JSON.parse(/```json\n([\s\S]*?)```/.exec(read("site/docs/plug.md"))![1]!); return import("../src/plugs.ts").then(({ wrong }) => assert.deepEqual(wrong(eg), []));
 });
 test("nobody is sent to the npm package called routes, which isn't ours", () => {

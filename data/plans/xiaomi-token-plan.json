@@ -1,0 +1,152 @@
+{
+  "id": "xiaomi-token-plan",
+  "name": "MiMo Token Plan",
+  "company": "Xiaomi",
+  "kind": "allowance",
+  "models_dev": [
+    "xiaomi-token-plan-sgp",
+    "xiaomi-token-plan-ams",
+    "xiaomi-token-plan-cn"
+  ],
+  "price": {
+    "is": "stated",
+    "text": "Outside China. In China it is priced in yuan.",
+    "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "xiaomi-token-lite",
+      "name": "Lite",
+      "price": {
+        "amount": 6,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "xiaomi-token-standard",
+      "name": "Standard",
+      "price": {
+        "amount": 16,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "xiaomi-token-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 50,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "xiaomi-token-max",
+      "name": "Max",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "4.1, 11, 38 or 82 billion credits a month, by the size. What a request takes depends on the model.",
+    "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Monthly.",
+    "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Xiaomi's own MiMo models.",
+    "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+    "read": "2026-12-31"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "models_from": "xiaomi-token-plan-sgp",
+  "routes": [
+    {
+      "id": "xiaomi-token-plan/key",
+      "name": "Token Plan key",
+      "tools": {
+        "is": "limited",
+        "text": "Coding tools, such as OpenCode, OpenClaw and Claude Code.",
+        "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+        "read": "2026-12-31",
+        "names": [
+          "claude-code",
+          "opencode",
+          "openclaw",
+          "kilo",
+          "cline"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "secondhand",
+          "text": "As models.dev records it.",
+          "source": "https://github.com/anomalyco/models.dev",
+          "read": "2026-12-31"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://token-plan-sgp.xiaomimimo.com/v1"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Choose a plan and make its own key. Put it straight into the tool's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set the plan's own address, and send one short test request."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

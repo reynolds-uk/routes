@@ -30,8 +30,8 @@ const after = (h: unknown, now: number): number | undefined => {
 };
 /** Words that mean each thing, most telling first. They are only ever read in an error, never in an AI's answer. */
 const WORDS: [Kind, RegExp][] = [
-  ["pay", /credit balance is too low|insufficient[ _](?:credits?|balance|funds|quota)|out of usage credits|billing[_ ](?:error|hard limit)|payment required|spend limit reached/i],
-  ["limit", /usage[ _]?limit|(?:session|weekly|daily|monthly|5-hour|opus|sonnet|fable) limit|quota (?:exceeded|reached|exhausted)|exceeded your (?:current )?quota|usage exceeded|hit your .{0,30}limit|allowance (?:is )?(?:used up|exhausted)|limit (?:reached|exceeded)|token[ _]plan[ _]exhausted/i],
+  ["pay", /credit balance is too low|insufficient[ _](?:credits?|balance|funds|quota)|(?:out of|run out of|ran out of) (?:usage )?credits|spending-limit|billing[_ ](?:error|hard limit)|payment required|spend limit reached/i],
+  ["limit", /usage[ _]?limit|(?:session|weekly|daily|monthly|5-hour|opus|sonnet|fable) limit|quota (?:exceeded|reached|exhausted)|exceeded your (?:current )?quota|usage exceeded|hit your .{0,30}limit|allowance (?:is )?(?:used up|exhausted)|limit (?:reached|exceeded)|token[ _]plan[ _]exhausted|free-usage-exhausted|(?:premium request|ai credit)s? .{0,40}(?:exceeded|used|allowance|limit)|quota_exceeded/i],
   ["busy", /overloaded|high (?:load|demand)|temporarily (?:limiting|unavailable)|rate[ _]?limit|too many requests|slow down|server[ _]error|service unavailable|bad gateway|timed? ?out|econnreset|enotfound|fetch failed/i],
   ["no_model", /model[ _]not[ _]found|not a recognized model|no such model|unknown model|model .{0,80}(?:not found|is not available|does not exist|isn't available|has been (?:retired|removed|deprecated)|is not supported)/i],
   ["sign_in", /not logged in|authentication|unauthori[sz]ed|invalid (?:x-)?api[ -]?key|sign in again|please run \/login|oauth|token (?:has )?expired|entitlementerror/i],

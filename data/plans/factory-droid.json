@@ -1,0 +1,167 @@
+{
+  "id": "factory-droid",
+  "name": "Factory Droid",
+  "company": "Factory",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "For one person. Teams have a plan of their own.",
+    "source": "https://factory.com/pricing",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "factory-droid-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 1,
+        "amount_is": "relative",
+        "note": "The base the others are measured against.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "factory-droid-plus",
+      "name": "Plus",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 5,
+        "amount_is": "relative",
+        "note": "About five times Pro.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "factory-droid-max",
+      "name": "Max",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": 10,
+        "amount_is": "relative",
+        "note": "About ten times Pro.",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Given only as a multiple of Pro.",
+    "source": "https://factory.com/pricing",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "not_said",
+    "source": "https://factory.com/pricing",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "stated",
+    "text": "All its models are in Pro. Which ones wasn't read.",
+    "source": "https://factory.com/pricing",
+    "read": "2026-12-31"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_said",
+      "source": "https://factory.com/pricing",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "not_said",
+      "text": "A kit for developers is listed. No rule is given.",
+      "source": "https://factory.com/pricing",
+      "read": "2026-12-31"
+    },
+    "business": {
+      "is": "not_said",
+      "source": "https://factory.com/pricing",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "factory-droid/droid",
+      "name": "Factory's own programs",
+      "tools": {
+        "is": "limited",
+        "text": "The desktop app, the command line and the kit for developers.",
+        "source": "https://factory.com/pricing",
+        "read": "2026-12-31",
+        "names": [
+          "droid"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "What happens at the limit is asked on the page, and the answer couldn't be read.",
+          "source": "https://factory.com/pricing",
+          "read": "2026-12-31"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Droid."
+        },
+        {
+          "who": "person",
+          "do": "Look in its billing settings whether extra use is off."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

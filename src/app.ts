@@ -27,7 +27,7 @@ function ink(s: Screen) {
   return { go: by(GO, "\x1b[32m"), quiet: by(QUIET, "\x1b[2m"), warn: by(WARN, "\x1b[33m"), bold: (t: string) => s.depth ? `\x1b[1m${t}\x1b[22m` : t, of: (plan: string, t: string) => { const c = COLOURS[plan] ? shade(rgb(COLOURS[plan]!), s.depth) : ""; return c ? `${c}${t}\x1b[39m` : t; } };
 }
 /** The plan each program is most often used with. Its tiers are only listed first: nothing is ticked. */
-const OWN: Record<string, string> = { claude: "anthropic-claude", opencode: "opencode-go", codex: "openai-chatgpt", gemini: "google-ai", cursor: "x-subscription", grok: "x-subscription" };
+const OWN: Record<string, string> = { claude: "anthropic-claude", opencode: "opencode-go", codex: "openai-chatgpt", gemini: "google-ai", cursor: "x-subscription", grok: "x-subscription", copilot: "github-copilot" };
 type Hint = [key: string, does: string];
 const MOVE: Hint = ["↑ ↓", "move"], BACK: Hint = ["esc", "back"];
 const usd = (t: string) => t.replace(/USD (?=\d)/g, "$"), tail = (m: string) => m.split("/").pop()!;
@@ -149,7 +149,7 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
   /** Puts Routes into the AI programs on this machine, after showing every change. */
   async function join(only?: string[], first = false): Promise<void> {
     const c = ink(s), here = found(w.place), where = first ? `Set up${c.quiet(", 2 of 2")}` : "Let your AI ask for itself";
-    if (!here.length) { await read(s, where, (width) => ["  " + c.bold("No AI program that Routes knows was found here."), "", ...lines("It looks for Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. Anything else that speaks MCP can use it too: start `routes mcp`.", width - 4).map((l) => `  ${l}`), "", `  ${c.quiet(`${HOME}/docs/mcp/`)}`], [["enter", "carry on", "on"]]); return; }
+    if (!here.length) { await read(s, where, (width) => ["  " + c.bold("No AI program that Routes knows was found here."), "", ...lines("It looks for Claude Code, OpenCode, Codex, GitHub Copilot, Grok Build, Hermes and Gemini CLI. Anything else that speaks MCP can use it too: start `routes mcp`.", width - 4).map((l) => `  ${l}`), "", `  ${c.quiet(`${HOME}/docs/mcp/`)}`], [["enter", "carry on", "on"]]); return; }
     const picked = await ticks(s, { where, say: [c.bold("Which of your AIs may ask Routes for themselves?"), c.quiet("They then check a plan's rules before a job, and look for another way when one runs out, without you.")], items: () => here.map((h) => ({ label: h.name, side: w.mine.connected?.includes(h.id) ? ["claude", "codex", "opencode"].includes(h.id) && !listening(w.place, h.id) ? "connected, but can't say yet when it runs out" : "connected" : "found on this machine", value: h.id })), on: new Set(only?.length ? only : here.map((h) => h.id)), enter: "see what will change" });
     after.connected = { well: [], bad: [] }; if (!picked?.size) return;
     const bad = await change(where, connect(w.place, [...picked])); if (!bad) return;

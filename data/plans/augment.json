@@ -1,0 +1,132 @@
+{
+  "id": "augment",
+  "name": "Augment Code",
+  "company": "Augment",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "One price for up to 50 people, not for each of them.",
+    "source": "https://www.augmentcode.com/pricing",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "augment-standard",
+      "name": "Standard",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    },
+    {
+      "id": "augment-business",
+      "name": "Business",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "$20 of use a month on Standard, and $100 on Business.",
+    "source": "https://www.augmentcode.com/pricing",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Every month. The day isn't given.",
+    "source": "https://www.augmentcode.com/pricing",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "sharing": {
+      "is": "yes",
+      "text": "A team of up to 50 shares one amount.",
+      "source": "https://www.augmentcode.com/pricing",
+      "read": "2026-12-31"
+    },
+    "business": {
+      "is": "yes",
+      "text": "Both plans are made for teams.",
+      "source": "https://www.augmentcode.com/pricing",
+      "read": "2026-12-31"
+    },
+    "unattended": {
+      "is": "not_said",
+      "text": "A daemon mode and automations are listed. No rule is given.",
+      "source": "https://www.augmentcode.com/pricing",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "not_said",
+      "source": "https://www.augmentcode.com/pricing",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "stated",
+    "text": "On paid plans your data isn't used for training, by the commercial terms.",
+    "source": "https://www.augmentcode.com/pricing",
+    "read": "2026-12-31"
+  },
+  "routes": [
+    {
+      "id": "augment/auggie",
+      "name": "Augment's own programs",
+      "tools": {
+        "is": "limited",
+        "text": "Its editor add-ons and command line.",
+        "source": "https://www.augmentcode.com/pricing",
+        "read": "2026-12-31",
+        "names": [
+          "auggie"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "You top up as you go. Whether that can happen by itself isn't said.",
+          "source": "https://www.augmentcode.com/pricing",
+          "read": "2026-12-31"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Augment."
+        },
+        {
+          "who": "person",
+          "do": "Look in its billing settings whether a top-up can happen by itself."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "no",
+    "keeps_it": "not_held"
+  }
+}
