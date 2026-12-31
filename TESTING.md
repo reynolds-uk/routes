@@ -7,6 +7,9 @@ The website says **ready**, **beta** or **not yet**. This is what stands behind 
 | Claude Code | Real program, our server | Real program, real account | Real program, real account | Real program, our server |
 | Codex | Real program, real account | Real program, real account | Real program, real account | Real program, our server |
 | OpenCode | Real program, our server | Real program, our server | Real program, our server | Real program, our server |
+| GitHub Copilot | Real program, our server | Not built | Real program, our server | Real program, our server |
+| Grok Build | Real program, our server | Not built | Real program, our server | Real program, our server |
+| Hermes | Real program, our server | Not built | Real program, our server | Its owner does it |
 
 | Word here | What it means | On the website |
 |---|---|---|
@@ -14,7 +17,7 @@ The website says **ready**, **beta** or **not yet**. This is what stands behind 
 | Real program, our server | Seen with the real program. Its company's server was played by ours | Ready |
 | Stand-in | Built, and tested with a stand-in for the program | Beta |
 | Its owner does it | Only its owner can do this part, and Routes asks for it | You confirm |
-| Not built | Routes has no way to hear this yet | Not yet |
+| Not built | Routes has no way to see this yet | Not yet |
 
 ## Tool by tool
 
@@ -24,11 +27,25 @@ The website says **ready**, **beta** or **not yet**. This is what stands behind 
 
 **OpenCode.** The real OpenCode 1.19.6 and 2.7.0 told Routes that they had run out, were stopped, and took half-done jobs over from a note, on Linux, with the seller's server played by ours. Version 1 waits at a limit instead of ending, and is heard all the same. Version 2 said what was left of OpenCode Go, from a Console played by ours. No real plan at its real limit has been seen. Last tried on 31st December 2026.
 
+**GitHub Copilot.** The real Copilot 1.0.129 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen. Last tried on 31st December 2026.
+
+**Grok Build.** The real Grok Build 1.0.122 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen. Last tried on 31st December 2026.
+
+**Hermes.** The real Hermes 1.1.2 told Routes at the first refusal, with half a job done. Its owner typed /stop, Routes saw by itself that it had stopped, and Claude Code finished the job from the note. It has also finished a job that Claude Code had to leave. The seller's server was played by ours, on Linux. Last tried on 31st December 2026.
+
 ## Whole handovers
 
 One between two real accounts has been seen, on 31st December 2026. Codex met the limit of its plan before it could begin a one-line job, its owner said yes on the screen, and Claude Code did the job from the note. Still to be seen between real accounts: the other way round, one with a lot half done, and OpenCode.
 
-**Between the real programs, every direction, each with a job half done:** `tools/real.ts` installs Claude Code, Codex, OpenCode 1 and OpenCode 2 as anybody would, starts them in a terminal, lets the first run out half way, and has the second finish. Then it checks the work. Their companies are played by a small server of ours, so there is no account, no model and no cost. It runs on GitHub, on Linux, when the code changes and once a day, with the newest version of each. If one stops working, an issue is opened: [the runs](https://github.com/reynolds-uk/routes/actions/workflows/real.yml). What it can't show is a real plan at its real limit, a Mac, or how good a real model's work is.
+**Between the real programs, each with a job half done:** `tools/real.ts` installs Claude Code, Codex, OpenCode 1, OpenCode 2, GitHub Copilot, Grok Build and Hermes as anybody would, starts them in a terminal, lets the first run out half way, and has the second finish. Then it checks the work. The first four pass work in every direction, and each of the others both ways with Claude Code and on to the next. Their companies are played by a small server of ours, so there is no account, no model and no cost. It runs on GitHub, on Linux, when the code changes and once a day, with the newest version of each. If one stops working, an issue is opened: [the runs](https://github.com/reynolds-uk/routes/actions/workflows/real.yml). What it can't show is a real plan at its real limit, a Mac, or how good a real model's work is.
+
+## Agents driven by the open protocol
+
+**A half-done job passed both ways with Claude Code, with the real program:** Goose, Kilo Code, Kimi Code, Qwen Code. The same made-up companies, once a day. Qwen Code has also taken over from Goose. Refused, Goose, Kilo Code and Qwen Code went on trying without a word, so what was seen there is that Routes noticed the silence and asked: after 15 seconds here, and after three minutes for a person. Kimi Code said that it was refused, and Routes asked at once.
+
+**The real program answers Routes, and says rightly that nobody is signed in or begins a conversation:** Auggie, Autohand Code, Cline, CodeBuddy, Devin, Dirac, Factory Droid, Gemini CLI, IBM Bob, Junie, Kimchi, Kiro CLI, Mistral Vibe, Muse Code, Qoder CLI, Stakpak. Tried once, on 31st December 2026, on Linux. No job has been done in any of these.
+
+Everything else about them, such as leave being asked, silence, a changed model and words that would alter a terminal, is tested against a small agent of our own: `test/acp.test.ts`.
 
 ## Whole jobs, with `routes do` and `routes run`
 

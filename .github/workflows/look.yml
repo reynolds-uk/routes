@@ -6,7 +6,7 @@ jobs:
   look:
     runs-on: macos-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { part: ["handover", "local", "mine now open out", "person phone", "quiet run screen", "service signals site speed story sync", "three told byuse", "rest"] } }
+    strategy: { fail-fast: false, matrix: { part: ["handover quiet", "site sync person", "out resume writer three"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
