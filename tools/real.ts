@@ -79,9 +79,13 @@ function machine() {
 }
 /** OpenCode 1 fetches its own plugin package before its first start with any plugin, and shows nothing until it has it. Once is enough here. */
 const KEPT = join(homedir(), `routes-real-kept-${process.pid}`), OWN = ["node_modules", "package.json", "package-lock.json"];
+/** Every process that was started for this made-up person. A Mac has no /proc: there `ps` shows what each of one's own was started with. */
+const own = (home: string): { pid: number; command: string }[] => process.platform === "linux"
+  ? readdirSync("/proc").filter((n) => /^\d+$/.test(n)).flatMap((n) => { try { return readFileSync(`/proc/${n}/environ`, "utf8").split("\0").includes(`HOME=${home}`) ? [{ pid: Number(n), command: readFileSync(`/proc/${n}/cmdline`, "utf8").replaceAll("\0", " ") }] : []; } catch { return []; /* gone, or not ours */ } })
+  : spawnSync("ps", ["-axEww", "-o", "pid=,command="], { encoding: "utf8", maxBuffer: 50_000_000 }).stdout.split("\n").flatMap((l) => { const p = /^\s*(\d+) (.*)$/.exec(l); return p && ` ${p[2]} `.includes(` HOME=${home} `) ? [{ pid: Number(p[1]), command: p[2]!.split(/ [A-Z_]+=/)[0]! }] : []; });
 /** Ends whatever was started for this made-up person, and nothing else: each process is known by its home. */
 const tidy = (m: Machine) => { const at = join(m.home, ".config/opencode"); if (!existsSync(KEPT) && existsSync(join(at, "node_modules/@opencode-ai/plugin/package.json"))) { mkdirSync(KEPT); for (const f of OWN) if (existsSync(join(at, f))) cpSync(join(at, f), join(KEPT, f), { recursive: true }); }
-  for (const n of readdirSync("/proc")) if (/^\d+$/.test(n) && Number(n) !== process.pid) try { if (readFileSync(`/proc/${n}/environ`, "utf8").split("\0").includes(`HOME=${m.home}`) && !/^tmux/.test(readFileSync(`/proc/${n}/cmdline`, "utf8"))) process.kill(Number(n), "SIGKILL"); } catch { /* gone, or not ours */ } };
+  for (const p of own(m.home)) if (p.pid !== process.pid && !/^tmux/.test(p.command)) try { process.kill(p.pid, "SIGKILL"); } catch { /* gone */ } };
 type Machine = ReturnType<typeof machine>;
 /** A terminal with a program in it, kept by tmux, which draws the screen as a person would see it. What the program asks the person is answered by `says`, once each. */
 function terminal(m: Machine, cmd: string[], says: [RegExp, string[]][]) {
@@ -131,7 +135,7 @@ async function left(program: string): Promise<{ steps: Step[]; log: string }> {
   const m = machine(), steps: Step[] = [], log: string[] = []; play.out = ""; play.calls = [];
   if (program === "opencode") { const f = join(m.home, "console.json"); writeFileSync(f, JSON.stringify([{ id: "cred_1", integrationID: "opencode", label: "Ours", active: true, value: { type: "key", key: "nobody", metadata: { server: `${AT}/console`, orgID: "wrk_1", orgName: "Ours" } } }])); for (const a of [["auth", "import", f], ["auth", "list"], ["service", "stop"], ["auth", "--standalone", "list"], ["api", "--standalone", "experimental.usage.limits"]]) { const t = Date.now(), r = await run("opencode", a, m); log.push(`$ opencode ${a.join(" ")}  [${Date.now() - t} ms]`, r.stdout, r.stderr); } }
   const u = await run(process.execPath, [CLI, "left"], m), r = { out: `${u.stdout}${u.stderr}` }; log.push(r.out, readdirSync(join(m.home, ".routes")).join(" ")); steps.push({ step: `${program} said what is left of the week, the month and the 5 hours, and the tightest is told`, ok: /40% left of the month/.test(r.out) });
-  if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !/serve --service/.test(spawnSync("sh", ["-c", `for p in /proc/[0-9]*; do grep -qz "HOME=${m.home}$" $p/environ 2>/dev/null && tr '\\0' ' ' < $p/cmdline; done`], { encoding: "utf8" }).stdout) });
+  if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !own(m.home).some((p) => /serve --service/.test(p.command) });
   tidy(m); log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
 }
 
