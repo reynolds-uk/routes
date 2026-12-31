@@ -8,15 +8,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { listening } from "../src/connect.ts";
+import { listening, trusted } from "../src/connect.ts";
 import { handover, recordLeft, type Left } from "../src/handover.ts";
 import { Routes } from "../src/index.ts";
 import { memoryLedger } from "../src/ledger.ts";
-import { addPlug, dropPlug, fill, OURS, plugs, wrong, type Plug } from "../src/plugs.ts";
+import { addPlug, dropPlug, fill, OURS, ownServer, plugs, wrong, type Plug } from "../src/plugs.ts";
 import { choice, goOn } from "../src/resume.ts";
 import { DEFAULT, parse, type Rules } from "../src/rules.ts";
 import type { Ctx } from "../src/run.ts";
-import { note, results, times, work } from "../src/work.ts";
+import { atWork, lately, note, results, times, work } from "../src/work.ts";
 import { caller, hold, processes } from "../src/writer.ts";
 
 const D = realpathSync(mkdtempSync(join(tmpdir(), "routes-keep-"))), bin = join(D, "bin"), src = (f: string) => fileURLToPath(new URL(`../src/${f}`, import.meta.url)), nap = (ms: number) => new Promise((f) => setTimeout(f, ms));
@@ -81,4 +81,24 @@ test("a rehearsal goes through the same steps, and says what it didn't see", asy
 });
 test("two jobs in one folder: the second waits its turn", () => {
   const d = project(), l = hold(d, "codex", "w"); assert.ok("free" in l); const r = spawnSync(process.execPath, [src("cli.ts"), "do", "Sum up", "--models", "local/x", "--for", "me"], { cwd: d, encoding: "utf8", env: { ...process.env, ROUTES_ADDRESS: "off", ROUTES_SEED: process.env.ROUTES_SEED } }); assert.equal(r.status, 75, r.stderr); assert.match(r.stderr, /Codex is at work in/); (l as any).free();
+});
+test("Codex and OpenCode are started with a server of their own where they have one, so that leaving them is stopping them", async () => {
+  const b = mkdtempSync(join(tmpdir(), "routes-own-")), old = mkdtempSync(join(tmpdir(), "routes-old-")), at = (d: string, n: string, help: string) => { writeFileSync(join(d, n), `#!/bin/sh\n[ "$1" = --help ] && echo "${help}"\nexit 0\n`); chmodSync(join(d, n), 0o755); };
+  at(b, "codex", "      --no-daemon  Run without the shared background server"); at(b, "opencode", "  --standalone  Run with a private server"); at(old, "codex", "Usage: codex"); at(old, "opencode", "Usage: opencode"); const P = `${b}:/usr/bin:/bin`, O = `${old}:/usr/bin:/bin`;
+  assert.deepEqual(ownServer("codex", ["codex", "--model", "m", "do it"], P), ["codex", "--no-daemon", "--model", "m", "do it"]); assert.deepEqual(ownServer("opencode", ["opencode", "run", "x"], P), ["opencode", "run", "--standalone", "x"]); assert.deepEqual(ownServer("opencode", ["opencode", "--prompt", "x"], P), ["opencode", "--standalone", "--prompt", "x"]);
+  assert.deepEqual(ownServer("codex", ["codex", "x"], O), ["codex", "x"], "an older one isn't given a word it doesn't know"); assert.deepEqual(ownServer("claude-code", ["claude", "x"], P), ["claude", "x"]);
+});
+test("where the first works in the background, only its owner can say that it has stopped. With nobody there, nothing goes on", async () => {
+  const d = project(), left = () => recordLeft({ program: "codex", cwd: d, why: "limit", proc: { pid: 999_999, started: "x", command: "codex", shared: true } })!, to = rules({ next: [{ program: "claude-code" }] }); put("claude", "#!/bin/sh\nexit 0\n");
+  const no = ctx(["n"]); let h = left(); assert.equal(await goOn(h, to, no.x, { yes: true }), 1); assert.match(no.said.join("\n"), /keeps its work in the background[\s\S]*codex agents[\s\S]*Has it stopped working in this folder\?/); assert.ok(!work(h.id)!.events.some((e) => e.what === "started"));
+  const nobody = ctx(undefined); assert.equal(await goOn(h, to, nobody.x, { yes: true }), 1); assert.match(nobody.said.join("\n"), /nothing went on/);
+  const yes = ctx(["y"]); assert.equal(await goOn(h, to, yes.x, { yes: true }), 0); assert.ok(work(h.id)!.events.some((e) => e.what === "said_stopped")); assert.ok(!work(h.id)!.events.some((e) => e.what === "closed"));
+});
+test("which program was at work in a folder is known for a few minutes, above it and below it, and then forgotten", () => {
+  const d = project(), sub = join(d, "sub"); mkdirSync(sub); const t = Date.now(); atWork(sub, "codex", t); assert.deepEqual(lately(d, t + 1000), ["codex"]); assert.deepEqual(lately(project(), t + 1000), []); assert.deepEqual(lately(d, t + 6 * 6e4), []);
+});
+test("whether Codex trusts the listener is read from its settings, in either way of writing them, and only all three count", () => {
+  const h = mkdtempSync(join(tmpdir(), "routes-trust-")), p = { home: h, path: "", run: [] } as any, E = ["post_model_request", "user_prompt_submit", "post_tool_use"], say = (t: string) => writeFileSync(join(h, ".codex/config.toml"), t); mkdirSync(join(h, ".codex")); assert.equal(trusted(p), false);
+  say(E.map((e) => `[hooks.state."/Users/a/.codex/hooks.json:${e}:0:0"]\ntrusted_hash = "sha256:x"\n`).join("\n")); assert.equal(trusted(p), true); say(`[hooks.state]\n${E.map((e) => `"/Users/a/.codex/hooks.json:${e}:0:0" = { trusted_hash = "sha256:x" }`).join("\n")}\n`); assert.equal(trusted(p), true);
+  say(E.slice(1).map((e) => `[hooks.state."/Users/a/.codex/hooks.json:${e}:0:0"]\ntrusted_hash = "sha256:x"\n`).join("\n")); assert.equal(trusted(p), false); say(E.map((e) => `[hooks.state."/Users/a/.codex/hooks.json:${e}:0:0"]\nenabled = true\n`).join("\n") + '[other]\ntrusted_hash = "y"\n'); assert.equal(trusted(p), false);
 });

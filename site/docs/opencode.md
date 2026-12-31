@@ -36,7 +36,7 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 
 ## When it runs out
 
-A small plugin, `~/.config/opencode/plugins/routes.js`, tells Routes when a session has failed, and the work can go on elsewhere. It works with version 1 and version 2 by their documents, and hasn't been tried by us in either. See [When an AI runs out](/docs/when-it-runs-out/).
+A small plugin, `~/.config/opencode/plugins/routes.js`, tells Routes when a session has failed, and the work can go on elsewhere. It works with version 1 and version 2 by their documents, and hasn't been tried by us in either. Version 2 keeps working in the background after you close its window, so Routes starts it with a server of its own (`--standalone`), and asks you to stop it where it was yours. See [When an AI runs out](/docs/when-it-runs-out/).
 
 ## Take it out
 

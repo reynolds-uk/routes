@@ -24,7 +24,7 @@ To be told on your phone too, type `routes tell phone`. It makes a private addre
 ## What happens then
 
 1. A question comes up on your screen: which AI ran out, in which folder, until when, and what could go on. Where your rules don't say which, you pick.
-2. Press **Go on**. The first AI is closed, and [your files are copied](/docs/protection/), before anything else happens. Its conversation is kept, and you are shown the command that opens it again.
+2. Press **Go on**. The first AI is closed, and [your files are copied](/docs/protection/), before anything else happens. If it is Codex, which can work on in the background, you are asked whether it has stopped instead. Its conversation is kept, and you are shown the command that opens it again.
 3. The next AI opens in a terminal window, in the same folder. It first reads a page called `.routes/handover.md`: what you asked for, the last thing the first AI said, its own note, and the state of the files.
 4. When you leave it, your own check runs, if your rules name one, and you are told what is different.
 5. If the first AI comes back later, it is told that another went on, so the work isn't done twice.

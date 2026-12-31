@@ -11,15 +11,15 @@ import { changeHandover, folder, handover, handovers, ownFolder, page, writePage
 import type { Routes } from "./index.ts";
 import { fileLedger, type State } from "./ledger.ts";
 import type { Mine } from "./mine.ts";
-import { fill, isOurs, OURS, plug, plugs, has as onPath, without } from "./plugs.ts";
+import { fill, isOurs, OURS, ownServer, plug, SHARED, plugs, has as onPath, without } from "./plugs.ts";
 import { drives } from "./programs.ts";
 import { nameOf, rulesFor, type Rules } from "./rules.ts";
 import { clock, judge, perform, plain, plan, tiersOf, type Ctx } from "./run.ts";
 import { copy, since, type Copy } from "./safe.ts";
 import { pen, wrap, type Look } from "./say.ts";
 import { askHere, tell, tellAway, telling } from "./tell.ts";
-import { count, event, expect, forget, note, results, times, work, type Work } from "./work.ts";
-import { close, hold, others, stands } from "./writer.ts";
+import { count, event, expect, forget, lately, note, results, times, work, type Work } from "./work.ts";
+import { background, close, hold, others, stands } from "./writer.ts";
 
 export interface Option { program: string; name: string; /** The word for the program's own --model. */ model?: string; way?: Way; /** Set when it can't be used now. */ shut?: string; until?: string; /** Allowed, as far as is known, but there is something its owner should know first. */ caution?: string; /** The bill isn't known: the program's own usual model may be on a plan or paid by use. */ unsure?: true }
 const TASK = "Read .routes/handover.md in this folder, and carry the work on as it says.";
@@ -74,11 +74,12 @@ export async function act(id: string, x: Ctx): Promise<void> {
   const c = choice(x.routes(), h, rules, x.mine, fileLedger().read()), first = c.first ?? c.pick[0];
   if (!first) { const o = c.all[0]; await tell(title, `${where} Nothing else you allow is open${o?.shut ? `. ${o.name}: ${o.shut}` : "."}${note_}`, t); return; }
   // By itself only where it is settled who goes on. Where it isn't, going on by itself would be our choice, not theirs.
-  if (rules.when === "go" && c.first && isOurs(c.first.program) && handovers().filter((y) => y.cwd === h.cwd && y.state === "taken" && Date.now() - Date.parse(y.taken_at ?? y.at) < 36e5).length < 3) { await goAlone(h, rules, x); return; }
+  // Nor where the first keeps its work in the background: that it has stopped is only for the person to say.
+  if (rules.when === "go" && c.first && isOurs(c.first.program) && !h.proc?.shared && handovers().filter((y) => y.cwd === h.cwd && y.state === "taken" && Date.now() - Date.parse(y.taken_at ?? y.at) < 36e5).length < 3) { await goAlone(h, rules, x); return; }
   const free = alone(h.program); if (!free) return; began(h, first); event(h.id, "asked", { say: "on the screen" });
   try {
     if (t.away) void tellAway(t.away, title, `${where} You are asked on your computer ${c.first ? `whether ${first.name} may go on` : "which may go on"}.`);
-    const two = c.first ? [first] : c.pick.slice(0, 2), press = two.map((o) => two.length === 1 ? "Go on" : o.name), more = [first.way?.pays ? `That is paid by use, and up to ${usd(first.way.pays.most)} is left of your limit.` : "", c.first ? first.caution ?? "" : "", c.first ? "" : `${c.why}${c.pick.length > 2 ? ` More: ${c.pick.slice(2).map((o) => o.name).join(", ")}, with routes resume.` : ""}`, plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files, and the files are copied so that you can go back.` : "The files are copied first, so that you can go back.", note_.trim()].filter(Boolean);
+    const two = c.first ? [first] : c.pick.slice(0, 2), press = two.map((o) => two.length === 1 ? "Go on" : o.name), more = [first.way?.pays ? `That is paid by use, and up to ${usd(first.way.pays.most)} is left of your limit.` : "", c.first ? first.caution ?? "" : "", c.first ? "" : `${c.why}${c.pick.length > 2 ? ` More: ${c.pick.slice(2).map((o) => o.name).join(", ")}, with routes resume.` : ""}`, h.proc?.shared ? `${nameOf(h.program)} keeps its work in the background, so you are asked whether it has stopped. The files are copied so that you can go back.` : plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files, and the files are copied so that you can go back.` : "The files are copied first, so that you can go back.", note_.trim()].filter(Boolean);
     const said = t.here ? await askHere("Routes", `${title}. ${where}\n\n${c.first ? `Go on with ${first.name}?` : "Which should go on?"}\n\n${more.join("\n\n")}`, press as [string]) : undefined;
     if (said === false) { event(h.id, "no"); changeHandover(id, (y) => { y.state = "left"; }); return; }
     if (said && openWindow(h, two[press.indexOf(said)] ?? first)) return;
@@ -99,11 +100,13 @@ async function makeSafe(h: Left, o: Pick<Option, "program" | "name">, x: Ctx, sa
     event(h.id, "closed", { who: h.program }); const back = h.session && plug(h.program)?.come_back && /^[\w-]+$/.test(h.session) ? fill(plug(h.program)!.come_back!, { session: h.session }).join(" ") : undefined; say(`${first} is closed.${back ? " Its conversation is kept. To go back to it later:" : ""}`); if (back) x.note(`    ${back}`);
     if (c.left.length) { const l = `${first} left ${c.left.length === 1 ? "something" : `${c.left.length} things`} running that it had started: ${c.left.map((p) => p.command.slice(0, 80)).join("; ")}.`; if (!await ask(`${l} Is that all right to leave running?`)) return no(`${l} It may still change files here, so nothing went on.`); }
   } else {
-    const l = s.is === "open" ? `${first} is still open. Routes doesn't close it, because it may be at work elsewhere too.` : `Whether ${first} has stopped can't be seen from here.`;
+    const l = s.is === "unknown" && s.background ? `${first} keeps its work in the background, so closing its window doesn't stop it, and Routes never closes what its other windows share. To stop a task that is still going: ${SHARED[h.program]?.stop ?? "stop it there"}.` : s.is === "open" ? `${first} is still open. Routes doesn't close it, because it may be at work elsewhere too.` : `Whether ${first} has stopped can't be seen from here.`;
     if (!await ask(`${l} Has it stopped working in this folder?`)) return no(`${l} Two AIs must not change the same files, so nothing went on.`); event(h.id, "said_stopped", { who: h.program });
   }
   const near = others(h.cwd, plugs().map((p) => p.command), h.proc ? [h.proc] : []);
   if (!near || near.length) { const l = near ? `${[...new Set(near.map((p) => plugs().find((y) => y.command === p.command)?.name ?? p.command))].join(" and ")} is open in this folder too (process ${near.map((p) => p.pid).join(", ")}).` : "Whether another AI is at work here can't be seen on this machine."; if (!await ask(`${l} It must not change files while ${o.name} does. Go on?`)) return no(`${l} Nothing went on.`); }
+  // One that works in the background has no window here to be seen by. What it told of its work in the last few minutes is all there is to go by.
+  const hid = background(lately(h.cwd).filter((p) => p !== h.program).map((p) => CMD(p))); if (hid.length) { const l = `${hid.map((c) => plugs().find((y) => y.command === c)?.name ?? c).join(" and ")} worked in this folder in the last few minutes, and may still be at it in the background.`; if (!await ask(`${l} Has it stopped?`)) return no(`${l} Two AIs must not change the same files, so nothing went on.`); }
   const own = hold(h.cwd, o.program, h.id); if ("held" in own) return no(`${own.held.program && own.held.program !== "routes" ? nameOf(own.held.program) : "Another job"} is at work in ${own.held.folder || "this folder"} already. One at a time.`);
   const c = copy(h.cwd, h.id); note(h.id, (w) => { w.copy = c; });
   if (c.kind === "none") { event(h.id, "not_copied", { say: c.why ?? "" }); if (!await ask(`The files couldn't be copied first: ${c.why}. If it goes wrong, Routes can't put them back. Go on all the same?`)) { own.free(); return no(`The files couldn't be copied first: ${c.why}. So nothing went on.`); } }
@@ -158,7 +161,7 @@ export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wan
   event(h.id, "yes"); const safe = await makeSafe(h, o, x, line); if (typeof safe === "string") { line(safe); return 1; }
   try {
     writePage(h); changeHandover(h.id, (y) => { y.state = "taken"; y.to = o!.program; y.taken_at = new Date().toISOString(); });
-    x.note(c.dim(`\n  ${wrap(`It reads .routes/handover.md first. Starting ${o.name}. When it has finished, leave it, and what it did is looked over here.`, W, "  ")}\n`)); const cmd = fill(plug(o.program)!.start.open, { task: TASK, ...(o.model ? { model: o.model } : {}) }), env = without(o.program, process.env, !!o.way?.pays); delete env.ROUTES_HEARD;
+    x.note(c.dim(`\n  ${wrap(`It reads .routes/handover.md first. Starting ${o.name}. When it has finished, leave it, and what it did is looked over here.`, W, "  ")}\n`)); const cmd = ownServer(o.program, fill(plug(o.program)!.start.open, { task: TASK, ...(o.model ? { model: o.model } : {}) })), env = without(o.program, process.env, !!o.way?.pays); delete env.ROUTES_HEARD;
     expect(h.cwd, h.id, o.program); event(h.id, "started", { who: o.program });
     const code = await new Promise<number>((done) => { const p = spawn(cmd[0]!, cmd.slice(1), { cwd: h.cwd, env, stdio: "inherit" }), keep = () => {}; process.on("SIGINT", keep); p.on("error", (e) => { process.off("SIGINT", keep); x.note(`  ${o!.name} didn't start: ${e.message}`); done(-1); }); p.on("close", (n) => { process.off("SIGINT", keep); done(n ?? 1); }); });
     if (code === -1) { forget(h.cwd); changeHandover(h.id, (y) => { y.state = "waiting"; }); event(h.id, "ended", { ok: false, say: "it didn't start" }); return 1; }

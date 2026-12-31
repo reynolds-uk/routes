@@ -82,8 +82,8 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 <!-- tools -->
 | Tool | Says it has run out | Says what is left | Goes on from a note | Stops cleanly |
 |---|---|---|---|---|
-| Claude Code | Seen, real program | Seen, real program | Seen, real program | Seen, real program |
-| Codex | Stand-in only | Stand-in only | Stand-in only | Stand-in only |
+| Claude Code | Seen, real program | Seen for real | Seen, real program | Seen, real program |
+| Codex | Stand-in only | Seen for real | Stand-in only | Stand-in only |
 | OpenCode | Stand-in only | Not built | Stand-in only | You do it |
 | Your own | Any tool that does these four things can join |  |  |  |
 <!-- /tools -->

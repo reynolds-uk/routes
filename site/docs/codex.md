@@ -36,7 +36,9 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 
 ## When it runs out
 
-Type `/hooks` in Codex once, and trust what Routes added: Codex asks that of any addition. It then tells Routes when it has run out, and the work can go on elsewhere. See [When an AI runs out](/docs/when-it-runs-out/).
+Type `/hooks` in Codex once, and trust what Routes added: Codex asks that of any addition. It then tells Routes when it has run out, and the work can go on elsewhere. `routes doctor` says whether that trust was seen. See [When an AI runs out](/docs/when-it-runs-out/).
+
+**Codex keeps working after you close its window,** in a server in the background that all its windows share. So when Codex runs out, Routes asks you whether it has stopped, and never goes on by itself. To have it stop with its window, start it with `codex --no-daemon`. Routes starts it that way itself. To see and stop what is still going: `codex agents`.
 
 ## Take it out
 

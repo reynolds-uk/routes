@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import type { Copy, Since } from "./safe.ts";
 
 export type What = "ran_out" | "asked" | "yes" | "no" | "refused" | "closed" | "found_stopped" | "said_stopped" | "copied" | "not_copied" | "started" | "working" | "ended" | "checked" | "put_back";
@@ -23,6 +23,12 @@ export function expect(cwd: string, id: string, program: string): void { put(mar
 export const forget = (cwd: string) => rmSync(mark(cwd), { force: true });
 /** A program did something in this folder. If it is the one that was waited for, that is its first sign of work. */
 export function seen(cwd: string, program: string): void { const f = mark(cwd); if (!existsSync(f)) return; try { const o = JSON.parse(readFileSync(f, "utf8")); if (o.program !== program) return; rmSync(f, { force: true }); event(o.id, "working", { who: program }); } catch { /* nobody waits */ } }
+
+/** Which programs told of work in which folder in the last few minutes. It is how one that works in the background, with no window, is noticed. */
+const lately_ = () => join(dir(), ".lately"), FEW = 5 * 6e4;
+const readLately = (now: number): { folder: string; program: string; at: number }[] => { try { return (JSON.parse(readFileSync(lately_(), "utf8")) as any[]).filter((x) => now - x.at < FEW && now >= x.at); } catch { return []; } };
+export function atWork(cwd: string, program: string, now = Date.now()): void { const folder = real(cwd), l = readLately(now), old = l.find((x) => x.folder === folder && x.program === program); if (old && now - old.at < 20_000) return; put(lately_(), JSON.stringify([...l.filter((x) => x !== old), { folder, program, at: now }].slice(-50))); }
+export const lately = (cwd: string, now = Date.now()): string[] => { const d = real(cwd), over = (a: string, b: string) => a === b || a.startsWith(b.endsWith(sep) ? b : b + sep); return [...new Set(readLately(now).filter((x) => over(x.folder, d) || over(d, x.folder)).map((x) => x.program))]; };
 
 export const when = (w: Work, what: What) => { const e = [...w.events].reverse().find((x) => x.what === what); return e ? Date.parse(e.at) : undefined; };
 /** The two times that matter: from the yes to the start, and from the start to the first thing it did. Only what was seen. */

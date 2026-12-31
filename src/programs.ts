@@ -7,7 +7,7 @@ import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Trouble, type Hand, type Way } from "./carry.ts";
 import { costOf, nextMonth, usd, type Tokens } from "./credits.ts";
-import { fill, has, isOurs, OURS, plugs } from "./plugs.ts";
+import { fill, has, isOurs, OURS, ownServer, plugs } from "./plugs.ts";
 import { goesOn, mayUse, meters, signal, type Meter, type Signal } from "./signals.ts";
 
 export interface Runner { /** Extra words for a program, such as what it may touch. */ args?: Record<string, string[]>; /** A command of the owner's own for a program or a way in. "{model}" is put in; the task comes on its input. */ with?: Record<string, string[]>; /** Stop a program that prints nothing for this long. Default 20 minutes. */ quiet?: number; path?: string; cwd?: string; onLeft?: (plan: string, m: Meter[]) => void; /** What a way paid by use has cost, each time it is known, in US dollars. */ onSpend?: (seller: string, usd: number) => void; onLine?: (line: string) => void; stop?: AbortSignal }
@@ -45,7 +45,8 @@ function command(w: Way, task: string, o: Runner): { cmd: string[]; input: strin
   if (w.program === "local") return { cmd: ["ollama", "run", w.ask_for], input: task, read: "other" };
   if (w.program === "claude-code") return { cmd: ["claude", "-p", ...model, ...(w.pays ? ["--max-budget-usd", String(w.pays.most)] : []), "--output-format", "stream-json", "--verbose", ...extra], input: task, read: "claude-code" };
   if (w.program === "codex") return { cmd: ["codex", "exec", "--json", ...model, ...extra, "-"], input: task, read: "codex" };
-  return { cmd: ["opencode", "run", "--format", "json", "--model", `${w.pays?.seller ?? w.plan}/${w.ask_for}`, ...extra, task], input: "", read: "opencode" };
+  // In a server of its own: the shared one would go on after a stop, and would use the settings it was first started with, not the ones given here.
+  return { cmd: ownServer("opencode", ["opencode", "run", "--format", "json", "--model", `${w.pays?.seller ?? w.plan}/${w.ask_for}`, ...extra, task], o.path), input: "", read: "opencode" };
 }
 /** An attempt for `carry`: one go at the task, in one program. */
 export const inProgram = (task: string, o: Runner = {}) => (w: Way, h: Hand): Promise<string> => new Promise((done, fail) => {

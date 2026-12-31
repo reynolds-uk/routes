@@ -1,8 +1,9 @@
 // How any AI tool joins Routes. Four things: it can be started from a note, it can be stopped cleanly, it can say what is left, and it can say that it
 // has run out. The three that come with Routes are written in the same form as anybody else's, and pass the same tests. None is preferred.
 // A plug runs commands, so only its owner can add one, at a terminal. A project or an AI can't.
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { check } from "./schema.ts";
 
@@ -25,6 +26,21 @@ export const OURS: Plug[] = [
     // One OpenCode server may serve several windows, so closing it could stop other work.
     stop: "person", come_back: ["opencode", "--session", "{session}"], tells: ["ran_out"] },
 ];
+/** Codex and OpenCode 2 can keep their work in a server in the background, shared by all their windows. It goes on when a window is closed, so a closed window doesn't show that the
+ *  work has stopped, and closing the server would stop other work too. `flag` gives one window a server of its own, which ends with it.
+ *  Read in their own code: https://github.com/openai/codex (0.172.0, codex-rs/app-server-daemon) and https://github.com/anomalyco/opencode (2.7.0, packages/cli/src/services). */
+export const SHARED: Record<string, { flag: string; is: RegExp; stop: string }> = {
+  codex: { flag: "--no-daemon", is: /\sapp-server\s.*(?:\s--managed-daemon\b|--listen unix:)/, stop: "type codex agents, pick the task and press x" },
+  opencode: { flag: "--standalone", is: /\sserve\b.*\s--service\b/, stop: "press Esc in its window, or type opencode service stop, which stops all it is doing" },
+};
+export const isShared = (program: string, command: string) => !!SHARED[program]?.is.test(command);
+const offers = new Map<string, boolean>();
+/** The same command with a server of its own, where the program here has that. It is asked once, by its own help. An older one has no such server, and is left as it is. */
+export function ownServer(program: string, cmd: string[], path = process.env.PATH ?? ""): string[] {
+  const s = SHARED[program]; if (!s || cmd[0] !== program || cmd.includes(s.flag)) return cmd; const key = `${program} ${path}`;
+  if (!offers.has(key)) { const r = spawnSync(cmd[0], ["--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PATH: path } }); offers.set(key, `${r.stdout ?? ""}${r.stderr ?? ""}`.includes(s.flag)); }
+  const at = cmd[1] === "run" ? 2 : 1; return offers.get(key) ? [...cmd.slice(0, at), s.flag, ...cmd.slice(at)] : cmd;
+}
 const dir = () => join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "plugs");
 const schema = () => JSON.parse(readFileSync(new URL("../schema/plug.schema.json", import.meta.url), "utf8"));
 /** What is wrong with one, in words. Nothing: it is sound. */

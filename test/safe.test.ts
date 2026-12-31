@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { copy, putBack, since } from "../src/safe.ts";
-import { caller, close, hold, isProgram, others, processes, readPs, stands } from "../src/writer.ts";
+import { background, caller, close, hold, isProgram, others, processes, readPs, stands } from "../src/writer.ts";
+import { isShared } from "../src/plugs.ts";
 
 process.env.ROUTES_HOME = mkdtempSync(join(tmpdir(), "routes-safe-home-"));
 const fresh = () => realpathSync(mkdtempSync(join(tmpdir(), "routes-safe-"))), git = (d: string, ...a: string[]) => execFileSync("git", ["-c", "user.name=a", "-c", "user.email=a@b", ...a], { cwd: d, encoding: "utf8" });
@@ -56,4 +57,16 @@ test("one writer at a time: the same folder, one above and one below are refused
   const d = fresh(), sub = join(d, "x"); mkdirSync(sub); const a = hold(d, "codex", "w1"); assert.ok("free" in a); assert.ok("held" in hold(d, "codex", "w2")); assert.ok("held" in hold(sub, "codex", "w2")); assert.ok("free" in hold(`${fresh()}`, "codex", "w3")); (a as any).free(); const b = hold(sub, "opencode", "w4"); assert.ok("free" in b); const no = hold(d, "codex", "w5"); assert.equal((no as any).held.program, "opencode"); (b as any).free();
   const go = `import { hold } from ${JSON.stringify(new URL("../src/writer.ts", import.meta.url).href)}; const h = hold(${JSON.stringify(d)}, "codex", String(process.pid)); process.stdout.write("free" in h ? "yes" : "no"); await new Promise((f) => setTimeout(f, 1500));`, l = await Promise.all(Array.from({ length: 6 }, () => new Promise<string>((f) => { let o = ""; const p = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "--input-type=module", "-e", go], { env: process.env }); p.stdout.on("data", (x) => { o += x; }); p.on("close", () => f(o)); })));
   assert.equal(l.filter((x) => x === "yes").length, 1, l.join()); assert.ok("free" in hold(d, "codex", "after")); assert.ok(processes()!.length > 1);
+});
+test("a program that works in the background isn't taken for stopped when its window is closed, and what its windows share is never closed", async () => {
+  // As the real ones are started: codex-rs/app-server-daemon (0.172.0) and packages/cli/src/services (2.7.0).
+  assert.ok(isShared("codex", "/Users/a/.codex/packages/app-server-daemon/releases/0.172.0/bin/codex app-server --listen unix:// --analytics-default-enabled --managed-daemon") && isShared("opencode", "/opt/homebrew/bin/opencode serve --service"));
+  assert.ok(!isShared("codex", "codex app-server") && !isShared("codex", "codex --managed-daemon") && !isShared("codex", "codex --no-daemon x") && !isShared("opencode", "opencode serve --stdio --port 0") && !isShared("claude", "claude app-server --managed-daemon"));
+  const l = readPs("  10     1 Wed Dec 30 09:00:01 2026     /x/bin/codex app-server --listen unix:// --managed-daemon\n  11    10 Wed Dec 30 09:00:02 2026     /bin/sh -c hook\n  20     5 Wed Dec 30 09:00:03 2026     opencode --standalone\n  21    20 Wed Dec 30 09:00:04 2026     opencode serve --stdio --port 0\n  30     5 Wed Dec 30 09:00:05 2026     codex --no-daemon\n");
+  assert.equal(caller(11, "codex", l)?.shared, true); assert.deepEqual([caller(21, "opencode", l)?.pid, caller(21, "opencode", l)?.shared], [20, undefined], "a window's own server speaks for the window"); assert.equal(caller(30, "codex", l)?.shared, undefined);
+  const d = fresh(), b = mkdtempSync(join(tmpdir(), "routes-bin-")), f = join(b, "codex"); writeFileSync(f, "setInterval(()=>{},1e3)\n"); const p = spawn(process.execPath, [f, "app-server", "--listen", "unix://", "--managed-daemon"], { cwd: d, stdio: "ignore" }); await nap(400);
+  try {
+    const it = caller(p.pid!, "codex")!; assert.equal(it.shared, true); const s = stands(it); assert.ok(s.is === "unknown" && s.background); const { shared: _s, ...older } = it; assert.equal(stands(older).is, "unknown", "a record from before this is judged by what is running"); assert.deepEqual(await close(it, d), { closed: false, left: [] }); assert.deepEqual(await close(older, d), { closed: false, left: [] }); assert.equal(p.exitCode, null);
+    assert.deepEqual(others(d, ["codex"]), [], "the server isn't at work in the folder it was first started from"); assert.deepEqual(background(["codex", "claude"]), ["codex"]);
+  } finally { p.kill("SIGKILL"); } await nap(100); assert.equal(stands({ pid: p.pid!, started: "x", command: "codex", shared: true }).is, "unknown", "the server gone or begun again shows nothing of the task");
 });

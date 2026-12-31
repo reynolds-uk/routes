@@ -6,6 +6,11 @@ Moving work is the easy part. The danger is in what can be lost on the way: two 
 
 **The first must have stopped.** Routes notes which process said that it ran out, by its number and the moment it began, because numbers are used again. That process is closed the ordinary way, and watched until it is gone. It is never forced. If something it started is still running, you are told its name and asked.
 
+**Codex and OpenCode 2 can work on in the background** after their window is closed, in one server that all their windows share. So:
+
+- **Where one of them goes on with your work,** Routes starts it with a server of its own (`codex --no-daemon`, `opencode --standalone`). When you leave it, it has stopped.
+- **Where one of them ran out,** Routes never closes the shared server, because that would stop your other work too. You are asked whether it has stopped, and told how to stop it. With nobody there, nothing goes on.
+
 **Nothing else may be at work there.** Routes looks for other AI programs in the same folder, one above it, or one below it. If there is one, you are asked.
 
 **The folder is held** by whoever goes on. A second job in the same folder waits, `routes do` and `routes run` included. If the holder dies, the folder is free again.

@@ -12,7 +12,7 @@ import { fileLedger } from "./ledger.ts";
 import { plug } from "./plugs.ts";
 import { nameOf, rulesFor } from "./rules.ts";
 import { left, meters, signal, type Signal } from "./signals.ts";
-import { seen } from "./work.ts";
+import { atWork, seen } from "./work.ts";
 import { caller, processes, type Proc } from "./writer.ts";
 
 /** The plan each program draws on when it is signed in the ordinary way. */
@@ -58,7 +58,7 @@ async function main(program = "", ...more: string[]): Promise<void> {
   const cwd = typeof e.cwd === "string" && existsSync(e.cwd) ? e.cwd : process.cwd(), session = typeof e.session_id === "string" ? e.session_id : undefined, pid = Number(process.env.ROUTES_PARENT ?? e.pid ?? process.ppid), about = { cwd, ...(pid > 1 ? { pid } : {}), ...(session ? { session } : {}), ...(typeof e.transcript_path === "string" ? { transcript: e.transcript_path } : {}), ...(typeof e.provider === "string" ? { provider: e.provider } : {}) }, name = e.hook_event_name;
   const bad = name === "StopFailure" ? signal({ code: e.error, message: `${e.last_assistant_message ?? ""} ${e.error_details ?? ""}` }) : name === "PostModelRequest" && e.status === "failed" ? signal({ message: String(e.error ?? "") }) : name === "SessionError" ? signal(e.error) : undefined;
   if (bad) { if (program === "codex" && bad.kind !== "limit" && bad.kind !== "pay") return; const id = ended(program, bad, about); if (id) later(["heard", id]); return; }
-  if (/^PostTool/.test(name) || name === "PostModelRequest") try { seen(cwd, program); } catch { /* the work matters more than its record */ }
+  if (/^PostTool/.test(name) || name === "PostModelRequest") try { seen(cwd, program); atWork(cwd, program); } catch { /* the work matters more than its record */ }
   if (name === "PostModelRequest") { const at = fileLedger().read().left["openai-chatgpt"]?.at; if (!at || Date.now() - Date.parse(at) > 5 * 6e4) later(["heard", "codex-left"]); return; }
   if (e.agent_id) return; const c = context(program, cwd, session); if (c.tell) later(["heard", "say", ...c.tell]);
   if (c.say) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: name, additionalContext: c.say } }));

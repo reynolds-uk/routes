@@ -91,6 +91,8 @@ function listen(p: Place, id: string, on: boolean): Step[] {
   return [];
 }
 /** Whether a program here tells Routes when it has run out. */
+/** Whether Codex has been told by its owner to trust the listener. It keeps that beside its settings, by the name of the file and the event: codex-rs/hooks/src/lib.rs, 0.172.0. Nothing else is read. */
+export const trusted = (p: Place): boolean => { let t = ""; try { t = readFileSync(join(p.home, ".codex/config.toml"), "utf8"); } catch { return false; } return ["post_model_request", "user_prompt_submit", "post_tool_use"].every((e) => new RegExp(`hooks\\.json:${e}:\\d+:\\d+"\\s*(?:\\]\\s*\\n(?:(?!\\s*\\[).*\\n)*?\\s*|=\\s*\\{[^}\\n]*|\\.)trusted_hash\\s*=`).test(t)); };
 export const listening = (p: Place, id: string) => { const f = join(p.home, { claude: ".claude/settings.json", codex: ".codex/hooks.json", opencode: ".config/opencode/plugins/routes.js" }[id] ?? "none"); return existsSync(f) && LISTENER.test(readFileSync(f, "utf8")); };
 
 export function found(p: Place) {

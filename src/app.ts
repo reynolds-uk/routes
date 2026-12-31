@@ -2,7 +2,7 @@
 // Nothing typed or chosen here leaves the machine. What is kept, which is the plans paid for and what has been settled, is in mine.json.
 import { spawn } from "node:child_process";
 import { tierName } from "./alternatives.ts";
-import { connect, disconnect, found, type Place, type Step } from "./connect.ts";
+import { connect, disconnect, found, listening, type Place, type Step } from "./connect.ts";
 import { add, type Found } from "./found.ts";
 import { fromSignIn } from "./myai.ts";
 import type { Plan, Routes } from "./index.ts";
@@ -38,7 +38,7 @@ function lines(t: string, width: number): string[] { const [, on = "", inside = 
 /** One screen: what stays at the top, what fills the middle, and the keys along the foot. */
 function page(s: Screen, rows: number, top: string[], middle: string[], hints: Hint[]): string[] {
   const c = ink(s), foot: string[] = []; let line = "";
-  for (const [k, w] of hints) { const one = `${c.bold(k)} ${c.quiet(w)}`; if (line && wide(line) + wide(one) + 5 > s.cols) { foot.push(`  ${line}`); line = one; } else line = line ? `${line}   ${one}` : one; }
+  for (const [k, w] of hints) { const one = `${c.bold(k)} ${c.quiet(w)}`; if (line && wide(line) + wide(one) + 6 > s.cols) { foot.push(`  ${line}`); line = one; } else line = line ? `${line}   ${one}` : one; }
   foot.push(`  ${line}`); if (rows < 12) foot.length = 1; const most = Math.max(1, rows - foot.length - 4); if (top.length > most) top = top.slice(-most);
   const room = Math.max(1, rows - top.length - foot.length - 1), body = middle.slice(0, room);
   return [...top, ...body, ...Array(room - body.length).fill(""), "", ...foot].slice(-Math.max(1, rows));
@@ -150,7 +150,7 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
   async function join(only?: string[], first = false): Promise<void> {
     const c = ink(s), here = found(w.place), where = first ? `Set up${c.quiet(", 2 of 2")}` : "Let your AI ask for itself";
     if (!here.length) { await read(s, where, (width) => ["  " + c.bold("No AI program that Routes knows was found here."), "", ...lines("It looks for Claude Code, OpenCode, Codex, Gemini CLI and Grok Build. Anything else that speaks MCP can use it too: start `routes mcp`.", width - 4).map((l) => `  ${l}`), "", `  ${c.quiet(`${HOME}/docs/mcp/`)}`], [["enter", "carry on", "on"]]); return; }
-    const picked = await ticks(s, { where, say: [c.bold("Which of your AIs may ask Routes for themselves?"), c.quiet("They then check a plan's rules before a job, and look for another way when one runs out, without you.")], items: () => here.map((h) => ({ label: h.name, side: w.mine.connected?.includes(h.id) ? "connected" : "found on this machine", value: h.id })), on: new Set(only?.length ? only : here.map((h) => h.id)), enter: "see what will change" });
+    const picked = await ticks(s, { where, say: [c.bold("Which of your AIs may ask Routes for themselves?"), c.quiet("They then check a plan's rules before a job, and look for another way when one runs out, without you.")], items: () => here.map((h) => ({ label: h.name, side: w.mine.connected?.includes(h.id) ? ["claude", "codex", "opencode"].includes(h.id) && !listening(w.place, h.id) ? "connected, but can't say yet when it runs out" : "connected" : "found on this machine", value: h.id })), on: new Set(only?.length ? only : here.map((h) => h.id)), enter: "see what will change" });
     after.connected = { well: [], bad: [] }; if (!picked?.size) return;
     const bad = await change(where, connect(w.place, [...picked])); if (!bad) return;
     const well = [...picked].filter((id) => !bad.includes(here.find((h) => h.id === id)!.name)); w.mine.connected = [...new Set([...w.mine.connected ?? [], ...well])]; keep(); after.connected = { well: here.filter((h) => well.includes(h.id)).map((h) => ({ id: h.id, name: h.name })), bad };

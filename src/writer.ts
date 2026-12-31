@@ -5,8 +5,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, sep } from "node:path";
+import { isShared } from "./plugs.ts";
 
-export interface Proc { pid: number; started: string; command: string }
+export interface Proc { pid: number; started: string; command: string; /** A server in the background that serves all the windows of that program. It is never closed from here, and being there says nothing of one task. */ shared?: true }
 interface Row extends Proc { parent: number }
 const home = () => process.env.ROUTES_HOME ?? join(homedir(), ".routes"), dir = () => join(home(), "writers");
 /** Everything running here, or nothing if that can't be seen. */
@@ -27,16 +28,16 @@ export function readPs(text: string): Row[] {
 export const isProgram = (command: string, name: string) => { const [a = "", b = ""] = command.split(/\s+/), n = (s: string) => basename(s).replace(/\.(?:js|cjs|mjs|exe)$/, ""); return n(a) === name || (/^(?:node|bun|deno)$/.test(n(a)) && (n(b) === name || new RegExp(`/${name}(?:-code|-ai)?/`).test(b))); };
 /** The AI program that called this one, found from the process that did. Only a shell may stand between them. Anything else, and it isn't known:
  *  an AI may itself have been started by another, and climbing past it would name the wrong one. */
-export function caller(from: number, name: string, all = processes()): Proc | undefined { let p = all?.find((x) => x.pid === from); for (let i = 0; p && i < 3; i++) { if (isProgram(p.command, name)) return { pid: p.pid, started: p.started, command: name }; if (!/^-?(?:\S*\/)?(?:sh|bash|zsh|dash|fish)$/.test(p.command.split(/\s+/)[0] ?? "")) return undefined; p = all!.find((x) => x.pid === p!.parent); } return undefined; }
+export function caller(from: number, name: string, all = processes()): Proc | undefined { let p = all?.find((x) => x.pid === from); for (let i = 0; p && i < 3; i++) { if (isProgram(p.command, name)) { const up = all!.find((x) => x.pid === p!.parent); if (isShared(name, p.command)) return { pid: p.pid, started: p.started, command: name, shared: true }; /* a window's own server speaks for the window */ if (/\sserve\s.*--stdio\b/.test(p.command) && up && isProgram(up.command, name)) p = up; return { pid: p.pid, started: p.started, command: name }; } if (!/^-?(?:\S*\/)?(?:sh|bash|zsh|dash|fish)$/.test(p.command.split(/\s+/)[0] ?? "")) return undefined; p = all!.find((x) => x.pid === p!.parent); } return undefined; }
 const still = (p: Proc, all: Row[]) => all.find((x) => x.pid === p.pid && x.started === p.started);
 const under = (pid: number, all: Row[]): Row[] => all.filter((x) => x.parent === pid).flatMap((x) => [x, ...under(x.pid, all)]);
-export type Stood = { is: "gone" } | { is: "open"; proc: Proc } | { is: "unknown"; why: string };
+export type Stood = { is: "gone" } | { is: "open"; proc: Proc } | { is: "unknown"; why: string; /** Its work is in a server that goes on when a window is closed. */ background?: true };
 /** Whether the AI that ran out is still there. */
-export function stands(p: Proc | undefined): Stood { if (!p) return { is: "unknown", why: "it didn't say which process it was" }; const all = processes(); return !all ? { is: "unknown", why: "this machine doesn't say what is running" } : still(p, all) ? { is: "open", proc: p } : { is: "gone" }; }
+export function stands(p: Proc | undefined): Stood { if (!p) return { is: "unknown", why: "it didn't say which process it was" }; const all = processes(), now = all && still(p, all); if (p.shared || (now && isShared(p.command, now.command))) return { is: "unknown", why: "its work is in the background", background: true }; return !all ? { is: "unknown", why: "this machine doesn't say what is running" } : now ? { is: "open", proc: p } : { is: "gone" }; }
 const nap = (ms: number) => new Promise((f) => setTimeout(f, ms));
 /** Closes it the ordinary way, and waits to see it gone. Only one that is at work in this folder, and never one that this runs inside of. What it had started and left running is named, and never closed here: it may be the owner's. */
 export async function close(p: Proc, cwd: string, ms = 10_000): Promise<{ closed: boolean; left: Proc[] }> {
-  const before = processes() ?? [], me = still(p, before); if (!me) return { closed: true, left: [] }; const kids = under(p.pid, before);
+  const before = processes() ?? [], me = still(p, before); if (p.shared || (me && isShared(p.command, me.command))) return { closed: false, left: [] }; if (!me) return { closed: true, left: [] }; const kids = under(p.pid, before);
   const at = folders([p.pid])?.get(p.pid); if (kids.some((k) => k.pid === process.pid) || !at || !overlap(real(at), real(cwd)) || real(at) === sep) return { closed: false, left: [] }; try { process.kill(p.pid, "SIGTERM"); } catch { return { closed: false, left: [] }; }
   for (const end = Date.now() + ms; ;) { await nap(150); const now = processes(); if (now && !still(p, now)) {
     // What it had started is given a moment to end by itself. Our own listener is no danger to the files.
@@ -50,10 +51,12 @@ function folders(pids: number[]): Map<number, string> | undefined {
   const r = spawnSync("lsof", ["-a", "-d", "cwd", "-p", pids.join(","), "-Fpn"], { encoding: "utf8", timeout: 10_000 }); if (r.error) return undefined; let at = 0; for (const l of r.stdout.split("\n")) if (l[0] === "p") at = Number(l.slice(1)); else if (l[0] === "n") out.set(at, l.slice(1)); return out;
 }
 const real = (d: string) => { try { return realpathSync(d); } catch { return d; } }, overlap = (a: string, b: string) => a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) || b.startsWith(a.endsWith(sep) ? a : a + sep);
+/** Which of these programs have a shared server running in the background here. What it is at work on can't be seen from outside. */
+export const background = (names: string[]): string[] => { const all = processes() ?? []; return names.filter((n) => all.some((x) => isProgram(x.command, n) && isShared(n, x.command))); };
 /** Other AI programs at work in this folder, in one above it or below it. Undefined: it can't be seen. The home folder and the top of the disk say nothing. */
 export function others(cwd: string, names: string[], but: Proc[] = []): Proc[] | undefined {
   const all = processes(); if (!all) return undefined; const mine = new Set<number>(); for (let p = all.find((x) => x.pid === process.pid); p; p = all.find((x) => x.pid === p!.parent)) { if (mine.has(p.pid)) break; mine.add(p.pid); }
-  const l = all.filter((x) => !mine.has(x.pid) && !but.some((b) => b.pid === x.pid && b.started === x.started) && names.some((n) => isProgram(x.command, n))), at = folders(l.map((x) => x.pid)); if (!at) return undefined; const here = real(cwd), wide = new Set([real(homedir()), sep]);
+  const l = all.filter((x) => !mine.has(x.pid) && !but.some((b) => b.pid === x.pid && b.started === x.started) && names.some((n) => isProgram(x.command, n) && !isShared(n, x.command))), at = folders(l.map((x) => x.pid)); if (!at) return undefined; const here = real(cwd), wide = new Set([real(homedir()), sep]);
   // One program is often several processes: only the topmost of each is told.
   return l.filter((x) => { const d = at.get(x.pid); return d && !wide.has(real(d)) && overlap(real(d), here); }).filter((x, _i, k) => !k.some((y) => y.pid === x.parent)).map((x) => ({ pid: x.pid, started: x.started, command: names.find((n) => isProgram(x.command, n))! }));
 }
