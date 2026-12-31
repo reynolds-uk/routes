@@ -11,4 +11,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
-      - run: bash tools/look.sh ${{ matrix.who }} 2>&1
+      - run: npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code
+      - if: matrix.who == 'copilot'
+        run: npm install --silent --prefix /tmp/tools @github/copilot
+      - if: matrix.who == 'grok'
+        run: npm install --silent --prefix /tmp/tools @xai-official/grok
+      - if: matrix.who == 'hermes'
+        run: |
+          curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive --skip-browser --skip-computer-use --no-gateway-service > /tmp/i.txt 2>&1; tail -3 /tmp/i.txt; ~/.local/bin/hermes sessions export --help | head -30; head -20 ~/.local/bin/hermes
+      - shell: bash
+        run: |
+          export PATH="/tmp/tools/node_modules/.bin:$HOME/.local/bin:$PATH"; H=${{ matrix.who }}; node tools/real.ts $H:claude claude:$H --show

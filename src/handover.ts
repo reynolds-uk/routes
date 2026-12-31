@@ -42,12 +42,18 @@ export function talk(text: string): { asked: string[]; last?: string } {
   if (whole && Array.isArray(whole.messages)) { for (const m of whole.messages) add(m?.info?.role ?? m?.role ?? m?.type, words(m?.parts ?? m?.content) || words(m?.text)); return { asked, ...(last ? { last } : {}) }; }
   for (const l of text.split("\n")) { let e: any; try { e = JSON.parse(l); } catch { continue; } if (!e || typeof e !== "object") continue;
     if ((e.type === "user" || e.type === "assistant") && !e.isMeta && !e.isSidechain && !e.isCompactSummary && !e.isApiErrorMessage) add(e.type, words(e.message?.content));
+    else if ((e.type === "user.message" || e.type === "assistant.message") && !e.agentId) add(e.type.split(".")[0], words(e.data?.content));
     else if (e.type === "response_item" && e.payload?.type === "message") add(e.payload.role, words(e.payload.content)); }
   return { asked, ...(last ? { last } : {}) };
 }
 const cut = (t: string, n: number) => t.length > n ? `${t.slice(0, n).trimEnd()}\n[cut here]` : t;
 const git = (cwd: string, ...a: string[]) => { const r = spawnSync("git", ["-c", "core.fsmonitor=false", "-c", "core.pager=cat", "-c", "diff.external=", ...a], { cwd, encoding: "utf8", timeout: 10_000, maxBuffer: 2_000_000, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } }); return r.status === 0 ? r.stdout.trimEnd() : ""; };
 export function transcript(h: Left): string {
+  const id = h.session; if (id && /^[\w-]+$/.test(id)) { // Copilot keeps each conversation in a folder by its number. Grok Build names one file, and keeps the words in the one beside it.
+    if (h.program === "copilot") h = { ...h, transcript: join(process.env.COPILOT_HOME ?? join(homedir(), ".copilot"), "session-state", id, "events.jsonl") };
+    const beside = h.transcript; if (h.program === "grok-build" && beside) h = { ...h, transcript: join(beside, "..", "chat_history.jsonl") };
+    if (h.program === "hermes") { const r = spawnSync("hermes", ["sessions", "export", "--session-id", id, "-"], { encoding: "utf8", timeout: 30_000, maxBuffer: 50_000_000, stdio: ["ignore", "pipe", "ignore"] }); if (r.status === 0) return r.stdout; }
+  }
   try { if (h.transcript && existsSync(h.transcript)) return tail(h.transcript); } catch { return ""; }
   if (h.program === "opencode" && h.session && /^[\w-]+$/.test(h.session)) { const r = spawnSync("opencode", openCodeIs() >= 2 ? ["session", "export", h.session] : ["export", h.session], { cwd: h.cwd, encoding: "utf8", timeout: 20_000, maxBuffer: 50_000_000, stdio: ["ignore", "pipe", "ignore"] }); if (r.status === 0) return r.stdout.slice(Math.max(0, r.stdout.indexOf("{"))); }
   return "";

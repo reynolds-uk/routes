@@ -1,14 +1,14 @@
-// Codex and OpenCode 2 can keep their work in one server in the background, shared by all their windows, so that a closed window shows nothing.
+// Codex, OpenCode 2 and Hermes can keep their work in one server in the background, shared by all their windows, so that a closed window shows nothing.
 // The server itself knows what is running, and tells its owner's other programs. So it is asked, and its owner needn't be. Only which tasks are at work and
 // in which folder is taken from what it says. It is a local call, by the program's own door, and nothing goes over the network. Read in their code:
 // https://github.com/openai/codex (0.180.0, app-server-transport and app-server-protocol) and https://github.com/anomalyco/opencode (2.7.0, `opencode api`).
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { request } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { join, sep } from "node:path";
-import { background } from "./writer.ts";
+import { background, processes } from "./writer.ts";
 
 /** idle: nothing of it is at work in this folder. `stopped`: it was, and was told to stop, and did. busy: something is, and `mine` is the task that was asked about. */
 export type Quiet = { is: "idle"; stopped?: true } | { is: "busy"; mine: boolean } | { is: "unknown" };
@@ -40,7 +40,10 @@ const codexTasks = (): Promise<Task[] | undefined> => {
 const api = (words: string[], ms = 8000) => new Promise<any>((done) => { const p = spawn("opencode", ["api", ...words], { cwd: tmpdir(), env: { ...process.env, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "ignore"] }); let out = ""; const t = setTimeout(() => { p.kill(); done(undefined); }, ms); p.on("error", () => { clearTimeout(t); done(undefined); }); p.stdout.on("data", (d) => { out += d; }); p.on("close", (c) => { clearTimeout(t); try { done(c === 0 ? JSON.parse(out) : undefined); } catch { done(undefined); } }); });
 const opencodeTasks = async (): Promise<Task[] | undefined> => { const l = (await api(["session.active"]))?.data; if (!l || typeof l !== "object") return undefined; const ids = Object.keys(l).slice(0, 50), all = await Promise.all(ids.map((id) => api(["session.get", "--param", `sessionID=${id}`]))); const out = all.map((x, i) => ({ id: ids[i]!, folder: x?.data?.location?.directory })); return out.every((x) => typeof x.folder === "string") ? out : undefined; };
 
-const ASK: Record<string, () => Promise<Task[] | undefined>> = { codex: codexTasks, opencode: opencodeTasks };
+/** Hermes' gateway keeps no list that can be asked for. What Routes put in it writes down which conversations are at work, and takes each away when its turn is over. */
+const hermesTasks = async (): Promise<Task[] | undefined> => { const d = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "hermes"), pids = new Set(processes()?.map((x) => x.pid)); if (!existsSync(d)) return undefined;
+  return readdirSync(d).filter((f) => f.endsWith(".json")).flatMap((f) => { try { const o = JSON.parse(readFileSync(join(d, f), "utf8")); return pids.has(o.pid) ? [{ id: String(o.id), folder: typeof o.folder === "string" ? o.folder : sep }] : []; } catch { return []; } }); };
+const ASK: Record<string, () => Promise<Task[] | undefined>> = { codex: codexTasks, opencode: opencodeTasks, hermes: hermesTasks };
 /** What the program's own server says of this folder. With `stop`, the one task that ran out is told to stop if it is still going. No other task is ever stopped from here. */
 export async function quiet(program: string, cwd: string, session?: string, stop = false): Promise<Quiet> {
   if (!ASK[program]) return { is: "unknown" }; if (!background([program]).length) return { is: "idle" };

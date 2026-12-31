@@ -83,9 +83,74 @@ ${old ? "export const Routes = server;" : `const setup = (ctx) => {
 };
 export default { id: "routes", setup, server };`}
 `;
+/** Hermes keeps its conversations in one gateway, so the program that calls says nothing of the folder. It knows both, and which conversations are at work, and that is all that is kept. */
+export const hermesPlugin = (hear: string[]) => `# Put here by Routes (https://routes.sh), so that it hears when Hermes has run out. It passes on the error, the folder and the conversation's number,
+# on this machine only, and changes nothing. To take it out: routes disconnect
+import json, os, re, subprocess, time
+
+COMMAND = ${JSON.stringify([...hear, "hermes"])}
+AT = os.path.join(os.environ.get("ROUTES_HOME") or os.path.join(os.path.expanduser("~"), ".routes"), "hermes")
+
+
+def register(ctx):
+    told = set()
+
+    def folder():
+        try:
+            return ctx.session_cwd() or None
+        except Exception:
+            return None
+
+    def mark(session, on):
+        try:
+            f = os.path.join(AT, re.sub(r"[^\\w-]", "_", str(session)) + ".json")
+            if on:
+                os.makedirs(AT, mode=0o700, exist_ok=True)
+                with open(f, "w") as o:
+                    json.dump({"id": session, "folder": folder(), "pid": os.getpid()}, o)
+            elif os.path.exists(f):
+                os.remove(f)
+        except Exception:
+            pass
+
+    def began(**k):
+        mark(k.get("session_id"), True)
+
+    def ended(**k):
+        mark(k.get("session_id"), False)
+
+    def failed(**k):
+        try:
+            turn = k.get("turn_id") or k.get("session_id")
+            if k.get("reason") not in ("rate_limit", "billing") or turn in told:
+                return
+            told.add(turn)
+            e = k.get("error") or {}
+            p = subprocess.Popen(COMMAND, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            p.stdin.write(json.dumps({"hook_event_name": "SessionError", "pid": os.getpid(), "session_id": k.get("session_id"), "cwd": folder(), "provider": k.get("provider"),
+                                      "error": {"status": k.get("status_code"), "message": str(e.get("message") if isinstance(e, dict) else e)[:4000]}}).encode())
+            p.stdin.close()
+        except Exception:
+            pass
+
+    ctx.register_hook("pre_llm_call", began)
+    ctx.register_hook("on_session_end", ended)
+    ctx.register_hook("api_request_error", failed)
+`;
+const YAML = `name: routes
+version: "1.0"
+description: Lets Routes hear when Hermes has run out
+provides_hooks:
+  - pre_llm_call
+  - on_session_end
+  - api_request_error
+`;
 /** What lets each program say that it has run out, and lets little being left be known in time. */
+const ID: Record<string, string> = { claude: "claude-code", grok: "grok-build" };
+/** Where each keeps the listener. */
+const EAR: Record<string, string> = { claude: ".claude/settings.json", codex: ".codex/hooks.json", opencode: ".config/opencode/plugins/routes.js", copilot: ".copilot/hooks/routes.json", grok: ".grok/hooks/routes.json", hermes: ".hermes/plugins/routes/__init__.py" };
 function listen(p: Place, id: string, on: boolean): Step[] {
-  const hear = p.hear; if (on && !hear) return []; const h = (more: object = {}) => ({ type: "command", command: quoted([...hear!, id === "claude" ? "claude-code" : id]), timeout: 20, ...more }),
+  const hear = p.hear; if (on && !hear) return []; const h = (more: object = {}) => ({ type: "command", command: quoted([...hear!, ID[id] ?? id]), timeout: 20, ...more }),
     // A program run for one answer leaves straight after it says that it ended badly, and takes a slow listener with it. So the shell takes the message at once, and the listener works on behind it.
     quick = (more: object = {}) => ({ ...h(more), command: `i=$(cat); (printf %s "$i" | ROUTES_PARENT=$PPID nohup ${h().command} >/dev/null 2>&1 &)` });
   if (id === "claude") { const f = join(p.home, ".claude/settings.json"), name = "~/.claude/settings.json"; return on ? [
@@ -93,15 +158,30 @@ function listen(p: Place, id: string, on: boolean): Step[] {
     { program: "Claude Code", say: `Read what is left from the line at its foot. A line of your own stays as it is`, do: () => alter(f, name, (o) => line(o, hear)) }] : existsSync(f) && LISTENER.test(readFileSync(f, "utf8")) ? [{ program: "Claude Code", say: `Take the listener out of ${name}`, do: () => alter(f, name, (o) => { const a = hooks(o, undefined), b = line(o, undefined); return typeof a === "string" ? a : a === false && b === false ? false : undefined; }) }] : []; }
   if (id === "codex") { const f = join(p.home, ".codex/hooks.json"), name = "~/.codex/hooks.json"; return on ? [{ program: "Codex", say: `Let it tell Routes when it has run out, or little is left (${name}). Codex asks you to trust this: type /hooks in it`, do: () => alter(f, name, (o) => hooks(o, { PostModelRequest: quick({ async: true }), UserPromptSubmit: h(), PostToolUse: h() })) }] : existsSync(f) && LISTENER.test(readFileSync(f, "utf8")) ? [{ program: "Codex", say: `Take the listener out of ${name}`, do: () => alter(f, name, (o) => hooks(o, undefined)) }] : []; }
   if (id === "opencode") { const f = join(p.home, ".config/opencode/plugins/routes.js"), name = "~/.config/opencode/plugins/routes.js"; return on ? [{ program: "OpenCode", say: `Let it tell Routes when it has run out (${name})`, do: () => { const v = spawnSync("opencode", ["--version"], { env: { ...process.env, HOME: p.home, PATH: p.path }, encoding: "utf8", timeout: 20_000 }), [a = 9, b = 0, c = 0] = (/(\d+)\.(\d+)\.(\d+)/.exec(v.stdout ?? "")?.slice(1) ?? []).map(Number); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, plugin(hear!, a < 1 || (a === 1 && (b < 18 || (b === 18 && c < 29))))); return undefined; } }] : existsSync(f) ? [{ program: "OpenCode", say: `Delete ${name}`, do: () => { rmSync(f); return undefined; } }] : []; }
+  // These read every file in a folder of their own, so Routes has one to itself there.
+  if (id === "copilot" || id === "grok") { const f = join(p.home, EAR[id]!), name = `~/${EAR[id]}`, program = id === "grok" ? "Grok Build" : "GitHub Copilot"; if (!on) return existsSync(f) ? [{ program, say: `Delete ${name}`, do: () => { rmSync(f); return undefined; } }] : [];
+    const own = (x: { command: string; timeout: number }) => ({ type: "command", bash: x.command, timeoutSec: x.timeout }), all = id === "grok" ? { hooks: { StopFailure: [{ hooks: [quick()] }], UserPromptSubmit: [{ hooks: [h()] }], PostToolUse: [{ hooks: [h()] }] } } : { version: 1, hooks: { ErrorOccurred: [own(quick())], PostToolUse: [own(h())] } };
+    return [{ program, say: `Let it tell Routes when it has run out (${name})`, do: () => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, `${JSON.stringify(all, null, 2)}\n`); return undefined; } }]; }
+  if (id === "hermes") { const d = join(p.home, ".hermes/plugins/routes"); return on ? [{ program: "Hermes", say: "Let it tell Routes when it has run out (~/.hermes/plugins/routes)", do: () => { mkdirSync(d, { recursive: true }); writeFileSync(join(d, "plugin.yaml"), YAML); writeFileSync(join(d, "__init__.py"), hermesPlugin(hear!)); return call(p, ["hermes", "plugins", "enable", "routes"]); } }]
+    : existsSync(d) ? [{ program: "Hermes", say: "Delete ~/.hermes/plugins/routes", do: () => { const e = call(p, ["hermes", "plugins", "disable", "routes"]); rmSync(d, { recursive: true }); return e; } }] : []; }
   return [];
 }
 /** Whether a program here tells Routes when it has run out. */
 /** How many of the three parts of the listener Codex has been told by its owner to trust. It keeps that beside its settings, by the name of the file and the event: codex-rs/hooks/src/lib.rs, 0.172.0. Nothing else is read. */
 export const trusted = (p: Place): number => { let t = ""; try { t = readFileSync(join(p.home, ".codex/config.toml"), "utf8"); } catch { return 0; } return ["post_model_request", "user_prompt_submit", "post_tool_use"].filter((e) => new RegExp(`hooks\\.json:${e}:\\d+:\\d+"\\s*(?:\\]\\s*\\n(?:(?!\\s*\\[).*\\n)*?\\s*|=\\s*\\{[^}\\n]*|\\.)trusted_hash\\s*=`).test(t)).length; };
-export const listening = (p: Place, id: string) => { const f = join(p.home, { claude: ".claude/settings.json", codex: ".codex/hooks.json", opencode: ".config/opencode/plugins/routes.js" }[id] ?? "none"); return existsSync(f) && LISTENER.test(readFileSync(f, "utf8")); };
+export const listening = (p: Place, id: string) => { const f = join(p.home, EAR[id] ?? "none"); return existsSync(f) && LISTENER.test(readFileSync(f, "utf8")); };
 
+/** Amazon has a program by that name too. GitHub's says so when asked its version. */
+const anotherCopilot = (p: Place) => !existsSync(join(p.home, ".copilot")) && !/github/i.test(spawnSync("copilot", ["--version"], { env: { ...process.env, HOME: p.home, PATH: p.path }, encoding: "utf8", timeout: 20_000, input: "" }).stdout ?? "");
+/** Every program that Routes knows how to connect, by the word that is typed for it. */
+export const CAN: [string, string][] = [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Grok Build (Cursor)"], ["grok", "Grok Build"], ["copilot", "GitHub Copilot"], ["hermes", "Hermes"]];
+/** Which of the words somebody gave are here, which aren't, and which mean nothing to Routes. The same tool under its longer name is the same tool. */
+export function wanted(p: Place, words: string[]): { here: string[]; away: string[]; odd: string[] } {
+  const l = [...new Set(words.map((w) => ({ "claude-code": "claude", "grok-build": "grok", "gemini-cli": "gemini", "github-copilot": "copilot", "hermes-agent": "hermes" } as Record<string, string>)[w.toLowerCase()] ?? w.toLowerCase()))], here = found(p).map((f) => f.id), known = l.filter((w) => CAN.some(([id]) => id === w));
+  return { here: known.filter((w) => here.includes(w)), away: known.filter((w) => !here.includes(w)).map((w) => CAN.find(([id]) => id === w)![1]), odd: l.filter((w) => !known.includes(w)) };
+}
 export function found(p: Place) {
-  return [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Grok Build (Cursor)"], ["grok", "Grok Build"]].filter(([cmd]) => has(p, cmd!) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
+  return CAN.filter(([cmd]) => (has(p, cmd!) && (cmd !== "copilot" || !anotherCopilot(p))) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
 }
 export function connect(p: Place, only?: string[]): Step[] {
   const on = found(p).filter((f) => !only?.length || only.includes(f.id)), is = (id: string) => on.some((f) => f.id === id), // An older entry by the same name is put right, not left pointing at something that has gone.
@@ -109,11 +189,14 @@ export function connect(p: Place, only?: string[]): Step[] {
   if (is("claude")) out.push(run("Claude Code", ["claude", "mcp", "add", "--scope", "user", "routes", "--", ...p.run], ["claude", "mcp", "remove", "--scope", "user", "routes"]), skill(p, "Claude Code", ".claude"), ...listen(p, "claude", true));
   if (is("opencode")) out.push({ program: "OpenCode", say: `Run: opencode mcp add routes -- ${p.run.join(" ")}, for all your projects`.replaceAll(p.home, "~"), /* Version 1 always means all of them, and doesn't know the word. */ do: () => call(p, ["opencode", "mcp", "add", "routes", ...(openCodeIs(p.path, p.home) === 1 ? [] : ["--global"]), "--", ...p.run]) }, ...listen(p, "opencode", true));
   if (is("codex")) out.push(run("Codex", ["codex", "mcp", "add", "routes", "--", ...p.run], ["codex", "mcp", "remove", "routes"]), ...listen(p, "codex", true));
-  const shared = [is("opencode") && "OpenCode", is("codex") && "Codex", (is("cursor") || is("grok")) && "Grok Build"].filter((x): x is string => !!x); if (shared.length) out.push(skill(p, shared.join(", ").replace(/, ([^,]+)$/, " and $1"), ".agents"));
+  const shared = [is("opencode") && "OpenCode", is("codex") && "Codex", (is("cursor") || is("grok")) && "Grok Build", is("copilot") && "GitHub Copilot"].filter((x): x is string => !!x); if (shared.length) out.push(skill(p, shared.join(", ").replace(/, ([^,]+)$/, " and $1"), ".agents"));
   if (is("gemini")) out.push(run("Gemini CLI", ["gemini", "mcp", "add", "--scope", "user", "routes", ...p.run]));
   // Grok Build was Cursor until November 2026. Its window keeps Cursor's file, and its terminal reads that file too.
   if (is("cursor")) out.push(entry(p, "Grok Build (Cursor)", ".cursor/mcp.json", { command: p.run[0], args: p.run.slice(1) }));
   else if (is("grok")) out.push(run("Grok Build", ["grok", "mcp", "add", "routes", "--", ...p.run], ["grok", "mcp", "remove", "routes"]));
+  if (is("grok")) out.push(...listen(p, "grok", true));
+  if (is("copilot")) out.push(run("GitHub Copilot", ["copilot", "mcp", "add", "routes", "--", ...p.run], ["copilot", "mcp", "remove", "routes"]), ...listen(p, "copilot", true));
+  if (is("hermes")) out.push(run("Hermes", ["hermes", "mcp", "add", "routes", "--", ...p.run], ["hermes", "mcp", "remove", "routes"]), skill(p, "Hermes", ".hermes"), ...listen(p, "hermes", true));
   return out;
 }
 export function disconnect(p: Place): Step[] {
@@ -123,8 +206,10 @@ export function disconnect(p: Place): Step[] {
   if (is("gemini")) out.push({ program: "Gemini CLI", say: "Run: gemini mcp remove --scope user routes", do: () => call(p, ["gemini", "mcp", "remove", "--scope", "user", "routes"]) });
   if (is("cursor") && existsSync(join(p.home, ".cursor/mcp.json"))) out.push(entry(p, "Grok Build (Cursor)", ".cursor/mcp.json", undefined));
   else if (is("grok")) out.push({ program: "Grok Build", say: "Run: grok mcp remove routes", do: () => call(p, ["grok", "mcp", "remove", "routes"]) });
+  if (is("copilot")) out.push({ program: "GitHub Copilot", say: "Run: copilot mcp remove routes", do: () => call(p, ["copilot", "mcp", "remove", "routes"]) });
+  if (is("hermes")) out.push({ program: "Hermes", say: "Run: hermes mcp remove routes", do: () => call(p, ["hermes", "mcp", "remove", "routes"]) });
   if (is("opencode")) out.push({ program: "OpenCode", say: "Its pages give no command for this", do: () => "take the routes entry out of ~/.config/opencode/opencode.json yourself" });
-  for (const id of ["claude", "codex", "opencode"]) out.push(...listen(p, id, false));
-  for (const d of [".claude", ".agents"]) if (existsSync(join(p.home, d, "skills/routes/SKILL.md"))) out.push({ program: "Skill", say: `Delete ~/${d}/skills/routes`, do: () => { rmSync(join(p.home, d, "skills/routes"), { recursive: true }); return undefined; } });
+  for (const id of Object.keys(EAR)) out.push(...listen(p, id, false));
+  for (const d of [".claude", ".agents", ".hermes"]) if (existsSync(join(p.home, d, "skills/routes/SKILL.md"))) out.push({ program: "Skill", say: `Delete ~/${d}/skills/routes`, do: () => { rmSync(join(p.home, d, "skills/routes"), { recursive: true }); return undefined; } });
   return out;
 }

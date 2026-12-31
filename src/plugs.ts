@@ -1,5 +1,5 @@
 // How any AI tool joins Routes. Four things: it can be started from a note, it can be stopped cleanly, it can say what is left, and it can say that it
-// has run out. The three that come with Routes are written in the same form as anybody else's, and pass the same tests. None is preferred.
+// has run out. Those that come with Routes are written in the same form as anybody else's, and pass the same tests. None is preferred.
 // A plug runs commands, so only its owner can add one, at a terminal. A project or an AI can't.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -25,12 +25,24 @@ export const OURS: Plug[] = [
     start: { open: ["opencode", ["--model", "{model}"], "--prompt", "{task}"], alone: ["opencode", "run", "--format", "json", ["--model", "{model}"], "{task}"], read: ["--agent", "plan"] },
     stop: "close", come_back: ["opencode", "--session", "{session}"], tells: ["ran_out", "left"] },
 ];
+/** These come with Routes too, in the same form. A person starts them and is there while they work: Routes doesn't run them where nobody is. */
+export const MORE: Plug[] = [
+  { routes_plug: "0.1", id: "copilot", name: "GitHub Copilot", site: "https://docs.github.com/copilot", command: "copilot", draws_on: "github-copilot",
+    start: { open: ["copilot", ["--model", "{model}"], "-i", "{task}"] }, stop: "close", come_back: ["copilot", "--resume={session}"], tells: ["ran_out", "working"],
+    not_passed_on: ["COPILOT_PROVIDER_BASE_URL", "COPILOT_PROVIDER_TYPE", "COPILOT_PROVIDER_API_KEY", "COPILOT_PROVIDER_BEARER_TOKEN"] },
+  { routes_plug: "0.1", id: "grok-build", name: "Grok Build", site: "https://docs.x.ai/build/overview", command: "grok", draws_on: "x-subscription",
+    start: { open: ["grok", ["--model", "{model}"], "{task}"] }, stop: "close", come_back: ["grok", "--resume", "{session}"], tells: ["ran_out", "working"], not_passed_on: ["XAI_API_KEY"] },
+  { routes_plug: "0.1", id: "hermes", name: "Hermes", site: "https://hermes-agent.nousresearch.com/docs", command: "hermes",
+    start: { open: ["hermes", "chat", ["--model", "{model}"], "-q", "{task}"] }, stop: "person", come_back: ["hermes", "chat", "--resume", "{session}"], tells: ["ran_out"] },
+];
 /** Codex and OpenCode 2 can keep their work in a server in the background, shared by all their windows. It goes on when a window is closed, so a closed window doesn't show that the
  *  work has stopped, and closing the server would stop other work too. `flag` gives one window a server of its own, which ends with it.
  *  Read in their own code: https://github.com/openai/codex (0.172.0, codex-rs/app-server-daemon) and https://github.com/anomalyco/opencode (2.7.0, packages/cli/src/services). */
 export const SHARED: Record<string, { flag: string; is: RegExp; stop: string }> = {
   codex: { flag: "--no-daemon", is: /\sapp-server\s.*(?:\s--managed-daemon\b|--listen unix:)/, stop: "type codex agents, pick the task and press x" },
   opencode: { flag: "--standalone", is: /\s(?:serve|web|acp)\b(?!.*\s--stdio\b)/, stop: "press Esc in its window" },
+  // Hermes keeps every conversation in its gateway, and has no way to give one window its own.
+  hermes: { flag: "", is: /\bgateway\b/, stop: "type /stop in its window" },
 };
 export const isShared = (program: string, command: string) => !!SHARED[program]?.is.test(command);
 const majors = new Map<string, number>();
@@ -39,7 +51,7 @@ export function openCodeIs(path = process.env.PATH ?? "", home?: string): number
 const offers = new Map<string, boolean>();
 /** The same command with a server of its own, where the program here has that. It is asked once, by its own help. An older one has no such server, and is left as it is. */
 export function ownServer(program: string, cmd: string[], path = process.env.PATH ?? ""): string[] {
-  const s = SHARED[program]; if (!s || cmd[0] !== program || cmd.includes(s.flag)) return cmd; const key = `${program} ${path}`;
+  const s = SHARED[program]; if (!s?.flag || cmd[0] !== program || cmd.includes(s.flag)) return cmd; const key = `${program} ${path}`;
   if (!offers.has(key)) { const r = spawnSync(cmd[0], ["--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PATH: path } }); offers.set(key, `${r.stdout ?? ""}${r.stderr ?? ""}`.includes(s.flag)); }
   const at = cmd[1] === "run" ? 2 : 1; return offers.get(key) ? [...cmd.slice(0, at), s.flag, ...cmd.slice(at)] : cmd;
 }
@@ -57,13 +69,16 @@ export function wrong(p: unknown): string[] {
 let kept: { at: string; plugs: Plug[] } | undefined;
 /** Ours, then any the owner has added. One that isn't sound is left out, as is one that takes a name already used. */
 export function plugs(): Plug[] {
-  const d = dir(); if (kept?.at === d) return kept.plugs; const out = [...OURS]; let files: string[] = []; try { files = readdirSync(d).filter((f) => f.endsWith(".json")).sort(); } catch { /* none */ }
+  const d = dir(); if (kept?.at === d) return kept.plugs; const out = [...OURS, ...MORE]; let files: string[] = []; try { files = readdirSync(d).filter((f) => f.endsWith(".json")).sort(); } catch { /* none */ }
   for (const f of files) try { const p = JSON.parse(readFileSync(join(d, f), "utf8")); if (!wrong(p).length && !out.some((x) => x.id === p.id || x.command === p.command)) out.push(p); } catch { /* not sound */ } kept = { at: d, plugs: out }; return out;
 }
 export const plug = (id: string) => plugs().find((p) => p.id === id);
+/** Those that Routes can also run with nobody there. */
 export const isOurs = (id: string) => OURS.some((p) => p.id === id);
-export function addPlug(p: Plug): void { if (wrong(p).length || OURS.some((x) => x.id === p.id || x.command === p.command)) throw new Error("That can't be added."); mkdirSync(dir(), { recursive: true, mode: 0o700 }); writeFileSync(join(dir(), `${p.id}.json`), `${JSON.stringify(p, null, 2)}\n`, { mode: 0o600 }); kept = undefined; }
-export function dropPlug(id: string): boolean { const f = join(dir(), `${id}.json`); if (isOurs(id) || !/^[a-z0-9-]+$/.test(id) || !existsSync(f)) return false; rmSync(f); kept = undefined; return true; }
+/** Those that come with Routes, and weren't added by the owner. */
+export const comes = (id: string) => isOurs(id) || MORE.some((p) => p.id === id);
+export function addPlug(p: Plug): void { if (wrong(p).length || [...OURS, ...MORE].some((x) => x.id === p.id || x.command === p.command)) throw new Error("That can't be added."); mkdirSync(dir(), { recursive: true, mode: 0o700 }); writeFileSync(join(dir(), `${p.id}.json`), `${JSON.stringify(p, null, 2)}\n`, { mode: 0o600 }); kept = undefined; }
+export function dropPlug(id: string): boolean { const f = join(dir(), `${id}.json`); if (comes(id) || !/^[a-z0-9-]+$/.test(id) || !existsSync(f)) return false; rmSync(f); kept = undefined; return true; }
 /** The words of a command, with what is known put in. Each stays one word, whatever is in it: nothing goes through a shell. */
 export const fill = (w: Words, known: { task?: string; model?: string; session?: string }): string[] => w.flatMap((x) => { const l = typeof x === "string" ? [x] : x, need = l.flatMap((y) => [...y.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!)); if (typeof x !== "string" && need.some((n) => !(known as any)[n])) return []; return l.map((y) => y.replace(/\{(task|model|session)\}/g, (_, n) => (known as any)[n] ?? "")); });
 export const has = (cmd: string, path = process.env.PATH ?? "") => path.split(delimiter).some((d) => d && existsSync(join(d, cmd)));
