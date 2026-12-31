@@ -85,6 +85,8 @@ function terminal(m: Machine, cmd: string[], says: [RegExp, string[]][]) {
   const clock = setInterval(look, 400); return { press, over, text: () => look(), all: () => seen.join("\n"), end: () => { clearInterval(clock); tmux("kill-session", "-t", name); } };
 }
 const until = async (f: () => boolean, ms: number) => { for (const end = Date.now() + ms; Date.now() < end; await nap(250)) if (f()) return true; return f(); };
+/** What a person says yes to, as the program asks it, before each command that it runs. */
+const YES: [RegExp, string[]][] = [0, 1, 2].flatMap((): [RegExp, string[]][] => [[/Do you want to run this command\?/, ["Enter"]], [/Yes, proceed .*No, reject/, ["Enter"]]]);
 const TRUST: [RegExp, string[]][] = [[/Trust all and continue/, ["Down", "Enter"]], [/Do you trust the (?:files|contents)|Is this a project you (?:created|trust)/, ["Enter"]]];
 /** What the programs wrote down of themselves, when something went wrong. */
 const logs = (m: Machine) => spawnSync("sh", ["-c", "find .codex/log .local/share/opencode/log .local/state/opencode .codex/app-server* .copilot/logs .grok/logs .hermes/logs -type f -name '*.log' 2>/dev/null | head -8 | while read f; do echo \"── $f\"; tail -c 2500 \"$f\"; done"], { cwd: m.home, encoding: "utf8" }).stdout;
@@ -96,13 +98,13 @@ async function handover(from: string, to: string): Promise<{ steps: Step[]; log:
   const m = machine(), steps: Step[] = [], log: string[] = [], add = (step: string, ok: boolean, say?: string) => { steps.push({ step, ok, ...(say ? { say } : {}) }); return ok; }, done = () => ({ steps, log: log.join("\n") }); play.out = from; play.did = {}; play.calls = []; play.told = {};
   const c = m.routes("connect", COMMAND[from]!, COMMAND[to]!, "--yes"); log.push(c.out); add("Both let Routes in", c.code === 0 && !/left alone|it gave no reason|✕/.test(c.out));
   m.routes("mine", "add", "Claude Pro"); m.routes("mine", "add", "ChatGPT Plus");
-  const task = "Write price.mjs with total and withDelivery. Under 50 pounds, delivery is 3.99.", first = terminal(m, fill(plug(from)!.start.open, { task }), TRUST);
+  const task = "Write price.mjs with total and withDelivery. Under 50 pounds, delivery is 3.99.", first = terminal(m, fill(plug(from)!.start.open, { task }), [...TRUST, ...YES]);
   try {
     const half = await until(() => existsSync(join(m.dir, "price.mjs")), 240_000); add(`${from} did half of the job`, half); const heard = half && await until(() => kept(m, "handovers").length > 0, 45_000), h = kept(m, "handovers")[0];
     if (!add(`${from} said that it had run out`, heard && h.program === from && h.why === "limit", h ? `${h.program}: ${h.why}${h.until ? `, until ${h.until}` : ""}${h.proc ? "" : ", process not known"}${h.proc?.shared ? ", in the background" : ""}` : undefined)) { log.push(`── ${from}\n${first.text()}`, logs(m)); return done(); }
     // Only its owner can stop Hermes, in its own window. Routes then sees by itself that it has.
     if (plug(from)!.stop === "person") { await first.press(["/stop", "Enter"]); add(`${from} was seen to have stopped, without a question`, await until(() => kept(m, "hermes").length === 0, 30_000)); }
-    const second = terminal(m, [process.execPath, CLI, "resume", h.id, "--yes", "--with", to], [[/Has it stopped working in this folder\?/, ["y", "Enter"]], [/must not change files while/, ["y", "Enter"]], [/Has it stopped\?/, ["y", "Enter"]], [/all right to leave running\?/, ["y", "Enter"]], ...TRUST, [/Do you want to proceed\?|Would you like to run/, ["Enter"]]]);
+    const second = terminal(m, [process.execPath, CLI, "resume", h.id, "--yes", "--with", to], [[/Has it stopped working in this folder\?/, ["y", "Enter"]], [/must not change files while/, ["y", "Enter"]], [/Has it stopped\?/, ["y", "Enter"]], [/all right to leave running\?/, ["y", "Enter"]], ...TRUST, ...YES, [/Do you want to proceed\?|Would you like to run/, ["Enter"]]]);
     try {
       const whole = await until(() => /withDelivery/.test(readFileSync(join(m.dir, "price.mjs"), "utf8")) || second.over(), 240_000), good = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(join(m.dir, "price.mjs"))}).then((p) => process.exit(p.withDelivery([{ price: 100, count: 2 }]) === 599 && p.withDelivery([{ price: 5000, count: 1 }]) === 5000 ? 0 : 1), () => process.exit(1))`]).status === 0;
       add(`${to} was given the note`, /What the person asked|price\.mjs/.test(play.told[to] ?? "") && /Carry this on/.test(play.told[to] ?? "")); add("The note holds what was asked", existsSync(join(m.dir, ".routes/handover.md")) && readFileSync(join(m.dir, ".routes/handover.md"), "utf8").includes("delivery is 3.99")); add(`${to} finished the job, and it works`, whole && good);
