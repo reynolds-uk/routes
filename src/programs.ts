@@ -7,7 +7,7 @@ import { createInterface } from "node:readline";
 import { Trouble, type Hand, type Way } from "./carry.ts";
 import { costOf, nextMonth, usd, type Tokens } from "./credits.ts";
 import { fill, has, isOurs, OURS, plugs } from "./plugs.ts";
-import { meters, signal, type Meter, type Signal } from "./signals.ts";
+import { mayUse, meters, signal, type Meter, type Signal } from "./signals.ts";
 
 export interface Runner { /** Extra words for a program, such as what it may touch. */ args?: Record<string, string[]>; /** A command of the owner's own for a program or a way in. "{model}" is put in; the task comes on its input. */ with?: Record<string, string[]>; /** Stop a program that prints nothing for this long. Default 20 minutes. */ quiet?: number; path?: string; cwd?: string; onLeft?: (plan: string, m: Meter[]) => void; /** What a way paid by use has cost, each time it is known, in US dollars. */ onSpend?: (seller: string, usd: number) => void; onLine?: (line: string) => void; stop?: AbortSignal }
 /** Settings that would quietly move the work off the plan and onto a bill, or to another company. They are left out of what the program is given. */
@@ -68,11 +68,13 @@ export const inProgram = (task: string, o: Runner = {}) => (w: Way, h: Hand): Pr
 });
 
 /** Asks Codex how much of the ChatGPT plan is left, the way its own editor add-on does (https://learn.chatgpt.com/docs/app-server.md). Codex uses its own sign-in; nothing of it is seen here. */
-export function codexLeft(path = process.env.PATH ?? "", ms = 8000): Promise<Meter[]> {
+export const codexLeft = async (path?: string, ms?: number): Promise<Meter[]> => (await codexSays(path, ms)).meters;
+/** What Codex says of the plan it is signed in to: what is left, and whether it may be used now. */
+export function codexSays(path = process.env.PATH ?? "", ms = 8000): Promise<{ meters: Meter[]; may?: boolean }> {
   return new Promise((done) => {
-    const p = spawn("codex", ["app-server"], { env: { ...process.env, PATH: path }, stdio: ["pipe", "pipe", "ignore"] }), send = (m: object) => p.stdin.write(`${JSON.stringify(m)}\n`), end = (m: Meter[]) => { clearTimeout(t); p.kill(); done(m); }, t = setTimeout(() => end([]), ms);
+    const p = spawn("codex", ["app-server"], { env: { ...process.env, PATH: path }, stdio: ["pipe", "pipe", "ignore"] }), send = (m: object) => p.stdin.write(`${JSON.stringify(m)}\n`), end = (m: Meter[], may?: boolean) => { clearTimeout(t); p.kill(); done({ meters: m, ...(may === undefined ? {} : { may }) }); }, t = setTimeout(() => end([]), ms);
     p.on("error", () => end([])); p.on("close", () => end([])); p.stdin.on("error", () => {});
-    createInterface({ input: p.stdout }).on("line", (l) => { const m = parse(l); if (m?.id === 1) { send({ method: "initialized", params: {} }); send({ method: "account/rateLimits/read", id: 2 }); } else if (m?.id === 2) end(meters(m.result ?? {})); });
+    createInterface({ input: p.stdout }).on("line", (l) => { const m = parse(l); if (m?.id === 1) { send({ method: "initialized", params: {} }); send({ method: "account/rateLimits/read", id: 2 }); } else if (m?.id === 2) end(meters(m.result ?? {}), mayUse(m.result)); });
     send({ method: "initialize", id: 1, params: { clientInfo: { name: "routes", title: "Routes", version: "1" } } });
   });
 }

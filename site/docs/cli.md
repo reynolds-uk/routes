@@ -27,6 +27,12 @@ routes mine remove "OpenCode Go Plus"
 
 What you say is kept in `~/.routes/mine.json`, on your machine only. Your AI gets it too, so it needn't ask. `routes left` gives only what is left.
 
+```sh by-hand
+routes now
+```
+
+[Who can take work now](/docs/now/): which AI on this machine is allowed, signed in and open this minute. Add a program to ask about one, `--alone` for a job with nobody there, `--work` or `--me`, and `--may-spend` if it may cost more than the plan. It ends with `0` when one can and `3` when none is known to be able to, so a script can use it.
+
 ## When an AI runs out
 
 | Type | What it does |

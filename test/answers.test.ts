@@ -35,8 +35,9 @@ test("not paying for the plan, or having used it up, is never ready; parts left 
   assert.equal(R().one("vercel-token-pass/ordinary-key", {})!.may_spend_more, "yes");
 });
 test("every tool that shows a plan or route says when it is old, and is quiet when it isn't", () => {
-  const use: Record<string, object> = { whats_left: { owned_tiers: ["opencode-go-plus"] }, can_i_use: { model: "glm-5.4", owned_tiers: ["opencode-go-plus"] }, my_ai: { owned_tiers: ["opencode-go-plus"] }, check_use: { model: "glm-5.4" }, find_alternatives: { to: "opencode-go-plus" }, find_routes: { model: "glm-5.4" }, pay_by_use: { model: "glm-5.4" }, find_models: { search: "glm" }, list_plans: {}, compare_tiers: { a: "opencode-go", b: "opencode-go-plus" }, get_connection: { route: OC }, get_changes: { since: "2026-12-30" }, whats_ending: { model: "claude-opus-4-5" }, get_evidence: { route: OC } };
+  const use: Record<string, object> = { whats_left: { owned_tiers: ["opencode-go-plus"] }, who_can_work: { unattended: true }, can_i_use: { model: "glm-5.4", owned_tiers: ["opencode-go-plus"] }, my_ai: { owned_tiers: ["opencode-go-plus"] }, check_use: { model: "glm-5.4" }, find_alternatives: { to: "opencode-go-plus" }, find_routes: { model: "glm-5.4" }, pay_by_use: { model: "glm-5.4" }, find_models: { search: "glm" }, list_plans: {}, compare_tiers: { a: "opencode-go", b: "opencode-go-plus" }, get_connection: { route: OC }, get_changes: { since: "2026-12-30" }, whats_ending: { model: "claude-opus-4-5" }, get_evidence: { route: OC } };
   assert.deepEqual(Object.keys(use).sort(), TOOLS.map((t) => t.name).sort());
+  delete use.who_can_work; // Away from a machine it shows no plan. On one, an old rule makes it "unknown": test/now.test.ts.
   for (const [n, a] of Object.entries(use)) { assert.equal(run(n, a).warning, undefined, `${n} now`); assert.match(run(n, a, "2027-02-28").warning ?? "", /./, `${n} two months on`); }
 });
 test("an owned plan is known by the words people use; one that isn't known is said, not dropped", () => {

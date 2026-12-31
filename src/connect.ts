@@ -28,6 +28,7 @@ Ask it without being told to:
 
 - **When you run out yourself,** Routes hears it and asks the person whether another AI may go on. Never start \`routes resume\` for them: it closes the AI that ran out, which may be you. \`routes doctor\` says what is ready here.
 - **Before a job** that will use a plan or a model: \`check_use\` with the whole job. Only \`ready\` means go.
+- **Before you hand work to another agent, or start one:** \`who_can_work\` says which AI on this machine can take it now. \`unknown\` is never a yes.
 - **At a limit:** \`check_use\` again with \`used_up\`. \`whats_left\` says when each plan opens again. Say what else could carry on, first what they already pay for (\`instead\`). No plan can? \`pay_by_use\` says what the model costs without one. Don't switch, spend or buy without a yes.
 - **Work that should go on by itself,** through limits, busy times and models that go: offer \`routes do "the task" --models a,b --for me\`, and start it only with a yes, because it uses their plans. See https://routes.sh/docs/carry-on.md
 - **When you are told that little of a plan is left:** write where you have got to in \`.routes/note.md\`, as you were asked. If \`ROUTES.md\` is in the project, it is the owner's own rules for what happens then: read it, and never change its settings.

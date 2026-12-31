@@ -7,10 +7,10 @@ import { and, APPS, best, first, gaps, heldPlans, steps, type Case } from "./sho
 import type { Fact, Need, Plan, Route, Routes, ToConfirm } from "./index.ts";
 
 /** What this machine has seen. In a web page there is none of it, and the answer says so. */
-export interface Seen { met?: string[]; found?: Found[]; left?: { plan: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string }[]; seen?: Record<string, { answered: number }> }
+export interface Seen { met?: string[]; found?: Found[]; left?: { plan: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string; may?: boolean }[]; seen?: Record<string, { answered: number }> }
 export interface Settle { say: string; code?: string; who: "app" | "person"; where?: string }
 export type Says = "yes" | "once_set" | "not_known" | "no";
-export interface Way { plan: string; name: string; /** The programs it may be used in. */ in?: string; route?: string; answer: Says; say?: string; settle?: Settle[]; /** Whether it could start this minute, and what that still wants. */ ready?: { is: "yes" | "not_yet" | "no"; missing: string[] }; source?: string; read?: string }
+export interface Way { plan: string; name: string; /** The programs it may be used in. */ in?: string; route?: string; answer: Says; say?: string; settle?: Settle[]; /** Whether it could start this minute, and what that still wants. yes: the company itself says so now. likely: only a meter with something left on it does. */ ready?: { is: "yes" | "likely" | "not_yet" | "no"; missing: string[] }; source?: string; read?: string }
 export interface Can { id: "agent" | "overnight" | "own_program" | "no_extra" | "work" | "private" | "share"; ask: string; answer: Says; say: string; ways: Way[] }
 export interface MyPlan { plan: string; name: string; size_known: boolean; price?: { amount: number; per: string; at_least?: true }; counted: "you_said" | "signed_in" | "named"; signed_in: { is: "yes" | "not_seen"; by?: string }; left: { is: "reported" | "out" | "not_reported"; left?: number; window?: string; resets?: string; until?: string; as_of?: string; look?: string }; programs: string[]; models: number; list_complete: boolean; freshness: "current" | "old" }
 export interface MyAi {
@@ -53,8 +53,8 @@ export function myAi(r: Routes, tiers: string[], seen: Seen = {}): MyAi {
   // What stands between an allowed use and starting it now. Anything not seen is named: silence is never taken for a yes.
   const ready = (h: (typeof held)[number], answer: Says, todo: Settle[]): Way["ready"] => {
     if (answer === "no" || answer === "not_known") return undefined;
-    const l = row(h.plan), missing = [...(signed(h.plan) ? [] : ["No sign-in to it has been seen"]), ...(l?.out_until ? ["Its allowance is used up"] : l?.left === undefined ? ["What is left of it isn't reported"] : []), ...(todo.length ? [`${count(todo.length, "thing")} to check first`] : [])];
-    return { is: l?.out_until ? "no" : missing.length ? "not_yet" : "yes", missing };
+    const l = row(h.plan), missing = [...(signed(h.plan) ? [] : ["No sign-in to it has been seen"]), ...(l?.out_until ? ["Its allowance is used up"] : l?.may === false ? ["The company says it can't be used just now"] : l?.left === undefined && !l?.may ? ["What is left of it isn't reported"] : []), ...(todo.length ? [`${count(todo.length, "thing")} to check first`] : [])];
+    return { is: l?.out_until || l?.may === false ? "no" : missing.length ? "not_yet" : l?.may ? "yes" : "likely", missing };
   };
   const asked = (h: (typeof held)[number], need: Need, apps: (p: Plan) => string[]): Way => {
     const p = planOf(h.plan), list = apps(p), c: Case = best(r, p, { ...need, have: seen.met ?? [], ...(h.tiers ? { mine: h.tiers.map((tier) => ({ tier })) } : {}) }, list), todo = c.can === "yes" ? steps(c.a).map(settle) : [], answer: Says = c.can === "yes" ? todo.length ? "once_set" : "yes" : c.can === "not_known" ? "not_known" : "no";

@@ -48,4 +48,4 @@ It never sees a key, no question comes to us, and it doesn't sell or pass on any
 
 ## Who is behind it
 
-It's open source, kept by one person, with nothing for sale. [How it's kept](/docs/about/) says what that means, and [Put something right](/docs/contribute/) is for when we've got something wrong.
+It's open source, created and kept by David Reynolds, with nothing for sale. [How it's kept](/docs/about/) says what that means, and [Put something right](/docs/contribute/) is for when we've got something wrong.

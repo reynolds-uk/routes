@@ -15,11 +15,13 @@ import { session } from "./mcp.ts";
 import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
 import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, PROMISE, WHAT, type Job } from "./say.ts";
-import { clock, demo, isRun, jobRows, left, leftLines, leftRows, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
+import { clock, demo, isRun, jobRows, left, leftLines, leftRows, noteCodex, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
-import { codexLeft, plugsLeft } from "./programs.ts";
-import { act, outlook, resume, unsettled, why } from "./resume.ts";
+import { plugsLeft } from "./programs.ts";
+import { nowJob, nowLines, whoCan } from "./now.ts";
+import { plugs } from "./plugs.ts";
+import { act, outlook, ranked, resume, unsettled, why } from "./resume.ts";
 import { agree, explain, nameOf, parse, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
 import { folder, handover, handovers, page } from "./handover.ts";
 import { newTopic, setTelling, sound as soundAddress, tell as tellOwner, telling } from "./tell.ts";
@@ -35,7 +37,7 @@ import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const asIs = process.argv.slice(2), one = asIs.filter((a) => !a.startsWith("--")), plainly = one.length && /\s/.test(one.join(" ")) && !/=/.test(one.join(" ")) ? meant(one.join(" ")) : undefined; if (plainly) process.argv.splice(2, asIs.length, ...plainly, ...asIs.filter((a) => a.startsWith("--")));
-const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain", "--dry", "--share", "--again"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
+const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain", "--dry", "--share", "--again", "--alone", "--work", "--me", "--may-spend"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
 // Whoever reads may stop early, as in `routes plans | head`. That is no fault.
 process.stdout.on("error", (e: NodeJS.ErrnoException) => { if (e.code === "EPIPE") process.exit(0); throw e; });
 const show = (v: unknown) => console.log(JSON.stringify(v, null, 2)), say = (s = "") => console.log(s), stop = (s: string, code = 1) => { console.error(s); process.exitCode = code; };
@@ -51,6 +53,7 @@ ${wrap(WHAT, 90, "")}
 What you have, and what you can do
   routes mine                       My AI: your plans, their cost, what each allows, what is left, what you pay for twice
   routes mine add "Claude Max"      say what you pay for; routes mine remove takes it off
+  routes now                        which AI here can take work this minute, and why; --json for your own software
   routes left                       only what is left of your plans
 
 When an AI runs out
@@ -103,7 +106,7 @@ Guides: ${HOME}/docs/   Something wrong? ${REPO}/issues`;
 let seenHere: { at: number; found: ReturnType<typeof lookHere> } | undefined;
 const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.now() - seenHere.at > 600_000) seenHere = { at: Date.now(), found: lookHere(r) }; return { ...readMine(), found: await seenHere.found, state: fileLedger().read() }; };
 /** The same, after asking Codex afresh what is left. */
-const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); if (m.found?.some((f) => f.by === "Codex")) noteLeft(fileLedger(), "openai-chatgpt", await codexLeft()); for (const l of plugsLeft()) noteLeft(fileLedger(), l.plan, l.meters); return { ...m, state: fileLedger().read() }; };
+const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); if (m.found?.some((f) => f.by === "Codex")) await noteCodex(fileLedger()); for (const l of plugsLeft()) noteLeft(fileLedger(), l.plan, l.meters); return { ...m, state: fileLedger().read() }; };
 /** The pages the short answer rests on: first those of the owner's own plans. */
 const readOn = (x: any, width: number) => { const l = [...x.your_plans ?? [], ...(x.can === "yes" && x.your_plans?.length ? [] : x.others_that_can ?? [])].filter((y: any) => y.source && y.answer !== "no_model").slice(0, 3); return l.length ? `\n${l.map((y: any) => `  ${wrap(`${y.name}: ${y.source}, read on ${day(y.read)}`, width, "  ")}`).join("\n")}` : ""; };
 /** One question on one line, for somebody who is there. The answer to the work goes to the output, so this doesn't. */
@@ -128,7 +131,7 @@ const runOut = (r: Routes, signedIn: NonNullable<Mine["found"]>) => {
 /** Opens the screens. The last answer looked at is left on the ordinary screen afterwards, with the words that ask for it again. */
 async function screens(start: Start): Promise<void> {
   const live = await open(); void live.settle(); const mine = readMine(), signedIn = (await lookHere(live.routes, undefined, 1500)); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
-  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { my: async (width) => myLines(askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result as any, { ...look, width }).split("\n"), left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; }, out: runOut(live.routes, signedIn) }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
+  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { my: async (width) => myLines(askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result as any, { ...look, width }).split("\n"), now: async (width) => { const rules = rulesFor(process.cwd()).rules; return nowLines(whoCan(live.routes, await withLeft(live.routes), nowJob([], new Set(), rules.business).job, { rules, by: ranked }), { ...look, width }).split("\n"); }, left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; }, out: runOut(live.routes, signedIn) }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
   if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
   if (seen.rehearse) { process.exitCode = await rehearse([], { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() }, false); process.exit(); }
   if (seen.resume) { process.exitCode = await resume([seen.resume], { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() }, true); process.exit(); }
@@ -165,7 +168,7 @@ async function steps(all: Step[], done: string) {
 
 if (word === "mcp" && !once) {
   const live = await open(); void live.settle(); void withFound(live.routes);
-  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, (name) => name === "whats_left" || name === "my_ai" ? withLeft(live.routes) : withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, (name) => ["whats_left", "my_ai", "who_can_work"].includes(name) ? withLeft(live.routes) : withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     if (!line.trim()) continue;
     let message: unknown;
@@ -197,9 +200,16 @@ else if (word === "connect" || word === "disconnect") {
   const live = await open(); await live.settle();
   const x: Ctx = { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: process.env.ROUTES_JOBS ?? "routes.json", dry: flags.has("--dry"), again: flags.has("--again"), ...asking() };
   if (word === "demo") await demo(live.routes, look, say, !process.stdout.isTTY); else process.exitCode = word === "do" ? await doOnce(process.argv.slice(3), x) : word === "run" ? await run(rest.join(" ") || undefined, x) : word === "left" ? await left(x, rest[0]) : showProof(x, version, flags.has("--share"));
+} else if (word === "now") {
+  const rules = rulesFor(process.cwd()).rules, { job, only, odd } = nowJob(rest, flags, rules.business);
+  if (odd) { console.error(`  "${odd}" isn't a program Routes knows. It knows: ${plugs().map((x) => x.name).join(", ")}.`); process.exitCode = 2; }
+  else { const live = await open(); await live.settle(); const look_ = async () => whoCan(live.routes, await withLeft(live.routes), job, { rules, by: ranked, ...(only ? { only } : {}) }); let x = await look_(); if (json) show(x); else say(nowLines(x, look));
+    // Somebody is there: what only they can say is asked once, kept on this machine, and looked at again.
+    if (!json && person) { const a = asking(), met: string[] = [], todo = new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).map((s) => [s.code, s])); if (todo.size) say(""); for (const s of todo.values()) if (/^y/i.test((await a.ask!(`  ${wrap(`${s.ask}${s.where ? ` (${s.where})` : ""} [y/n]`, look.width - 2, "  ").trimStart()} `)).trim())) met.push(s.code); if (met.length) { a.save!(met); x = await look_(); say(`\n${nowLines(x, look)}`); } }
+    process.exitCode = x.anyone ? 0 : 3; }
 } else if (word === "heard") { // Called by the listener, with nobody there.
   if (rest[0] === "say" && rest[1]) await tellOwner(rest[1], rest[2] ?? "");
-  else if (rest[0] === "codex-left") noteLeft(fileLedger(), "openai-chatgpt", await codexLeft());
+  else if (rest[0] === "codex-left") await noteCodex(fileLedger());
   else if (rest[0]) { const live = await open(); await act(rest[0], { routes: () => live.routes, mine: await withFound(live.routes), look: { ...look, colour: false }, json: false, say, note: () => {}, file: "", dry: false, again: false }); }
 } else if (word === "resume") {
   const live = await open(); await live.settle();
@@ -266,7 +276,7 @@ else if (word === "connect" || word === "disconnect") {
     args[key] = q?.type === "boolean" ? value === "" || value === "true" || value === "yes" : q?.type === "number" ? Number(value) : q?.type === "array" ? value.split(",").filter(Boolean) : value;
   }
   const live = await open(); await live.settle();
-  const r = askWith(live.routes, name, args, name === "whats_left" || name === "my_ai" ? await withLeft(live.routes) : name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
+  const r = askWith(live.routes, name, args, ["whats_left", "my_ai", "who_can_work"].includes(name) ? await withLeft(live.routes) : name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
   if (r.error || r.result.found === false) process.exitCode = 1;
 } else {
   const live = await open(); await live.settle(); const mine = readMine(), q = (n: string, a: Record<string, unknown>) => askWith(live.routes, n, a, mine).result as any;

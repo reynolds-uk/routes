@@ -23,6 +23,7 @@ You need Node.js 22.18 or later. Nothing else is installed.
 | `src/` | The engine, the command line and the MCP door. No package is needed to run it |
 | `src/carry.ts`, `run.ts`, `programs.ts`, `signals.ts`, `ledger.ts` | Carrying a job on: where it may go, the commands, how each AI program is started, what an error means, what is remembered |
 | `src/heard.ts`, `rules.ts`, `handover.ts`, `resume.ts`, `tell.ts` | When an AI runs out: what its program tells us, the owner's rules, the page for the next one, going on, and telling the owner |
+| `src/now.ts` | Who can take work now. Its answer is [fixed](schema/now.schema.json): add to it, and never take away or change what a field means |
 | `src/writer.ts`, `safe.ts`, `work.ts` | One AI at a time in a folder, the copy of the files and the way back, and the record of each handover |
 | `src/plugs.ts`, `show.ts` | How any AI tool joins, ours in the same form, and the commands that test, rehearse and look |
 | `data/tools.json` | What has been seen to work with each tool, and how. The site, the README and the guides all take it from here |

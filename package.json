@@ -1,6 +1,6 @@
 {
   "name": "@routes-sh/core",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "description": "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.",
@@ -36,6 +36,10 @@
       "types": "./dist/cache.d.ts",
       "default": "./dist/cache.js"
     },
+    "./now": {
+      "types": "./dist/now.d.ts",
+      "default": "./dist/now.js"
+    },
     "./tools": {
       "types": "./dist/tools.d.ts",
       "default": "./dist/tools.js"
@@ -45,6 +49,7 @@
       "default": "./dist/mcp.js"
     },
     "./registry.json": "./v2/registry.json",
+    "./now.schema.json": "./schema/now.schema.json",
     "./schema.json": "./schema/registry.schema.json"
   },
   "files": [
@@ -66,5 +71,6 @@
     "review": "node tools/review.ts",
     "site": "node --disable-warning=ExperimentalWarning tools/site.ts --serve"
   },
+  "author": "David Reynolds (https://github.com/reynolds-uk)",
   "license": "Apache-2.0"
 }

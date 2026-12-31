@@ -27,7 +27,7 @@ const has = (cmd: string) => onPath(cmd), CMD = (id: string) => plug(id)?.comman
 /** Programs that could go on when the owner has named none: those here and signed in, by name. The order says nothing of which is better. */
 const unnamed = (h: Left, mine: Mine) => plugs().filter((p) => p.id !== h.program && has(p.command) && (!isOurs(p.id) || signedIn(mine, p.id))).map((p) => p.id).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
 /** The one that has passed its owner's own check more often here goes first, once each has been tried three times. Before that nothing is said of any of them. */
-function ranked(ids: string[]): { ids: string[]; by?: string } {
+export function ranked(ids: string[]): { ids: string[]; by?: string } {
   const r = results(), share = (id: string) => r[id] ? r[id].passed / r[id].of : 0; if (ids.length < 2 || ids.some((id) => (r[id]?.of ?? 0) < 3)) return { ids }; const l = [...ids].sort((a, b) => share(b) - share(a)); if (share(l[0]!) === share(l[1]!)) return { ids };
   return { ids: l, by: l.map((id) => `${nameOf(id)} passed your check ${r[id]!.passed} times of ${r[id]!.of}`).join(", ") };
 }

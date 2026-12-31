@@ -24,6 +24,7 @@ The library uses `noExtraSpend`, `have` and `haveNot` where the tools use `no_ex
 | `routes.one(route, need)` | One route |
 | `routes.to(model)` | The ways to reach a model |
 | `myAi(routes, tiers, seen)` | [My AI](/docs/my-ai/): what somebody has, what they can do with it, and what overlaps. It is in `dist/myai.js`, and `seen` is what your app knows of sign-ins and what is left |
+| `whoCan(routes, mine, job)` | [Who can take work now](/docs/now/), on this machine. It is in `dist/now.js` |
 | `routes.connection(route, trustedHosts)` | How to connect, and the hosts that need the owner's yes |
 | `routes.since(day)` | What changed |
 | `routes.standing(plan, route)` | How far to trust what is held |

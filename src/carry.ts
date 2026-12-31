@@ -82,6 +82,7 @@ export function ladder(r: Routes, job: Job, ledger: Ledger = memoryLedger(), now
         if (wanted && !a.model_id) { shut.push({ ...base, why: "The name to ask for isn't held." }); continue; }
         const o = isOut(a.plan) ?? isOut(`${a.plan} ${model}`) ?? isOut(a.route) ?? isOut(`${a.route} ${model}`), l = s.left[a.plan] && leastLeft(s.left[a.plan]!.meters, now);
         if (o) { shut.push({ ...base, why: OUT[o.why] ?? "It is out for now.", until: o.until }); continue; }
+        if (saysNo(s, a.plan, now)) { shut.push({ ...base, why: "The company says it can't be used just now." }); continue; }
         if (l && l.left <= keep && l.resets && Date.parse(l.resets) > now) { shut.push({ ...base, why: `Only ${Math.round(l.left * 100)}% of its ${l.window} is left.`, until: l.resets }); continue; }
         ways.push({ ...base, plan: a.plan, ask_for: a.model_id ?? "", ...(w.accepted.length ? { accepted: w.accepted } : {}), ...(l ? { left: l.left } : {}) });
       }
@@ -155,4 +156,6 @@ export async function carry<T>(r: Routes | (() => Routes), job: Job, attempt: (w
 /** Thrown by an attempt that already knows what went wrong. `began`: false if no work was done. */
 export class Trouble extends Error { signal: Signal; began: boolean; constructor(s: Signal, began = true) { super(s.say); this.signal = s; this.began = began; } }
 /** Remembers what is left of a plan, from anything `meters` can read. */
-export const noteLeft = (l: Ledger, plan: string, m: Meter[], now = Date.now()) => { if (m.length) l.change((s) => { s.left[plan] = { meters: m, at: iso(now) }; const x = leastLeft(m, now); if (x && x.left > 0.02 && s.out[plan]?.why === "limit" && s.out[plan]!.guessed) delete s.out[plan]; }); };
+export const noteLeft = (l: Ledger, plan: string, m: Meter[], now = Date.now(), may?: boolean) => { if (m.length || may !== undefined) l.change((s) => { s.left[plan] = { meters: m, at: iso(now), ...(may === undefined ? {} : { may }) }; const x = leastLeft(m, now), o = s.out[plan]; if (o?.why === "limit" && (may === true || (may === undefined && o.guessed && x && x.left > 0.02))) delete s.out[plan]; }); };
+/** What a company said within the last ten minutes: that its plan can't be used now. */
+const saysNo = (s: State, plan: string, now: number) => s.left[plan]?.may === false && now - Date.parse(s.left[plan]!.at) < 10 * MIN;

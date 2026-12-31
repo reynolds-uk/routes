@@ -1,0 +1,77 @@
+// Who can take work now: one small answer that other software can lean on. For each AI program on this machine it says yes, likely, not known or no,
+// and why. Version 1 of the answer is fixed: fields may be added, and none is taken away, renamed or given another meaning (schema/now.schema.json).
+import type { Routes } from "./index.ts";
+import type { State } from "./ledger.ts";
+import type { Mine } from "./mine.ts";
+import { has, plugs } from "./plugs.ts";
+import { DEFAULT, nameOf, type Rules } from "./rules.ts";
+import { best, first, gaps, heldPlans, steps } from "./short.ts";
+import { clock } from "./run.ts";
+import { pen, wrap, type Look } from "./say.ts";
+import { left as leastLeft } from "./signals.ts";
+
+export interface NowJob { unattended: boolean; business: boolean; no_extra_spend: boolean }
+/** yes: allowed, signed in, and the company itself says it may be used now. likely: the same, but only a meter with something left on it says so.
+ *  check: allowed once what is in `settle` is checked or set, by the app or its owner. unknown: something isn't known, and nobody here can settle it by saying so.
+ *  no: the rules, a limit, or the company says no. */
+export type CanNow = "yes" | "likely" | "check" | "unknown" | "no";
+export interface Worker {
+  program: string; name: string; plan?: string; plan_name?: string; can: CanNow; why: string;
+  allowed: "yes" | "once_settled" | "unknown" | "no"; signed_in: "yes" | "not_seen"; /** The company's own word on ordinary use at this moment, where its program gives one. */ company_says: "yes" | "no" | "not_said";
+  left?: number; window?: string; resets?: string; as_of?: string; until?: string; may_spend_more?: "no" | "yes" | "unless_set" | "unknown";
+  settle?: { code: string; ask: string; who: "app" | "person"; where?: string }[]; source?: string; read?: string;
+}
+export interface Now { routes_now: 1; at: string; answer: string; job: NowJob; anyone: boolean; pick?: { program: string; plan?: string; why: string }; workers: Worker[]; note: string }
+
+const RANK: Record<CanNow, number> = { yes: 0, likely: 1, check: 2, unknown: 3, no: 4 }, HOUR = 36e5;
+const open = (w: Worker) => w.can === "yes" || w.can === "likely", iso = (n: number) => new Date(n).toISOString();
+/** What a meter still tells. One read long ago, or whose window has started again since, tells nothing: recovery isn't worked out from the clock. */
+function meter(s: State | undefined, plan: string, now: number) {
+  const l = s?.left[plan]; if (!l) return {}; const at = Date.parse(l.at), fresh = now - at <= 2 * HOUR && !l.meters.some((m) => m.resets && Date.parse(m.resets) <= now), x = fresh ? leastLeft(l.meters, now) : undefined;
+  return { ...(x ? { left: Math.round(x.left * 100) / 100, window: x.window, ...(x.resets ? { resets: x.resets } : {}), as_of: l.at } : {}), ...(l.may !== undefined && now - at <= HOUR / 6 ? { may: l.may } : {}) };
+}
+/** @param o.here which programs are on this machine; left out, it looks. @param o.by the owner's own results: which of these passed their check more often, and the words for it. */
+export function whoCan(r: Routes, mine: Mine, job: NowJob, o: { rules?: Rules; here?: (command: string) => boolean; now?: number; /** Only this program. */ only?: string; by?: (ids: string[]) => { ids: string[]; by?: string } } = {}): Now {
+  const now = o.now ?? Date.now(), rules = o.rules ?? DEFAULT, here = o.here ?? ((c: string) => has(c)), found = mine.found ?? [], planOf = (t: string) => t.startsWith("plan:") ? t.slice(5) : r.registry.plans.find((p) => p.tiers.some((x) => x.id === t))?.id;
+  const said = new Set(mine.tiers.map(planOf)), held = heldPlans(r, [...mine.tiers, ...found.filter((f) => !said.has(planOf(f.tier))).map((f) => f.tier)]);
+  const one = (p: ReturnType<typeof plugs>[number], h: (typeof held)[number] | undefined): Worker => {
+    const base = { program: p.id, name: p.name }; if (!h) return { ...base, can: "unknown", allowed: "unknown", signed_in: "not_seen", company_says: "not_said", why: p.draws_on || p.id === "opencode" ? `No plan of yours is known for ${p.name}. Sign in to it, or say what you pay for.` : `${p.name} doesn't say which plan it uses.` };
+    const plan = r.registry.plans.find((x) => x.id === h.plan)!, have = [...mine.met, ...(job.unattended ? [] : ["person:present"]), ...(job.business ? [] : ["use:personal"])];
+    const c = best(r, plan, { unattended: job.unattended, business: job.business, noExtraSpend: job.no_extra_spend, have, ...(h.tiers ? { mine: h.tiers.map((tier) => ({ tier })) } : {}) }, [p.id]), todo = c.can === "yes" ? steps(c.a) : [], allowed = c.can === "yes" ? todo.length ? "once_settled" : "yes" : c.can === "not_known" ? "unknown" : "no";
+    const signed = found.some((f) => f.by === p.name && planOf(f.tier) === h.plan) ? "yes" as const : "not_seen" as const, m = meter(mine.state, h.plan, now), out = Object.entries(mine.state?.out ?? {}).find(([k, v]) => (k === h.plan || k.startsWith(`${h.plan}/`)) && Date.parse(v.until) > now)?.[1];
+    const company_says = m.may === undefined ? "not_said" as const : m.may ? "yes" as const : "no" as const, share = m.left === undefined ? "" : `${Math.round(m.left * 100)}% of the ${m.window} is left`, fact = c.a.no[0] ?? (allowed === "unknown" ? c.a.unsure[0] : undefined) ?? c.a.evidence.find((e) => e.about === (job.unattended ? "unattended" : "tool")) ?? c.a.evidence[0];
+    const [can, why]: [CanNow, string] = allowed === "no" ? ["no", first(c.a.no[0]!.say)]
+      : company_says === "no" ? ["no", `${plan.company} says it can't be used just now.`]
+      : out && !(company_says === "yes" && out.why === "limit") ? ["no", ({ limit: "Its allowance is used up.", pay: "It asks for payment.", sign_in: "It needs you to sign in again." } as Record<string, string>)[out.why] ?? "It is out for now."]
+      : m.left !== undefined && m.left <= 0.02 && company_says !== "yes" ? ["no", `Only ${share}.`]
+      : c.can === "not_known" ? ["unknown", gaps(plan, c).replace("that program", p.name)] : signed === "not_seen" ? ["unknown", `No sign-in to ${h.name} was seen in ${p.name}.`]
+      : todo.length ? ["check", todo.map((t) => t.ask).join(" ")]
+      : company_says === "yes" ? ["yes", `${plan.company} says it may be used now${share ? `, and ${share}` : ""}.`]
+      : m.left !== undefined ? ["likely", `${share.charAt(0).toUpperCase()}${share.slice(1)}. Nothing says it is blocked.`] : ["unknown", `Allowed and signed in, but nothing has said how much is left.`];
+    return { ...base, plan: h.plan, plan_name: h.name, can, why, allowed, signed_in: signed, company_says, ...(m.left !== undefined ? { left: m.left, window: m.window!, ...(m.resets ? { resets: m.resets } : {}), as_of: m.as_of! } : {}), ...(can === "no" && out && allowed !== "no" && !out.guessed ? { until: out.until } : {}), may_spend_more: c.a.may_spend_more,
+      ...(todo.length ? { settle: todo.map((t) => ({ code: t.code, ask: t.ask, who: t.who, ...(t.setting ? { where: `${t.setting.where}: set ${t.setting.setting} to ${t.setting.value}` } : {}) })) } : {}), ...(fact?.source ? { source: fact.source, ...(fact.read ? { read: fact.read } : {}) } : {}) };
+  };
+  // A program that draws on one company's plan has one line. OpenCode can be signed in to several, so it has one for each it is signed in to.
+  const workers = plugs().filter((p) => here(p.command) && (!o.only || p.id === o.only)).flatMap((p) => { if (p.draws_on) return [one(p, held.find((h) => h.plan === p.draws_on))]; if (p.id !== "opencode") return [one(p, undefined)]; const l = held.filter((h) => found.some((f) => f.by === p.name && planOf(f.tier) === h.plan)); return l.length ? l.map((h) => one(p, h)) : [one(p, undefined)]; })
+    .sort((a, b) => RANK[a.can] - RANK[b.can] || a.name.localeCompare(b.name) || (a.plan ?? "").localeCompare(b.plan ?? ""));
+  const free = workers.filter(open), ids = [...new Set(free.map((w) => w.program))], to = (program: string, why: string) => { const w = free.find((x) => x.program === program)!; return { program, ...(w.plan ? { plan: w.plan } : {}), why }; };
+  // The same order as everywhere in Routes: the owner's rules, then the only one there is, then their own results. Otherwise nobody is put first.
+  // A rule that names only a model can't be settled here, so nothing after it is called the first.
+  const vague = rules.next.findIndex((n) => !n.program), ruled = (vague < 0 ? rules.next : rules.next.slice(0, vague)).find((n) => ids.includes(n.program!))?.program, own = !rules.next.length && ids.length > 1 ? o.by?.(ids) : undefined;
+  const pick = o.only ? undefined : ruled ? to(ruled, "It is the first in your rules that can.") : rules.next.length ? undefined : ids.length === 1 ? to(ids[0]!, "It is the only one known to be able to.") : own?.by ? to(own.ids[0]!, `By your own results: ${own.by}.`) : undefined;
+  const names = (l: Worker[]) => [...new Set(l.map((w) => w.name))].join(", ").replace(/, ([^,]*)$/, " and $1"), say = (c: CanNow) => workers.filter((w) => w.can === c);
+  return { routes_now: 1, at: iso(now), answer: !workers.length ? o.only ? `${nameOf(o.only)} isn't on this machine.` : "No AI program that Routes knows was found on this machine." : [...(say("yes").length ? [`Yes: ${names(say("yes"))}.`] : []), ...(say("likely").length ? [`Likely: ${names(say("likely"))}.`] : []), ...(!free.length ? ["None that is known to be able to."] : []), ...(say("check").length ? [`Once something is checked: ${names(say("check"))}.`] : []), ...(say("unknown").length ? [`Not known: ${names(say("unknown"))}.`] : []), ...(say("no").length ? [`No: ${names(say("no"))}.`] : []), ...(pick ? [`Pick: ${nameOf(pick.program)}. ${pick.why}`] : free.length && !o.only ? [rules.next.length ? "Your rules don't settle which." : "More than one can, and nothing says which, so you pick."] : [])].join(" "),
+    job, anyone: free.length > 0, ...(pick ? { pick } : {}), workers, note: "A yes is the most that can be known beforehand. The company can still refuse, so be ready for that." };
+}
+/** The same as lines of text. */
+export function nowLines(x: Now, o: Look): string {
+  const c = pen(o), w = Math.max(10, ...x.workers.map((y) => y.name.length)), SAY: Record<CanNow, string> = { yes: "yes", likely: "likely", check: "check first", unknown: "not known", no: "no" }, job = `${x.job.unattended ? "With nobody there" : "With you there"}, for ${x.job.business ? "work" : "yourself"}, ${x.job.no_extra_spend ? "never costing more than the plan" : "even if it may cost more than the plan"}`;
+  if (!x.workers.length) return `  ${x.answer}`;
+  return [`  ${c.bold("Who can take work now")}`, `  ${c.dim(job)}`, "", ...x.workers.map((y) => `  ${y.name.padEnd(w)}  ${(open(y) ? c.bold : (s: string) => s)(SAY[y.can].padEnd(11))}  ${wrap(`${y.plan_name ? `${y.plan_name}. ` : ""}${y.why}`, o.width - 2, " ".repeat(w + 17)).trimStart()}${y.until ? c.dim(` Opens ${clock(y.until)}`) : ""}`),
+    ...(x.pick ? ["", `  ${c.bold(nameOf(x.pick.program))}: ${x.pick.why.charAt(0).toLowerCase()}${x.pick.why.slice(1)}`] : []), "", `  ${c.dim(wrap(x.note, o.width - 2, "  ").trimStart())}`].join("\n");
+}
+/** What was typed after `routes now`. */
+export function nowJob(words: string[], flags: Set<string>, business = false): { job: NowJob; only?: string; odd?: string } {
+  const said = words.join(" ").trim().toLowerCase(), one = said ? plugs().find((p) => [p.id, p.command, p.name.toLowerCase()].includes(said))?.id : undefined;
+  return { job: { unattended: flags.has("--alone"), business: flags.has("--work") || (business && !flags.has("--me")), no_extra_spend: !flags.has("--may-spend") }, ...(one ? { only: one } : said ? { odd: said } : {}) };
+}

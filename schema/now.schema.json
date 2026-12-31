@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Who can take work now, version 1",
+  "description": "What `routes now --json` and the tool `who_can_work` answer. Version 1 keeps this promise: a field may be added, and none is taken away, renamed or given another meaning. So leave alone what you don't know, and treat a value of `can` you don't know as unknown.",
+  "type": "object",
+  "required": ["routes_now", "at", "answer", "job", "anyone", "workers", "note"],
+  "properties": {
+    "routes_now": { "const": 1, "description": "The version of this answer." },
+    "at": { "type": "string", "maxLength": 40, "description": "When it was worked out. It is about this moment, so ask again and don't keep it." },
+    "answer": { "type": "string", "maxLength": 2000, "description": "The whole of it in words, for a person." },
+    "job": {
+      "type": "object", "required": ["unattended", "business", "no_extra_spend"], "description": "The job it was worked out for.",
+      "properties": {
+        "unattended": { "type": "boolean", "description": "Nobody is there." },
+        "business": { "type": "boolean" },
+        "no_extra_spend": { "type": "boolean", "description": "It must not be able to cost more than the plan." }
+      }
+    },
+    "anyone": { "type": "boolean", "description": "At least one is yes or likely. The command ends with 0 if so, and with 3 if not." },
+    "pick": {
+      "type": "object", "required": ["program", "why"], "description": "The one to use, by the owner's rules, by there being only one, or by the owner's own results. Left out when nothing settles it: then ask the owner.",
+      "properties": { "program": { "type": "string", "maxLength": 40 }, "plan": { "type": "string", "maxLength": 60 }, "why": { "type": "string", "maxLength": 600 } }
+    },
+    "workers": { "type": "array", "description": "One for each AI program here and the plan it is signed in to. Those that can come first, and then by name.", "items": { "$ref": "#/$defs/worker" } },
+    "note": { "type": "string", "maxLength": 400 }
+  },
+  "$defs": {
+    "worker": {
+      "type": "object", "required": ["program", "name", "can", "why", "allowed", "signed_in", "company_says"],
+      "properties": {
+        "program": { "type": "string", "maxLength": 40, "description": "Its id, such as codex." },
+        "name": { "type": "string", "maxLength": 40 },
+        "plan": { "type": "string", "maxLength": 60, "description": "The plan's id at routes.sh/plans/." },
+        "plan_name": { "type": "string", "maxLength": 120 },
+        "can": { "enum": ["yes", "likely", "check", "unknown", "no"], "description": "yes: allowed, signed in, and the company itself says it may be used now. likely: the same, but only a meter with some left on it says so. check: allowed, once what is in settle has been checked or set. unknown: something isn't known, and saying yes to it settles nothing. no: the rules, a limit or the company says no." },
+        "why": { "type": "string", "maxLength": 1200 },
+        "allowed": { "enum": ["yes", "once_settled", "unknown", "no"], "description": "By the company's own published words, for this job." },
+        "signed_in": { "enum": ["yes", "not_seen"] },
+        "company_says": { "enum": ["yes", "no", "not_said"], "description": "The company's own answer, through its program, to whether ordinary use is allowed at this moment. Never worked out from a percentage or a clock." },
+        "left": { "type": "number", "description": "From 0 to 1, of the tightest window. Left out when nothing recent says." },
+        "window": { "type": "string", "maxLength": 60 },
+        "resets": { "type": "string", "maxLength": 40, "description": "When that window starts again, as the program said. It isn't a promise that work can go on then." },
+        "as_of": { "type": "string", "maxLength": 40, "description": "When what is left was read." },
+        "until": { "type": "string", "maxLength": 40, "description": "With no: when it opens again, if that was said." },
+        "may_spend_more": { "enum": ["no", "yes", "unless_set", "unknown"], "description": "Whether it can cost more than the plan." },
+        "settle": {
+          "type": "array", "description": "What stands between check and an answer.",
+          "items": { "type": "object", "required": ["code", "ask", "who"], "properties": { "code": { "type": "string", "maxLength": 80 }, "ask": { "type": "string", "maxLength": 600 }, "who": { "enum": ["app", "person"], "description": "app: a program can find it out. person: only the owner can say." }, "where": { "type": "string", "maxLength": 400 } } }
+        },
+        "source": { "type": "string", "maxLength": 400, "description": "The company's page that the rule was read on." },
+        "read": { "type": "string", "maxLength": 20, "description": "The day it was read." }
+      }
+    }
+  }
+}

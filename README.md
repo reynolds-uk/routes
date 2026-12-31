@@ -119,6 +119,7 @@ Those settings count only once you have agreed to them on your machine. A projec
 | `routes rehearse`, `routes doctor` | Try a handover before it matters, and see what is ready here |
 | `routes plugs` | The tools Routes can go on with, and adding your own |
 | `routes left` | What is left of your plans |
+| `routes now` | Which AI here can take work this minute, and why. `routes now codex --alone` asks about one, with nobody there |
 | `routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
 | `routes run tidy-tests`, `routes demo` | The same for a job written down in `routes.json`, and a showing of it with made-up limits |
 | `routes glm-5.4 in opencode overnight` | Whether a job is allowed, on what you pay for, and where it would stop |
@@ -137,7 +138,16 @@ You name the models that will do, smallest first, and a check, such as your test
 
 ## In software
 
-Add `--json` to any question. `routes mcp` is what an AI program starts. In your own app:
+**Which AI on this machine can take work now?** One small answer, for a script, an orchestrator or another agent:
+
+```sh
+routes now codex --alone && codex exec "Tidy the tests"
+routes now --json      # yes, likely, check, unknown or no for each, with why, and which to pick
+```
+
+It puts together what the company allows, the sign-in, the company's own word on whether it may be used now, and what is left. It starts nothing and uses up none of a plan. The shape is [fixed](https://routes.sh/schema/now.json), so you can build on it: [Who can take work now](https://routes.sh/docs/now/).
+
+Add `--json` to any other question. `routes mcp` is what an AI program starts. In your own app:
 
 ```ts
 import { open } from "@routes-sh/core/open";   // not on npm yet: use ~/.routes/app/dist/open.js
@@ -183,6 +193,8 @@ Every page a fact came from is looked at once a day, [in the open](https://githu
 
 **What waits to be read is [listed here](https://github.com/reynolds-uk/routes/issues?q=is%3Aopen+label%3Ato-read).** Reading one page and saying what it says now is the most useful thing anybody can do. [How to put something right](CONTRIBUTING.md).
 
-## Licence
+## Licence, and the name
 
-The software is [Apache 2.0](LICENSE). The facts are [CC BY 4.0](LICENSE-DATA.md): use them for anything, and say they came from Routes. Some came from other open projects and [keep their own terms](THIRD-PARTY.md). No company listed has approved or paid for this.
+Created by [David Reynolds](https://github.com/reynolds-uk). The software is [Apache 2.0](LICENSE). The facts are [CC BY 4.0](LICENSE-DATA.md): use them for anything, and say they came from Routes. Some came from other open projects and [keep their own terms](THIRD-PARTY.md). No company listed has approved or paid for this.
+
+The code is yours to use and to sell what you build with it. The name says who made it: a changed version needs [a name of its own](https://routes.sh/docs/name/).

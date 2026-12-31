@@ -8,7 +8,7 @@ import type { Found } from "./found.ts";
 import type { Routes } from "./index.ts";
 import { month, usd } from "./credits.ts";
 import { fileLedger, memoryLedger, stateFile, type State } from "./ledger.ts";
-import { codexLeft, drives, inProgram, plugsLeft, type Runner } from "./programs.ts";
+import { codexSays, drives, inProgram, plugsLeft, type Runner } from "./programs.ts";
 import { day, HOME, pen, REPO, wrap, type Look } from "./say.ts";
 import { and, heldPlans } from "./short.ts";
 import { left as leastLeft, meters } from "./signals.ts";
@@ -72,6 +72,8 @@ export async function run(id: string | undefined, x: Ctx): Promise<number> {
   const bad = wrongWith(j); if (bad) { x.note(`  ${bad}`); return 1; }
   return perform(j, x, dirname(resolve(x.file)));
 }
+/** Asks Codex what is left and whether it may be used now, and keeps the answer. */
+export const noteCodex = async (l: ReturnType<typeof fileLedger>) => { const x = await codexSays(); noteLeft(l, "openai-chatgpt", x.meters, Date.now(), x.may); };
 const named = (m: string) => m.startsWith("program:") ? {} : { model: m };
 /** One job, and what to do if the file doesn't say. */
 export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Promise<number> {
@@ -82,7 +84,7 @@ export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Pr
   if (x.again) ledger.change((s) => { for (const [k, o] of Object.entries(s.out)) if (o.guessed) delete s.out[k]; });
   let job = toJob(x.routes(), j, x.mine);
   const sellers = x.routes().credits?.sellers ?? {}, lost = j.models.filter((m) => { const n = m.replace(/^program:[\w-]+:?/, ""); return n && !n.startsWith("local/") && !x.routes().model(n) && !sellers[n.split("/")[0]!]; }), odd = Object.keys(j.credits ?? {}).filter((s) => !sellers[s]); if (odd.length) { x.note(`  Routes knows no seller called ${and(odd.map((s) => `"${s}"`))}. See the names: routes credits`); return 1; } if (lost.length) { x.note(`  Routes doesn't know ${and(lost.map((m) => `"${m}"`))}. See the names: routes models`); return 1; }
-  if (job.programs!.includes("codex") && x.mine.found?.some((f) => f.by === "Codex")) noteLeft(ledger, "openai-chatgpt", await codexLeft());
+  if (job.programs!.includes("codex") && x.mine.found?.some((f) => f.by === "Codex")) await noteCodex(ledger);
   if (!x.dry && x.ask) job = await settle(job, x, ledger, (w) => drives(w, runner));
   if (x.dry) { const l = ladder(x.routes(), job, ledger); if (x.json) x.say(JSON.stringify(l, null, 2)); else x.say(`\n  ${c.bold(j.id)}${c.dim("  Nothing was run.")}\n\n${plan(l, x.look, (w) => drives(w, runner))}\n`); return l.some((g) => g.ways.some((w) => drives(w, runner))) ? 0 : 75; }
   const task = given ?? (j.task ? (existsSync(join(at, j.task)) ? readFileSync(join(at, j.task), "utf8") : undefined) : process.stdin.isTTY ? undefined : await text(process.stdin));
@@ -144,17 +146,17 @@ function take(lock: string): boolean {
 /** The owner's own check: a command that ends well only when the work is good. */
 export const judge = (cmd: string, cwd: string, ms: number) => new Promise<true | string>((done) => { let out = ""; const p = spawn(cmd, { shell: true, cwd, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" }), t = setTimeout(() => { try { process.kill(-p.pid!, "SIGKILL"); } catch { p.kill("SIGKILL"); } done(`The check itself didn't end within ${Math.round(ms / 6e4)} minutes.`); }, ms); for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out = (out + d).slice(-8000); }); p.on("error", (e) => { clearTimeout(t); done(e.message); }); p.on("close", (code) => { clearTimeout(t); done(code === 0 ? true : out.trim() || `It ended with ${code}.`); }); });
 
-export interface LeftRow { plan: string; name: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string }
+export interface LeftRow { plan: string; name: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string; /** The company's own yes or no to using it now. */ may?: boolean }
 /** What is left of the owner's plans, as far as this machine knows. */
 export function leftRows(r: Routes, mine: Mine, s: State, now = Date.now()): LeftRow[] {
   return heldPlans(r, [...mine.tiers, ...(mine.found ?? []).map((f) => f.tier)]).map(({ plan: id, name }) => {
     const m = s.left[id], l = m && leastLeft(m.meters, now), o = Object.entries(s.out).find(([k, v]) => (k === id || k.startsWith(`${id}/`)) && Date.parse(v.until) > now)?.[1], p = r.registry.plans.find((x) => x.id === id)!;
-    return { plan: id, name, ...(l ? { left: Math.round(l.left * 100) / 100, window: l.window, ...(l.resets ? { resets: l.resets } : {}), as_of: m!.at } : {}), ...(o ? { out_until: o.until, why: o.why } : {}), ...(l || o ? {} : { how: p.routes.find((x) => x.usage?.text)?.usage?.text ?? "The company's pages don't say where to look." }) };
+    return { plan: id, name, ...(l ? { left: Math.round(l.left * 100) / 100, window: l.window, ...(l.resets ? { resets: l.resets } : {}), as_of: m!.at } : {}), ...(o ? { out_until: o.until, why: o.why } : {}), ...(m?.may !== undefined && now - Date.parse(m.at) < 6e5 ? { may: m.may } : {}), ...(l || o ? {} : { how: p.routes.find((x) => x.usage?.text)?.usage?.text ?? "The company's pages don't say where to look." }) };
   });
 }
 export function leftLines(rows: LeftRow[], o: Look): string {
   const c = pen(o), w = Math.max(...rows.map((r) => r.name.length), 8);
-  return rows.map((r) => { const n = r.out_until && r.why === "limit" ? 0 : r.left, bar = n === undefined ? "┄".repeat(20) : `${"━".repeat(Math.round(n * 20))}${"┄".repeat(20 - Math.round(n * 20))}`; return `  ${r.name.padEnd(w)}  ${c.of(r.plan, bar)}  ${r.out_until ? `${r.why === "limit" ? `used up, opens ${clock(r.out_until)}` : r.why === "sign_in" ? "needs you to sign in again" : r.why === "pay" ? "asks for payment" : `shut, tried again from ${clock(r.out_until)}`}` : r.left !== undefined ? `${Math.round(r.left * 100)}% left of the ${r.window}${r.resets ? `, starts again ${clock(r.resets)}` : ""}` : wrap(`not known here. ${r.how}`.replace("The person looks in", "Look in").replace(/ (?:No address for (?:software|programs) was found.*|A limit error doesn't say.*?(?= Look in))/, ""), Math.max(o.width - w - 26, 30), " ".repeat(w + 26))}`; }).join("\n");
+  return rows.map((r) => { const n = r.out_until && r.why === "limit" ? 0 : r.left, bar = n === undefined ? "┄".repeat(20) : `${"━".repeat(Math.round(n * 20))}${"┄".repeat(20 - Math.round(n * 20))}`; return `  ${r.name.padEnd(w)}  ${c.of(r.plan, bar)}  ${r.out_until ? `${r.why === "limit" ? `used up, opens ${clock(r.out_until)}` : r.why === "sign_in" ? "needs you to sign in again" : r.why === "pay" ? "asks for payment" : `shut, tried again from ${clock(r.out_until)}`}` : r.may === false ? "the company says it can't be used just now" : r.left !== undefined ? `${Math.round(r.left * 100)}% left of the ${r.window}${r.resets ? `, starts again ${clock(r.resets)}` : ""}` : wrap(`not known here. ${r.how}`.replace("The person looks in", "Look in").replace(/ (?:No address for (?:software|programs) was found.*|A limit error doesn't say.*?(?= Look in))/, ""), Math.max(o.width - w - 26, 30), " ".repeat(w + 26))}`; }).join("\n");
 }
 /** `routes left [plan]`: reads Codex by itself, and anything a company answers when it is sent in. */
 export async function left(x: Omit<Ctx, "file" | "dry">, plan_?: string): Promise<number> {
@@ -167,7 +169,7 @@ export async function left(x: Omit<Ctx, "file" | "dry">, plan_?: string): Promis
     // As a status line in Claude Code: one short line, whatever else was asked.
     const l = leastLeft(m)!; x.say(`${Math.round(l.left * 100)}% left of the ${l.window}${l.resets ? `, starts again ${clock(l.resets)}` : ""}`); return 0;
   }
-  if (x.mine.found?.some((f) => f.by === "Codex")) noteLeft(ledger, "openai-chatgpt", await codexLeft()); for (const l of plugsLeft()) noteLeft(ledger, l.plan, l.meters);
+  if (x.mine.found?.some((f) => f.by === "Codex")) await noteCodex(ledger); for (const l of plugsLeft()) noteLeft(ledger, l.plan, l.meters);
   const rows = leftRows(r, x.mine, ledger.read()); if (x.json) x.say(JSON.stringify(rows, null, 2)); else x.say(rows.length ? `\n${leftLines(rows, x.look)}\n` : `  No plans are known here yet. Say what you pay for: routes mine`); return 0;
 }
 

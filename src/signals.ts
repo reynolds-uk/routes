@@ -72,6 +72,8 @@ export function meters(said: unknown, now = Date.now()): Meter[] {
   if (!out.length) for (const [k, w] of [["requests", "requests"], ["tokens", "tokens"]] as const) { const l = Number(header(h, `x-ratelimit-limit-${k}`) ?? NaN), r = Number(header(h, `x-ratelimit-remaining-${k}`) ?? NaN); if (l > 0 && r >= 0) { const t = header(h, `x-ratelimit-reset-${k}`), at = t ? when(`in ${t.replace(/(\d)(?=[a-z])/g, "$1 ").replace(/([a-z])(?=\d)/g, "$1 ")}`, now) : undefined; put(w, 1 - Math.min(1, r / l), at ? iso(at) : undefined); } }
   return out;
 }
+/** The company's own word on whether ordinary use of the plan is allowed now. Codex gives one, and says that it must not be worked out from percentages or reset times. Nothing said is nothing known. */
+export function mayUse(said: unknown): boolean | undefined { if (!obj(said)) return undefined; if (typeof said.ordinaryUsageAllowed === "boolean") return said.ordinaryUsageAllowed; const x = said.rateLimitsByLimitId?.codex ?? said.rateLimits; return obj(x) && typeof x.rateLimitReachedType === "string" ? false : undefined; }
 /** The tightest window still running: how much is left, and when it opens again. A window that has started again since is full. */
 export function left(m: Meter[], now = Date.now()): { left: number; resets?: string; window: string } | undefined {
   const l = m.map((x) => ({ window: x.window, left: x.resets && Date.parse(x.resets) <= now ? 1 : 1 - x.used, ...(x.resets ? { resets: x.resets } : {}) })).sort((a, b) => a.left - b.left || (b.resets ?? "").localeCompare(a.resets ?? "")); return l[0];

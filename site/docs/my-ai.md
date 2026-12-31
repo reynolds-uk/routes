@@ -26,7 +26,7 @@ Each answer names the plan, gives the company's own words where they matter, and
 | **Allowed** | The company, on its own pages. Where it says nothing, the answer is "not clear", and never yes |
 | **Signed in** | The AI programs on your machine, when Routes asks them |
 | **Left** | The programs again, or a limit that a job here ran into. Otherwise "not reported" |
-| **Ready** | All three, and nothing left to check |
+| **Ready** | All three, and nothing left to check. "Ready now" when the company itself says so at that moment. "Looks ready" when only a meter with some left does |
 
 A plan can allow a job and have nothing left. It can have plenty left and not allow it. So they are told apart, and nothing is worked out from silence.
 
@@ -46,4 +46,4 @@ In the browser, what you tick is worked out in the page and kept in that browser
 
 It doesn't say which plan to keep or drop, and it puts none first. When two plans have the same model, it says so, and says that each has its own limits and programs. What that is worth to you is yours to judge.
 
-What it says of a use is for your own ends. Work is a question of its own, because plans often treat it apart. To check one job in full, before it runs, there is [`check_use`](/docs/answers/).
+What it says of a use is for your own ends. Work is a question of its own, because plans often treat it apart. To check one job in full, before it runs, there is [`check_use`](/docs/answers/). To see which AI could take work this minute: [`routes now`](/docs/now/).

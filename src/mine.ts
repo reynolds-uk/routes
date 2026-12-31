@@ -8,6 +8,10 @@ import { mine as myAiAnswer, runTool, TOOLS } from "./tools.ts";
 import type { Routes } from "./index.ts";
 import type { State } from "./ledger.ts";
 import { clock, leftRows } from "./run.ts";
+import { nowJob, whoCan } from "./now.ts";
+import { plugs } from "./plugs.ts";
+import { ranked } from "./resume.ts";
+import { rulesFor } from "./rules.ts";
 import { and, heldPlans } from "./short.ts";
 
 export interface Mine { tiers: string[]; met: string[]; /** The AI programs Routes was put into, by it. */ connected?: string[]; /** Plans the programs here are signed in to, as they say themselves. Never saved. */ found?: Found[]; /** What running jobs has taught this machine. */ state?: State }
@@ -21,6 +25,12 @@ export function askWith(r: Routes, name: string, args: Record<string, unknown>, 
   if (name === "whats_left" && mine.state && args.owned_tiers === undefined) {
     const rows = leftRows(r, mine, mine.state), out = rows.filter((x) => x.out_until), known = rows.filter((x) => x.left !== undefined && !x.out_until), x = runTool(r, name, args); if (x.error) return x;
     return { ...x, result: { answer: rows.length ? [...out.map((o) => `${o.name} is shut until ${clock(o.out_until!)}.`), ...known.map((k) => `${k.name}: ${Math.round(k.left! * 100)}% left of the ${k.window}${k.resets ? `, which starts again at ${clock(k.resets)}` : ""}.`), ...(rows.length > out.length + known.length ? [`Not known on this machine: ${and(rows.filter((y) => !out.includes(y) && !known.includes(y)).map((y) => y.name))}.`] : [])].join(" ") : "No plans are known on this machine yet.", plans: rows, next: x.result.next } };
+  }
+  if (name === "who_can_work") {
+    const bad = runTool(r, name, args); if (bad.error) return bad; const rules = rulesFor(process.cwd()).rules, { job, only, odd } = nowJob(typeof args.program === "string" ? [args.program] : [], new Set([...(args.unattended ? ["--alone"] : []), ...(args.business === true ? ["--work"] : args.business === false ? ["--me"] : []), ...(args.may_spend_more ? ["--may-spend"] : [])]), rules.business);
+    if (odd) return { ...bad, result: { found: false, answer: `${args.program} isn't a program Routes knows. It knows: ${and(plugs().map((p) => p.name))}.`, next: [] } };
+    const x = whoCan(r, mine, job, { rules, by: ranked, ...(only ? { only } : {}) }), ask = [...new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).map((s) => [s.code, s])).values()];
+    return { ...bad, result: { ...x, next: [...(x.pick ? [{ who: "app", do: `Work can go to ${x.workers.find((w) => w.program === x.pick!.program)!.name}, within what you were asked to do. Be ready for the company to refuse all the same.` }] : []), ...ask.map((s) => ({ who: s.who, do: `${s.ask}${s.where ? ` (${s.where})` : ""}`, code: s.code }))] } };
   }
   if (name === "my_ai" || name === "start_here") {
     const x = runTool(r, "my_ai", args); if (x.error) return x;
