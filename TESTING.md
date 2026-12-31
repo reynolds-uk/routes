@@ -5,7 +5,7 @@ The website says **ready**, **beta** or **not yet**. This is what stands behind 
 | Tool | Says it has run out | Says what is left | Goes on from a note | Stops cleanly |
 |---|---|---|---|---|
 | Claude Code | Real program, our server | Real program, real account | Real program, real account | Real program, our server |
-| Codex | Real program, real account | Real program, real account | Real program, our server | Real program, our server |
+| Codex | Real program, real account | Real program, real account | Real program, real account | Real program, our server |
 | OpenCode | Real program, our server | Real program, our server | Real program, our server | Real program, our server |
 
 | Word here | What it means | On the website |
@@ -20,7 +20,7 @@ The website says **ready**, **beta** or **not yet**. This is what stands behind 
 
 **Claude Code.** Version 2.1.358 told Routes that it had run out, was closed, and in another run took a half-done job over from a note and finished it. Asked for its own usage report, it said what was left and whether usage credits were on, with no model asked. The answers it was given came from a server of ours, so no real plan was used for those. On a real plan it has said what was left, and it has done a small job that Codex had to leave, from the note alone. Last tried on 31st December 2026.
 
-**Codex.** The real Codex 0.180.0 met the real limit of a real plan and told Routes, and its owner was asked on the screen of a Mac which AI should go on. Claude Code did. It has also said what was left of that plan. Taking over a half-done job, and being asked by Routes through its own server whether it had stopped, were seen with the real program on Linux, its company's server played by ours. Last tried on 31st December 2026.
+**Codex.** The real Codex 0.180.0 met the real limit of a real plan and told Routes, and its owner was asked on the screen of a Mac which AI should go on. Claude Code did. It has also said what was left of that plan. On the same Mac and plan it took over a half-done job from a note, finished it, and passed the check. That was a rehearsal: the AI that ran out was a stand-in. Being asked by Routes through its own server whether it had stopped was seen with the real program on Linux, its company's server played by ours. Last tried on 31st December 2026.
 
 **OpenCode.** The real OpenCode 1.19.6 and 2.7.0 told Routes that they had run out, were stopped, and took half-done jobs over from a note, on Linux, with the seller's server played by ours. Version 1 waits at a limit instead of ending, and is heard all the same. Version 2 said what was left of OpenCode Go, from a Console played by ours. No real plan at its real limit has been seen. Last tried on 31st December 2026.
 

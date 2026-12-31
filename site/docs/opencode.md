@@ -14,6 +14,8 @@ It shows what it will do and asks first. It does three things: adds Routes with 
 opencode mcp add routes --global -- "$HOME/.local/bin/routes" mcp
 ```
 
+That is for version 2. In version 1, leave out `--global`: it adds it for all your projects anyway.
+
 ## See it answer
 
 Start OpenCode again and ask something real. Don't name Routes:
