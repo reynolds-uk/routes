@@ -4,7 +4,7 @@
 |---|---|---|
 | The daily turn | GitHub Actions, in this repository (`.github/workflows/keep.yml`) | Nothing, as it's public |
 | The site, the registry and the install file | Vercel, from `main`. The tests run first, and if one fails the old site stays | Part of a plan already paid for |
-| What it remembers | The branch `memory`: marks of each page, not its words | Nothing |
+| What it remembers | The branch `memory`: marks of each page, not its words, and a file telling Vercel not to build it | Nothing |
 | What waits for a reader | One open issue, labelled `to-read`, kept up to date | Nothing |
 
 One turn is one program, `tools/keep.ts`. It runs from any timer on any machine too: `node tools/keep.ts <folder> [a copy of models.dev]`.
@@ -21,7 +21,7 @@ In the same turn it also:
 
 | After | What people get |
 |---|---|
-| A day | End dates still move by themselves. A page changed on two looks running turns its facts `uncertain` |
+| A day | End dates still move by themselves. A page that differs two days running turns its facts `uncertain`. They stay so until somebody reads it, or it has been as it was for seven days running. Some pages show other words by turns, and without this each turn would put out a new registry |
 | 90 days | Every fact that nobody has read again is `uncertain` |
 | If the job itself stops | Copies go on answering, and say how old their facts are |
 

@@ -44,8 +44,10 @@ const show = (v: unknown) => console.log(JSON.stringify(v, null, 2)), say = (s =
 const depth = depthOf(process.env, !!process.stdout.isTTY), look = { colour: depth > 0, depth, width: Math.min(Math.max(process.stdout.columns || 100, 60), 110) }, p = pen(look);
 /** Somebody is there, at a terminal that can show a screen. Anything else gets plain lines. */
 const person = !!process.stdin.isTTY && !!process.stdout.isTTY && !json && !flags.has("--plain") && process.env.TERM !== "dumb";
-/** Run once by routes.sh/try, so nothing here will last: "new" if this machine has no Routes of its own. */
-const once = process.env.ROUTES_TRY, KEEP = `curl -fsSL ${HOME}/install | sh`;
+/** Where this copy came from. npx keeps its own for a while and then throws it away, so no AI may be pointed at it. */
+const self = realpathSync(fileURLToPath(import.meta.url)), npx = /[\\/]_npx[\\/]/.test(self), npm = !npx && /[\\/]node_modules[\\/]routes\.sh[\\/]/.test(self);
+/** Run once by routes.sh/try or by npx, so nothing here will last: "new" if this machine has no Routes of its own. */
+const once = process.env.ROUTES_TRY ?? (npx ? "yes" : undefined), KEEP = `curl -fsSL ${HOME}/install | sh`;
 const HELP = `routes ${version}
 ${PROMISE}
 ${wrap(WHAT, 90, "")}
@@ -145,6 +147,7 @@ async function screens(start: Start): Promise<void> {
   process.exit();
 }
 async function update(): Promise<void> {
+  if (npm) return stop("  This copy came from npm, so npm updates it: npm install -g routes.sh@latest");
   // The same script anybody can read at routes.sh/install. It checks what it fetches before it puts it in.
   const from = process.env.ROUTES_FROM ?? HOME, u = new URL("/install", from); if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") return stop("  Only an https address is used for this.");
   const r = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(20_000) }).catch(() => undefined), text = r?.ok ? await r.text() : "";
@@ -166,7 +169,7 @@ async function steps(all: Step[], done: string) {
   let bad = 0; for (const s of all) { const e = s.do(); if (e) { bad++; say(`  ${s.program}: not done. ${e}`); } } say(bad ? `\n  ${all.length - bad} of ${all.length} done.` : `  ${done}`); if (bad) process.exitCode = 1;
 }
 
-if (word === "mcp" && !once) {
+if (word === "mcp" && (!once || npx)) {
   const live = await open(); void live.settle(); void withFound(live.routes);
   const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, (name) => ["whats_left", "my_ai", "who_can_work"].includes(name) ? withLeft(live.routes) : withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {

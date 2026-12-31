@@ -63,9 +63,13 @@ export async function open(o: OpenOptions = {}): Promise<Live> {
   // Prices by use travel in a file of their own, beside the registry. Without them everything else answers as before.
   const file = join(home, "credits.json"), from = (f: string | URL): Credits | undefined => { try { return sound(JSON.parse(readFileSync(f, "utf8"))); } catch { return undefined; } }, kept = from(file), came = from(new URL("../v2/credits.json", import.meta.url));
   let credits = kept && (!came || kept.read >= came.read) ? kept : came; const beside = () => { if (credits) routes.credits = credits; else delete routes.credits; }; beside();
+  const write = (f: string, text: string) => { mkdirSync(home, { recursive: true, mode: 0o700 }); writeFileSync(`${f}.${process.pid}.new`, text, { mode: 0o600 }); renameSync(`${f}.${process.pid}.new`, f); };
+  // Its mark, so that it is sent again only when it has changed. The mark counts only while prices at least that new are held here, and only for the address it came from.
+  const marked = `${file}.mark`, mark = (): string | undefined => { try { const m = JSON.parse(readFileSync(marked, "utf8")); return typeof m.tag === "string" && m.from === address && credits && credits.read >= m.read ? m.tag : undefined; } catch { return undefined; } };
   const prices = async () => { if (!address) return; try {
-    const r = await (o.get ?? fetch)(new URL("credits.json", address), { redirect: "error", signal: AbortSignal.timeout(15_000) }); if (!r.ok || Number(r.headers.get("content-length") ?? 0) > 5_000_000) return;
-    const t = await r.text(), next = t.length < 5_000_000 ? sound(JSON.parse(t)) : undefined; if (!next || (credits && next.read <= credits.read)) return; mkdirSync(home, { recursive: true, mode: 0o700 }); writeFileSync(`${file}.${process.pid}.new`, JSON.stringify(next), { mode: 0o600 }); renameSync(`${file}.${process.pid}.new`, file); credits = next; beside();
+    const tag = mark(), r = await (o.get ?? fetch)(new URL("credits.json", address), { redirect: "error", signal: AbortSignal.timeout(15_000), ...(tag ? { headers: { "if-none-match": tag } } : {}) }); if (!r.ok || Number(r.headers.get("content-length") ?? 0) > 5_000_000) return;
+    const t = await r.text(), next = t.length < 5_000_000 ? sound(JSON.parse(t)) : undefined; if (!next) return; if (!credits || next.read >= credits.read) { write(file, JSON.stringify(next)); credits = next; beside(); }
+    const got = r.headers.get("etag"); if (got) write(marked, JSON.stringify({ tag: got, read: next.read, from: address }));
   } catch { /* the prices held go on answering, with their day */ } };
   const refresh = async (force = false) => {
     const asked = (await cache.read())?.asked, r = await cache.refresh(force ? 0 : hours, now()); if (r.state === "new" || (r.state === "same" && (await cache.read())?.asked !== asked)) await prices();

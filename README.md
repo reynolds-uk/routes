@@ -150,7 +150,7 @@ It puts together what the company allows, the sign-in, the company's own word on
 Add `--json` to any other question. `routes mcp` is what an AI program starts. In your own app:
 
 ```ts
-import { open } from "@routes-sh/core/open";   // not on npm yet: use ~/.routes/app/dist/open.js
+import { open } from "routes.sh/open";   // not on npm yet: use ~/.routes/app/dist/open.js
 const live = await open();          // the registry that came with it, or the newer copy on this machine
 const a = live.routes.one("opencode-go/key", { model: "glm-5.4", application: "custom", unattended: true, business: false, noExtraSpend: true, mine: [{ tier: "opencode-go-plus" }] });
 if (a.status !== "ready") settle(a.to_confirm);   // each with a code, a question, and who can answer: "app" or "person"

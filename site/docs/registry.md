@@ -8,7 +8,7 @@ Each fact was read on a company's own page, or says that it wasn't. It carries t
 
 ## How an app gets the newest
 
-It looks when it is used, at most once a day, and keeps a copy on your machine. A file that is broken, older or the wrong shape is refused, and the copy kept. **Nothing is sent but the request itself:** no question, plan or key.
+It looks when it is used, at most once a day, and keeps a copy on your machine. A file that hasn't changed isn't downloaded again. A file that is broken, older or the wrong shape is refused, and the copy kept. **Nothing is sent but the request itself:** no question, plan or key.
 
 | Setting | Does |
 |---|---|
@@ -29,7 +29,7 @@ The registry itself is at [/v2/registry.json](/v2/registry.json), for any softwa
 
 An old yes becomes `uncertain`. An old no stays no.
 
-If no line about money, terms or access has changed on a page since we read it, its facts stay good for longer, but never past 90 days. If such lines have changed, everything resting on that page turns `uncertain` until it is read again.
+If no line about money, terms or access has changed on a page since we read it, its facts stay good for longer, but never past 90 days. If such lines differ two days running, everything resting on that page turns `uncertain`, until it is read again or has been as it was for a week.
 
 ## What a program does alone, once a day
 

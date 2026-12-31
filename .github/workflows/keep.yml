@@ -52,9 +52,11 @@ jobs:
           git commit -q -m "Facts, $(date -u +%F): $WHY"
           git push -q origin HEAD:main
       - name: Remember
+        # The second file tells Vercel not to build this branch. The rule in main's own vercel.json can't be seen from here.
         run: |
           B=$(git hash-object -w /tmp/memory/memory.json)
-          T=$(printf '100644 blob %s\tmemory.json\n' "$B" | git mktree)
+          V=$(printf '{"git":{"deploymentEnabled":false}}\n' | git hash-object -w --stdin)
+          T=$(printf '100644 blob %s\tmemory.json\n100644 blob %s\tvercel.json\n' "$B" "$V" | git mktree)
           C=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$T" -m "Seen $(date -u +%F)")
           git push -q -f origin "$C:refs/heads/memory"
       - name: Keep the one list of what waits to be read

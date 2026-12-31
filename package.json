@@ -1,10 +1,26 @@
 {
-  "name": "@routes-sh/core",
-  "version": "0.12.0",
-  "private": true,
+  "name": "routes.sh",
+  "version": "0.13.0",
   "type": "module",
   "description": "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.",
   "homepage": "https://routes.sh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reynolds-uk/routes.git"
+  },
+  "bugs": "https://github.com/reynolds-uk/routes/issues",
+  "keywords": [
+    "ai",
+    "agents",
+    "claude-code",
+    "codex",
+    "opencode",
+    "mcp",
+    "usage-limits",
+    "subscriptions",
+    "handover",
+    "cli"
+  ],
   "engines": {
     "node": ">=22.18"
   },
@@ -58,7 +74,8 @@
     "v2/credits.json",
     "schema",
     "NOTICE",
-    "THIRD-PARTY.md"
+    "THIRD-PARTY.md",
+    "LICENSE-DATA.md"
   ],
   "scripts": {
     "data": "node tools/build.ts",
@@ -72,5 +89,8 @@
     "site": "node --disable-warning=ExperimentalWarning tools/site.ts --serve"
   },
   "author": "David Reynolds (https://github.com/reynolds-uk)",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  }
 }

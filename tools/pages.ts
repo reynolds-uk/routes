@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { MATERIAL, type Change } from "../src/index.ts";
 
 export interface Cited { plan: string; path: string; kind: Change["kind"]; material: boolean; read: string }
-export interface PageState { looked: string; first: string; failures: number; lines: Record<string, [seen: string, matters: 0 | 1, missed: number]>; marks: string[]; base?: { day: string; lines: string[] }; differs?: number }
+export interface PageState { looked: string; first: string; failures: number; lines: Record<string, [seen: string, matters: 0 | 1, missed: number]>; marks: string[]; base?: { day: string; lines: string[] }; /** Days running that they differed, and days running that they were as before since a doubt began. */ differs?: number; calm?: number; doubt?: boolean }
 export type State = { pages: Record<string, PageState>; told?: string };
 export interface Finding { url: string; what: "new" | "same" | "page_changed" | "fact_may_have_changed" | "unreadable"; why: string[]; lines: string[]; facts: Cited[]; material: boolean }
 
@@ -50,18 +50,23 @@ export function cited(plans: any[]): { pages: Map<string, Cited[]>; marks: Map<s
 }
 const has = (lines: string[], mark: string) => lines.some((l) => { const t = l.replaceAll(",", "").replace(/\$\s+/g, "$"), n = mark.slice(1).replace(".", "\\."); return new RegExp(`\\$${n}(?!\\d|\\.\\d*[1-9])|(?<![\\d.])${n}(?:\\.0+)? ?(?:USD|US dollars)\\b|\\b(?:USD|US\\$) ?${n}(?!\\d|\\.\\d*[1-9])`, "i").test(t); });
 
+const CALM = 7;
 /** The lines about money, terms or access on the day the facts were read, to set every later look against. */
 function against(before: PageState | undefined, next: PageState, facts: Cited[], day: string): PageState {
   const now = Object.entries(next.lines).filter(([, l]) => l[1] && l[2] === 0).map(([h]) => h).sort(), newest = facts.map((f) => f.read).sort().at(-1) ?? "";
   if (!before?.base || before.base.day < newest) return { ...next, base: { day, lines: now }, differs: 0 };
-  return { ...next, base: before.base, differs: now.length === before.base.lines.length && now.every((h, i) => h === before.base!.lines[i]) ? 0 : (before.differs ?? 0) + 1 };
+  // Days are counted, not looks: two looks on one day say no more than one.
+  const same = now.length === before.base.lines.length && now.every((h, i) => h === before.base!.lines[i]), another = before.looked !== day, was = before.differs ?? 0, differs = same ? 0 : was && !another ? was : was + 1, calm = same ? (before.calm ?? 0) + (another ? 1 : 0) : 0;
+  // Some pages show other words by turns. A doubt, once there, stays until somebody reads the page, or it has been as it was for CALM days running.
+  const doubt = differs >= 2 || ((before.doubt ?? was >= 2) && calm < CALM);
+  return { ...next, base: before.base, differs, ...(doubt ? { doubt, calm } : {}) };
 }
 /** What the registry may say of each page. "same": every such line is as it was when the facts were read, not merely that the page loaded.
- *  "doubt": they differ, two looks running, so nothing resting on the page is a yes until it is read again. Otherwise nothing is said. */
+ *  "doubt": they differed two days running, so nothing resting on the page is a yes until it is read again, or has been as it was for a week. Otherwise nothing is said. */
 export function looks(plans: any[], state: State): Record<string, { same?: string; doubt?: string }> {
   const out: Record<string, { same?: string; doubt?: string }> = {};
   for (const [url, facts] of cited(plans).pages) { const s = state.pages[url]; if (!s?.base || !s.looked) continue; const oldest = facts.map((f) => f.read).sort()[0]!;
-    if (s.differs === 0 && Date.parse(s.base.day) - Date.parse(oldest) <= 7 * DAYS) out[url] = { same: s.looked }; else if ((s.differs ?? 0) >= 2) out[url] = { doubt: s.looked }; }
+    if (s.doubt ?? (s.differs ?? 0) >= 2) out[url] = { doubt: s.looked }; else if (s.differs === 0 && Date.parse(s.base.day) - Date.parse(oldest) <= 7 * DAYS) out[url] = { same: s.looked }; }
   return out;
 }
 

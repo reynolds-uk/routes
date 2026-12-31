@@ -1,7 +1,9 @@
 // What the strategy review of the 30th December found, and what it asked for.
 import "./held/use.ts";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { sound } from "../src/credits.ts";
 import { alternatives, findTier, TRAITS } from "../src/alternatives.ts";
@@ -91,6 +93,14 @@ test("a cheaper tier with the same models is not called the same: what it gives 
 test("a copy asks routes.sh for the registry and nothing else, says nothing about anybody, and not at all when told not to", async () => {
   const was = process.env.ROUTES_ADDRESS; delete process.env.ROUTES_ADDRESS; const asked: [string, any][] = [], get = (async (u: string, o: any) => { asked.push([String(u), o]); throw new Error("no way out"); }) as unknown as typeof fetch;
   try { const l = await open({ home: "/nonexistent-routes", get }); assert.equal((await l.refresh(true)).state, "offline"); assert.deepEqual(asked.map((a) => a[0]), ["https://routes.sh/v2/registry.json"]); assert.equal(asked[0]![1]?.body, undefined); assert.deepEqual(Object.keys(asked[0]![1]?.headers ?? {}).map((k) => k.toLowerCase()).filter((k) => !["accept", "if-none-match"].includes(k)), []); process.env.ROUTES_ADDRESS = "off"; const n = await open({ home: "/nonexistent-routes", get }); await n.refresh(true); await n.settle(); assert.equal(asked.length, 1); delete process.env.ROUTES_ADDRESS; } finally { if (was !== undefined) process.env.ROUTES_ADDRESS = was; }
+});
+test("the prices by use are sent again only when they have changed, and never lost for it", async () => {
+  const home = mkdtempSync(join(tmpdir(), "routes-prices-")), day = 864e5; let now = Date.parse("2026-12-31T12:00:00Z"), body = JSON.stringify(credits), sent = 0; const asked: (string | undefined)[] = [];
+  const get = (async (u: string | URL, o: any) => { const it = String(u).endsWith("credits.json") ? body : JSON.stringify(registry), tag = `"${it.length}-${it.slice(-40).length}-${JSON.parse(it).read ?? ""}"`, said = o?.headers?.["if-none-match"]; if (it === body) asked.push(said); if (said === tag) return new Response(null, { status: 304 }); if (it === body) sent += it.length; return new Response(it, { headers: { etag: tag } }); }) as unknown as typeof fetch;
+  const look = async () => { const l = await open({ home, get, address: "https://made-up.test/v2/registry.json", now: () => new Date(now) }); await l.refresh(); now += day; return l.routes.credits!; };
+  await look(); assert.equal(asked[0], undefined); assert.equal(sent, body.length, "the first time, all of it"); for (let i = 0; i < 3; i++) await look(); assert.equal(sent, body.length, "three more days, and not a byte of it again"); assert.equal(asked.length, 4); assert.ok(asked.slice(1).every(Boolean));
+  const was = body.length, next = structuredClone(credits); next.read = "2099-01-01"; Object.values(next.sellers)[0]!.name = "Renamed"; body = JSON.stringify(next); assert.equal(Object.values((await look()).sellers)[0]!.name, "Renamed", "a change is taken"); assert.equal(sent, was + body.length); await look(); assert.equal(sent, was + body.length);
+  rmSync(join(home, "credits.json")); assert.equal((await look()).read >= credits.read, true); assert.ok(sent > was + body.length, "the copy was lost, so it is asked for whole"); writeFileSync(join(home, "credits.json.mark"), "not json"); await look(); assert.equal(asked.at(-1), undefined, "a broken mark is no mark");
 });
 
 const M = { "io.modelcontextprotocol/protocolVersion": "2026-07-28" }, C = { ...M, "io.modelcontextprotocol/clientCapabilities": { elicitation: {} } };

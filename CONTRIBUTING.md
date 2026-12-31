@@ -2,7 +2,7 @@
 
 The short version, for people who only want to tell us, is at [routes.sh/docs/contribute](https://routes.sh/docs/contribute/). This page is for changing it yourself.
 
-You need Node.js 22.18 or later. Nothing else is installed.
+You need Node.js 22.18 or later. Nothing else is installed. Read [AGENTS.md](AGENTS.md) first: it is short, and holds for people too.
 
 | To | Run |
 |---|---|

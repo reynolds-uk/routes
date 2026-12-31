@@ -24,7 +24,7 @@ const address = `http://127.0.0.1:${(server.address() as { port: number }).port}
 execFileSync("npm", ["pack", "--silent", "--pack-destination", work], { cwd: root });
 execFileSync("mkdir", ["-p", app]); writeFileSync(join(app, "package.json"), '{"name":"someone-elses-app","private":true,"type":"module"}');
 execFileSync("npm", ["install", "--offline", "--silent", "--no-audit", "--no-fund", join(work, readdirSync(work).find((f) => f.endsWith(".tgz"))!)], { cwd: app });
-const bin = join(app, "node_modules/.bin/routes"), pkg = join(app, "node_modules/@routes-sh/core");
+const bin = join(app, "node_modules/.bin/routes"), pkg = join(app, "node_modules/routes.sh");
 const software = () => execFileSync("sh", ["-c", `find -L "${pkg}" -type f | sort | xargs cat | shasum`], { encoding: "utf8" }), before = software();
 say(1, `Installed in a separate app: ${readdirSync(join(app, "node_modules")).filter((x) => !x.startsWith(".")).join(", ")} and nothing else.`);
 
