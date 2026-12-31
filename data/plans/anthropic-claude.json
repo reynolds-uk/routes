@@ -222,7 +222,7 @@
         "prevent": [
           {
             "by": "person",
-            "where": "Claude, Settings, Usage",
+            "where": "https://claude.ai/settings/usage",
             "setting": "Usage credits",
             "value": "off",
             "code": "set:claude-usage-credits-off",

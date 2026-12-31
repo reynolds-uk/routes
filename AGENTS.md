@@ -17,6 +17,7 @@ For anybody changing this repository, person or AI. How the code is laid out, an
 - Every workflow has `timeout-minutes` and `cancel-in-progress`.
 - An installed copy asks for news at most once in 24 hours, and downloads a file only when it has changed. Don't shorten that.
 - The program needs no other package. Keep it so.
+- Don't question a person about what a program on their machine can say. Ask the program. Where none can say, tell them so, and where to look.
 
 ## Ask the owner first
 

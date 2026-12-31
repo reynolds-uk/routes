@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { add, type Found } from "./found.ts";
+import { add, sized, type Found } from "./found.ts";
 import { mine as myAiAnswer, runTool, TOOLS } from "./tools.ts";
 import type { Routes } from "./index.ts";
 import type { State } from "./ledger.ts";
@@ -22,6 +22,15 @@ const words = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is st
 export function readMine(file = mineFile()): Mine { try { const m = JSON.parse(readFileSync(file, "utf8")); return { tiers: words(m.tiers), met: words(m.met), ...(words(m.accounts).length ? { accounts: words(m.accounts) } : {}), ...(m.connected ? { connected: words(m.connected) } : {}) }; } catch { return { tiers: [], met: [] }; } }
 export function writeMine(m: Mine, file = mineFile()): void { if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); const part = `${file}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify({ tiers: [...new Set(m.tiers)], met: [...new Set(m.met)], ...(m.accounts?.length ? { accounts: [...new Set(m.accounts)] } : {}), ...(m.connected ? { connected: [...new Set(m.connected)] } : {}) }, null, 2)}\n`, { mode: 0o600 }); renameSync(part, file); }
 
+/** The setting that keeps each plan from going on for money, where its own program says how it stands. */
+export const TELLS: Record<string, string> = { "anthropic-claude": "set:claude-usage-credits-off", "openai-chatgpt": "no-credits-held" };
+/** What a program said of its account in the last hour, by plan. */
+export const toldNow = (s: State | undefined, now = Date.now()) => Object.fromEntries(Object.entries(s?.told ?? {}).filter(([, t]) => now - Date.parse(t.at) < 36e5));
+/** What the owner said, with what the programs here say themselves put in. A program's own word wins over an older yes. */
+export function known(m: Mine, s: State | undefined = m.state, now = Date.now()): Mine {
+  const told = toldNow(s, now), on = Object.entries(told).flatMap(([p, t]) => t.on === true && TELLS[p] ? [TELLS[p]!] : []), off = Object.entries(told).flatMap(([p, t]) => t.on === false && TELLS[p] ? [TELLS[p]!] : []);
+  return { ...m, met: [...new Set([...m.met.filter((c) => !on.includes(c)), ...off])], ...(m.found ? { found: sized(m.found, s?.told?.["openai-chatgpt"]?.size) } : {}), ...(s ? { state: s } : {}) };
+}
 /** What is known on this machine of the accounts somebody pays by use: named by them, a key set (never read), what they let jobs spend, and what jobs have spent. */
 export function accountsHere(r: Routes, mine: Mine, args: Record<string, unknown> = {}): Account[] {
   const c = r.credits; if (!c) return []; const set = new Set(keysHere(c, process.env)), ids = [...new Set([...(args.accounts === undefined ? [...mine.accounts ?? [], ...[...set].filter((id) => isMaker(c, id))] : (args.accounts as unknown[]).flatMap((a) => findAccount(c, String(a))?.id ?? []))])].filter((id) => c.sellers[id]), limits = rulesFor(process.cwd()).rules.credits, now = month(Date.now());
@@ -41,7 +50,7 @@ export function askWith(r: Routes, name: string, args: Record<string, unknown>, 
   }
   if (name === "my_ai" || name === "start_here") {
     const x = runTool(r, "my_ai", args); if (x.error) return x;
-    return { ...x, result: { ...myAiAnswer(r, { owned_tiers: args.owned_tiers ?? mine.tiers }, { met: mine.met, found: mine.found ?? [], ...(args.owned_tiers === undefined || args.accounts !== undefined ? { accounts: accountsHere(r, mine, args) } : {}), ...(mine.state ? { left: leftRows(r, mine, mine.state), seen: mine.state.seen } : {}) }), ...(args.owned_tiers === undefined && mine.tiers.length ? { plans_from_this_machine: mine.tiers } : {}) } };
+    return { ...x, result: { ...myAiAnswer(r, { owned_tiers: args.owned_tiers ?? mine.tiers }, { met: mine.met, found: mine.found ?? [], ...(args.owned_tiers === undefined || args.accounts !== undefined ? { accounts: accountsHere(r, mine, args) } : {}), ...(mine.state ? { left: leftRows(r, mine, mine.state), seen: mine.state.seen, goes_on: Object.fromEntries(Object.entries(toldNow(mine.state)).flatMap(([p, t]) => t.on === undefined ? [] : [[p, t.on]])) } : {}) }), ...(args.owned_tiers === undefined && mine.tiers.length ? { plans_from_this_machine: mine.tiers } : {}) } };
   }
   if (name === "can_i_use" && (args.owned_tiers === undefined || Array.isArray(args.owned_tiers))) {
     const said = (args.owned_tiers as string[] | undefined) ?? mine.tiers, more = add(r, said, mine.found ?? []), all = [...said, ...more.map((f) => f.tier)], x = runTool(r, name, all.length ? { ...args, owned_tiers: all } : args);

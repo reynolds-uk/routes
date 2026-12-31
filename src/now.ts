@@ -3,7 +3,7 @@
 import type { Routes } from "./index.ts";
 import { accountName } from "./credits.ts";
 import type { State } from "./ledger.ts";
-import type { Mine } from "./mine.ts";
+import { toldNow, type Mine } from "./mine.ts";
 import { has, plugs } from "./plugs.ts";
 import { KEY } from "./programs.ts";
 import { DEFAULT, nameOf, type Rules } from "./rules.ts";
@@ -20,12 +20,13 @@ export type CanNow = "yes" | "likely" | "check" | "unknown" | "no";
 export interface Worker {
   program: string; name: string; plan?: string; plan_name?: string; can: CanNow; why: string;
   allowed: "yes" | "once_settled" | "unknown" | "no"; signed_in: "yes" | "not_seen"; /** The company's own word on ordinary use at this moment, where its program gives one. */ company_says: "yes" | "no" | "not_said";
-  left?: number; window?: string; resets?: string; as_of?: string; until?: string; may_spend_more?: "no" | "yes" | "unless_set" | "unknown";
+  left?: number; window?: string; resets?: string; as_of?: string; until?: string; may_spend_more?: "no" | "yes" | "unless_set" | "unknown"; /** Whether the account can go on past the plan for money, as its own program says. Left out: it doesn't say. */ goes_on?: "yes" | "no";
   /** Set on a way that is paid by use and not by a plan, and the account it is charged to. */ pays?: "by_use"; account?: string;
   settle?: { code: string; ask: string; who: "app" | "person"; where?: string }[]; source?: string; read?: string;
 }
 export interface Now { routes_now: 1; at: string; answer: string; job: NowJob; anyone: boolean; pick?: { program: string; plan?: string; why: string }; workers: Worker[]; note: string }
 
+const GOES: Record<string, string> = { "anthropic-claude": "usage credits are on", "openai-chatgpt": "the account holds bought credits" }, cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const RANK: Record<CanNow, number> = { yes: 0, likely: 1, check: 2, unknown: 3, no: 4 }, HOUR = 36e5;
 const open = (w: Worker) => w.can === "yes" || w.can === "likely", iso = (n: number) => new Date(n).toISOString();
 /** What a meter still tells. One read long ago, or whose window has started again since, tells nothing: recovery isn't worked out from the clock. */
@@ -44,17 +45,17 @@ export function whoCan(r: Routes, mine: Mine, job: NowJob, o: { rules?: Rules; h
     // A key in the environment wins over the plan in Claude Code, always when it runs by itself, and is charged for each use: https://code.claude.com/docs/en/authentication
     const diverted = p.id === "claude-code" && h.plan === "anthropic-claude" && !!process.env.ANTHROPIC_API_KEY, todo: { code: string; ask: string; who: "app" | "person"; setting?: { where: string; setting: string; value: string } }[] = c.can === "yes" ? [...(diverted ? [{ code: "unset:ANTHROPIC_API_KEY", ask: "ANTHROPIC_API_KEY is set here, and Claude Code can charge that key in place of the plan. Is it unset where Claude Code is started?", who: "app" as const }] : []), ...steps(c.a)] : [], allowed = c.can === "yes" ? todo.length ? "once_settled" : "yes" : c.can === "not_known" ? "unknown" : "no";
     const signed = found.some((f) => f.by === p.name && planOf(f.tier) === h.plan) ? "yes" as const : "not_seen" as const, m = meter(mine.state, h.plan, now), out = Object.entries(mine.state?.out ?? {}).find(([k, v]) => (k === h.plan || k.startsWith(`${h.plan}/`)) && Date.parse(v.until) > now)?.[1];
-    const company_says = m.may === undefined ? "not_said" as const : m.may ? "yes" as const : "no" as const, share = m.left === undefined ? "" : `${Math.round(m.left * 100)}% of the ${m.window} is left`, fact = c.a.no[0] ?? (allowed === "unknown" ? c.a.unsure[0] : undefined) ?? c.a.evidence.find((e) => e.about === (job.unattended ? "unattended" : "tool")) ?? c.a.evidence[0];
+    const money = new Set(plan.routes.flatMap((x) => [...(x.spending.prevent ?? []).map((y) => y.code), ...(x.spending.needs ?? [])])), on = toldNow(mine.state, now)[h.plan]?.on, where = (code: string) => plan.routes.flatMap((x) => x.spending.prevent ?? []).find((y) => y.code === code)?.where, company_says = m.may === undefined ? "not_said" as const : m.may ? "yes" as const : "no" as const, share = m.left === undefined ? "" : `${Math.round(m.left * 100)}% of the ${m.window} is left`, fact = c.a.no[0] ?? (allowed === "unknown" ? c.a.unsure[0] : undefined) ?? c.a.evidence.find((e) => e.about === (job.unattended ? "unattended" : "tool")) ?? c.a.evidence[0];
     const [can, why]: [CanNow, string] = allowed === "no" ? ["no", first(c.a.no[0]!.say)]
       : company_says === "no" ? ["no", `${plan.company} says it can't be used just now.`]
       : out && !(company_says === "yes" && out.why === "limit") ? ["no", ({ limit: "Its allowance is used up.", pay: "It asks for payment.", sign_in: "It needs you to sign in again." } as Record<string, string>)[out.why] ?? "It is out for now."]
       : m.left !== undefined && m.left <= 0.02 && company_says !== "yes" ? ["no", `Only ${share}.`]
       : c.can === "not_known" ? ["unknown", gaps(plan, c).replace("that program", p.name)] : signed === "not_seen" ? ["unknown", `No sign-in to ${h.name} was seen in ${p.name}.`]
-      : todo.length ? ["check", todo.map((t) => t.ask).join(" ")]
+      : todo.length ? ["check", [...(share ? [`${cap(share)}.`] : []), ...new Set(todo.map((t) => !money.has(t.code) ? t.ask : on ? `Past its limit it goes on, and costs extra: ${GOES[h.plan] ?? "paying for more is on"}.` : `It stops at its limit, unless you have turned on paying for more. ${p.name} doesn't say.${where(t.code) ? ` To look: ${where(t.code)}.` : ""}`))].join(" ")]
       : company_says === "yes" ? ["yes", `${plan.company} says it may be used now${share ? `, and ${share}` : ""}.`]
-      : m.left !== undefined ? ["likely", `${share.charAt(0).toUpperCase()}${share.slice(1)}. Nothing says it is blocked.`] : ["unknown", `Allowed and signed in, but nothing has said how much is left.`];
-    return { ...base, plan: h.plan, plan_name: h.name, can, why, allowed, signed_in: signed, company_says, ...(m.left !== undefined ? { left: m.left, window: m.window!, ...(m.resets ? { resets: m.resets } : {}), as_of: m.as_of! } : {}), ...(can === "no" && out && allowed !== "no" && !out.guessed ? { until: out.until } : {}), may_spend_more: c.a.may_spend_more,
-      ...(todo.length ? { settle: todo.map((t) => ({ code: t.code, ask: t.ask, who: t.who, ...(t.setting ? { where: `${t.setting.where}: set ${t.setting.setting} to ${t.setting.value}` } : {}) })) } : {}), ...(fact?.source ? { source: fact.source, ...(fact.read ? { read: fact.read } : {}) } : {}) };
+      : m.left !== undefined ? ["likely", `${cap(share)}. Nothing says it is blocked.`] : ["unknown", `Allowed and signed in, but nothing has said how much is left.`];
+    return { ...base, plan: h.plan, plan_name: h.name, can, why, allowed, signed_in: signed, company_says, ...(m.left !== undefined ? { left: m.left, window: m.window!, ...(m.resets ? { resets: m.resets } : {}), as_of: m.as_of! } : {}), ...(can === "no" && out && allowed !== "no" && !out.guessed ? { until: out.until } : {}), may_spend_more: c.a.may_spend_more, ...(on === undefined ? {} : { goes_on: on ? "yes" as const : "no" as const }),
+      ...(todo.length ? { settle: todo.map((t) => ({ code: t.code, ask: on && money.has(t.code) ? `Past its limit it costs extra, because ${GOES[h.plan] ?? "paying for more is on"}. Is that to be turned off?` : t.ask, who: t.who, ...(t.setting ? { where: `${t.setting.where}: set ${t.setting.setting} to ${t.setting.value}` } : {}) })) } : {}), ...(fact?.source ? { source: fact.source, ...(fact.read ? { read: fact.read } : {}) } : {}) };
   };
   /** An account paid by use, in the maker's own program where there is one, or else in OpenCode, which can sign in to any of them. Its price is money on top, so it never comes before a plan, and is never picked here. */
   const paid = (mine.accounts ?? []).flatMap((id): Worker[] => {
@@ -79,10 +80,10 @@ export function whoCan(r: Routes, mine: Mine, job: NowJob, o: { rules?: Rules; h
 }
 /** The same as lines of text. */
 export function nowLines(x: Now, o: Look): string {
-  const c = pen(o), w = Math.max(10, ...x.workers.map((y) => y.name.length)), SAY: Record<CanNow, string> = { yes: "yes", likely: "likely", check: "check first", unknown: "not known", no: "no" }, job = `${x.job.unattended ? "With nobody there" : "With you there"}, for ${x.job.business ? "work" : "yourself"}, ${x.job.no_extra_spend ? "never costing more than the plan" : "even if it may cost more than the plan"}`;
+  const c = pen(o), w = Math.max(10, ...x.workers.map((y) => y.name.length)), MONEY = /^(?:set:|no-)/, cost = (y: Worker) => y.can === "check" && y.settle!.every((s) => MONEY.test(s.code)), SAY = (y: Worker) => ({ yes: "yes", likely: "likely", check: cost(y) ? "may cost" : "check first", unknown: "not known", no: "no" })[y.can], costs = x.workers.filter(cost), job = `${x.job.unattended ? "With nobody there" : "With you there"}, for ${x.job.business ? "work" : "yourself"}, ${x.job.no_extra_spend ? "never costing more than the plan" : "even if it may cost more than the plan"}`;
   if (!x.workers.length) return `  ${x.answer}`;
-  return [`  ${c.bold("Who can take work now")}`, `  ${c.dim(job)}`, "", ...x.workers.map((y) => `  ${y.name.padEnd(w)}  ${(open(y) ? c.bold : (s: string) => s)(SAY[y.can].padEnd(11))}  ${wrap(`${y.plan_name ? `${y.plan_name}. ` : ""}${y.why}`, o.width - 2, " ".repeat(w + 17)).trimStart()}${y.until ? c.dim(` Opens ${clock(y.until)}`) : ""}`),
-    ...(x.pick ? ["", `  ${c.bold(nameOf(x.pick.program))}: ${x.pick.why.charAt(0).toLowerCase()}${x.pick.why.slice(1)}`] : []), "", `  ${c.dim(wrap(x.note, o.width - 2, "  ").trimStart())}`].join("\n");
+  return [`  ${c.bold("Who can take work now")}`, `  ${c.dim(job)}`, "", ...x.workers.map((y) => `  ${y.name.padEnd(w)}  ${(open(y) ? c.bold : (s: string) => s)(SAY(y).padEnd(11))}  ${wrap(`${y.plan_name ? `${y.plan_name}. ` : ""}${y.why}`, o.width - 2, " ".repeat(w + 17)).trimStart()}${y.until ? c.dim(` Opens ${clock(y.until)}`) : ""}`),
+    ...(x.pick ? ["", `  ${c.bold(nameOf(x.pick.program))}: ${x.pick.why.charAt(0).toLowerCase()}${x.pick.why.slice(1)}`] : []), ...(costs.length ? ["", `  ${c.bold("routes now --may-spend")}  if it may cost extra`, ...(costs.some((y) => y.goes_on !== "yes") ? [`  ${c.bold("routes now --ask")}        if you know that it can't`] : [])] : []), "", `  ${c.dim(wrap(x.note, o.width - 2, "  ").trimStart())}`].join("\n");
 }
 /** What was typed after `routes now`. */
 export function nowJob(words: string[], flags: Set<string>, business = false): { job: NowJob; only?: string; odd?: string } {

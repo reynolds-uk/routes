@@ -36,7 +36,7 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 
 ## When a plan runs out
 
-Routes hears it, tells you, and can carry the work on in Codex, OpenCode or on credit: [When an AI runs out](/docs/when-it-runs-out/). The line at the foot of Claude Code shows what is left, unless you have a line of your own: that stays.
+Routes hears it, tells you, and can carry the work on in Codex, OpenCode or on credit: [When an AI runs out](/docs/when-it-runs-out/). The line at the foot of Claude Code shows what is left, unless you have a line of your own: that stays. `routes left` and `routes now` ask Claude Code itself, which also says whether usage credits are on.
 
 ## Take it out
 

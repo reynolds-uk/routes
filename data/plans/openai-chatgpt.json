@@ -179,9 +179,9 @@
         "at_limit": "stops",
         "fact": {
           "is": "stated",
-          "text": "Plus and Pro can automatically use ChatGPT credits the person already holds, and nothing else to pay with was found. Whether credits can top themselves up was not found, so look for that too.",
-          "source": "https://learn.chatgpt.com/docs/pricing",
-          "read": "2026-12-30"
+          "text": "Plus and Pro can automatically use credits the person already holds. New ones are bought only when they confirm it, or when they have turned on automatic reload, which keeps the balance above a level they chose.",
+          "source": "https://help.openai.com/en/articles/12642688",
+          "read": "2026-12-31"
         },
         "needs": [
           "no-credits-held"

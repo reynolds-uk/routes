@@ -25,4 +25,4 @@ Do the steps marked `app` yourself. Put only those marked `person` to the person
 
 No Routes tools here? The same questions work from a terminal: `routes glm-5.4 overnight`, or `routes help`.
 
-No `routes` command either? Ask once with nothing installed: `curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight`. Or read https://routes.sh and a model's name, such as https://routes.sh/glm-5.4. To keep it, the person can agree to what https://routes.sh says.
+No `routes` command either? Ask once with nothing installed: `curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight`, or `npx routes.sh glm-5.4 overnight`. Or read https://routes.sh and a model's name, such as https://routes.sh/glm-5.4. To keep it, the person can agree to what https://routes.sh says.

@@ -59,11 +59,13 @@ const share = (v: unknown): number | undefined => { const n = typeof v === "stri
 const moment = (v: unknown, now: number): string | undefined => { const n = typeof v === "string" && /^\d+(\.\d+)?$/.test(v) ? Number(v) : v, t = typeof n === "number" ? (n > 1e12 ? n : n > 1e9 ? n * 1000 : now + n * 1000) : typeof n === "string" ? Date.parse(n) : NaN; return Number.isNaN(t) ? undefined : iso(t); };
 const minutes = (m: unknown) => m === 300 ? "5 hours" : m === 10080 ? "week" : typeof m === "number" ? m % 1440 === 0 ? `${m / 1440} days` : m % 60 === 0 ? `${m / 60} hours` : `${m} minutes` : undefined;
 /** What is left, from what a company or its program said. It knows these shapes; anything else gives nothing, never a guess:
- *  Claude Code's `rate_limits`, Codex's `account/rateLimits/read`, OpenCode Go's `usage`, and answer headers. */
+ *  Claude Code's `rate_limits` and its /usage report, Codex's `account/rateLimits/read`, OpenCode Go's `usage`, and answer headers. */
 export function meters(said: unknown, now = Date.now()): Meter[] {
   const out: Meter[] = [], put = (window: string, used: number | undefined, resets?: string) => { if (used !== undefined) out.push({ window, used, ...(resets ? { resets } : {}) }); };
   if (obj(said)) {
     const c = said.rate_limits; if (obj(c)) for (const [k, w] of [["five_hour", "5 hours"], ["seven_day", "week"]] as const) if (obj(c[k])) put(w, share(c[k].used_percentage), moment(c[k].resets_at, now));
+    // Claude Code's own /usage report. A row for one model only is left out: it says nothing of the plan as a whole.
+    if (obj(c) && Array.isArray(c.limits)) for (const [k, w] of [["session", "5 hours"], ["weekly_all", "week"]] as const) { const l = c.limits.find((y: unknown) => obj(y) && y.kind === k); if (l) put(w, share(l.percent), moment(l.resets_at, now)); }
     const x = said.rateLimitsByLimitId?.codex ?? said.rateLimits; if (obj(x)) for (const k of ["primary", "secondary"]) if (obj(x[k])) put(minutes(x[k].windowDurationMins) ?? k, share(x[k].usedPercent), moment(x[k].resetsAt, now));
     const o = said.usage; if (obj(o)) for (const [k, w] of [["rolling", "5 hours"], ["weekly", "week"], ["monthly", "month"]] as const) if (obj(o[k])) put(w, o[k].status === "rate-limited" ? 1 : share(o[k].percent), moment(o[k].resetsAt, now));
   }
@@ -74,6 +76,8 @@ export function meters(said: unknown, now = Date.now()): Meter[] {
 }
 /** The company's own word on whether ordinary use of the plan is allowed now. Codex gives one, and says that it must not be worked out from percentages or reset times. Nothing said is nothing known. */
 export function mayUse(said: unknown): boolean | undefined { if (!obj(said)) return undefined; if (typeof said.ordinaryUsageAllowed === "boolean") return said.ordinaryUsageAllowed; const x = said.rateLimitsByLimitId?.codex ?? said.rateLimits; return obj(x) && typeof x.rateLimitReachedType === "string" ? false : undefined; }
+/** Whether the account can go on past the plan for money, as the program itself says: Claude Code's usage credits, and Codex's bought credits. Automatic reload keeps a balance, so an account that holds none has none coming. Nothing said is nothing known. */
+export function goesOn(said: unknown): boolean | undefined { if (!obj(said)) return undefined; const c = said.rate_limits; if (obj(c) && obj(c.extra_usage) && typeof c.extra_usage.is_enabled === "boolean") return c.extra_usage.is_enabled; const x = said.rateLimitsByLimitId?.codex ?? said.rateLimits; return obj(x) && obj(x.credits) && typeof x.credits.hasCredits === "boolean" ? x.credits.hasCredits || x.credits.unlimited === true : undefined; }
 /** The tightest window still running: how much is left, and when it opens again. A window that has started again since is full. */
 export function left(m: Meter[], now = Date.now()): { left: number; resets?: string; window: string } | undefined {
   const l = m.map((x) => ({ window: x.window, left: x.resets && Date.parse(x.resets) <= now ? 1 : 1 - x.used, ...(x.resets ? { resets: x.resets } : {}) })).sort((a, b) => a.left - b.left || (b.resets ?? "").localeCompare(a.resets ?? "")); return l[0];

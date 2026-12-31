@@ -12,10 +12,10 @@ import { connect, disconnect, found, listening, type Place, type Step } from "./
 import { add as notSaid, look as lookHere } from "./found.ts";
 import type { Need, Routes, Workflow } from "./index.ts";
 import { session } from "./mcp.ts";
-import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
+import { known, askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
 import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, PROMISE, WHAT, type Job } from "./say.ts";
-import { clock, demo, isRun, jobRows, left, leftLines, leftRows, noteCodex, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
+import { clock, demo, isRun, jobRows, left, leftLines, leftRows, askPrograms, noteCodex, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
 import { plugsLeft } from "./programs.ts";
@@ -37,7 +37,7 @@ import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const asIs = process.argv.slice(2), one = asIs.filter((a) => !a.startsWith("--")), plainly = one.length && /\s/.test(one.join(" ")) && !/=/.test(one.join(" ")) ? meant(one.join(" ")) : undefined; if (plainly) process.argv.splice(2, asIs.length, ...plainly, ...asIs.filter((a) => a.startsWith("--")));
-const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain", "--dry", "--share", "--again", "--alone", "--work", "--me", "--may-spend"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
+const argv = process.argv.slice(2), flags = new Set(argv.filter((a) => ["--json", "--all", "--yes", "--plain", "--dry", "--share", "--again", "--alone", "--work", "--me", "--may-spend", "--ask"].includes(a))), [word = "", ...rest] = argv.filter((a) => !flags.has(a)), json = flags.has("--json");
 // Whoever reads may stop early, as in `routes plans | head`. That is no fault.
 process.stdout.on("error", (e: NodeJS.ErrnoException) => { if (e.code === "EPIPE") process.exit(0); throw e; });
 const show = (v: unknown) => console.log(JSON.stringify(v, null, 2)), say = (s = "") => console.log(s), stop = (s: string, code = 1) => { console.error(s); process.exitCode = code; };
@@ -106,9 +106,9 @@ Guides: ${HOME}/docs/   Something wrong? ${REPO}/issues`;
 
 /** What the owner said, with the plans the programs here say they are signed in to. Asked again after ten minutes. */
 let seenHere: { at: number; found: ReturnType<typeof lookHere> } | undefined;
-const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.now() - seenHere.at > 600_000) seenHere = { at: Date.now(), found: lookHere(r) }; return { ...readMine(), found: await seenHere.found, state: fileLedger().read() }; };
-/** The same, after asking Codex afresh what is left. */
-const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); if (m.found?.some((f) => f.by === "Codex")) await noteCodex(fileLedger()); for (const l of plugsLeft()) noteLeft(fileLedger(), l.plan, l.meters); return { ...m, state: fileLedger().read() }; };
+const withFound = async (r: Routes): Promise<Mine> => { if (!seenHere || Date.now() - seenHere.at > 600_000) seenHere = { at: Date.now(), found: lookHere(r) }; return known({ ...readMine(), found: await seenHere.found }, fileLedger().read()); };
+/** The same, after asking Claude Code and Codex afresh what is left, and whether they can go on for money. */
+const withLeft = async (r: Routes): Promise<Mine> => { const m = await withFound(r); await askPrograms(fileLedger(), m.found); for (const l of plugsLeft()) noteLeft(fileLedger(), l.plan, l.meters); return withFound(r); };
 /** The pages the short answer rests on: first those of the owner's own plans. */
 const readOn = (x: any, width: number) => { const l = [...x.your_plans ?? [], ...(x.can === "yes" && x.your_plans?.length ? [] : x.others_that_can ?? [])].filter((y: any) => y.source && y.answer !== "no_model").slice(0, 3); return l.length ? `\n${l.map((y: any) => `  ${wrap(`${y.name}: ${y.source}, read on ${day(y.read)}`, width, "  ")}`).join("\n")}` : ""; };
 /** One question on one line, for somebody who is there. The answer to the work goes to the output, so this doesn't. */
@@ -207,8 +207,8 @@ else if (word === "connect" || word === "disconnect") {
   const rules = rulesFor(process.cwd()).rules, { job, only, odd } = nowJob(rest, flags, rules.business);
   if (odd) { console.error(`  "${odd}" isn't a program Routes knows. It knows: ${plugs().map((x) => x.name).join(", ")}.`); process.exitCode = 2; }
   else { const live = await open(); await live.settle(); const look_ = async () => whoCan(live.routes, await withLeft(live.routes), job, { rules, by: ranked, ...(only ? { only } : {}) }); let x = await look_(); if (json) show(x); else say(nowLines(x, look));
-    // Somebody is there: what only they can say is asked once, kept on this machine, and looked at again.
-    if (!json && person) { const a = asking(), met: string[] = [], todo = new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).filter((s) => !/^(?:unset|key):/.test(s.code)).map((s) => [s.code, s])); if (todo.size) say(""); for (const s of todo.values()) if (/^y/i.test((await a.ask!(`  ${wrap(`${s.ask}${s.where ? ` (${s.where})` : ""} [y/n]`, look.width - 2, "  ").trimStart()} `)).trim())) met.push(s.code); if (met.length) { a.save!(met); x = await look_(); say(`\n${nowLines(x, look)}`); } }
+    // Nobody is questioned unless they ask to be: what a program here can say, it was asked. What only its owner can say is kept on this machine.
+    if (!json && person && flags.has("--ask")) { const a = asking(), met: string[] = [], todo = new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).filter((s) => !/^(?:unset|key):/.test(s.code) && s.who === "person").map((s) => [s.code, s])); if (todo.size) say(""); for (const s of todo.values()) if (/^y/i.test((await a.ask!(`  ${wrap(`${s.ask}${s.where ? ` (${s.where})` : ""} [y/n]`, look.width - 2, "  ").trimStart()} `)).trim())) met.push(s.code); if (met.length) { a.save!(met); x = await look_(); say(`\n${nowLines(x, look)}`); } }
     process.exitCode = x.anyone ? 0 : 3; }
 } else if (word === "heard") { // Called by the listener, with nobody there.
   if (rest[0] === "say" && rest[1]) await tellOwner(rest[1], rest[2] ?? "");
@@ -279,7 +279,7 @@ else if (word === "connect" || word === "disconnect") {
     args[key] = q?.type === "boolean" ? value === "" || value === "true" || value === "yes" : q?.type === "number" ? Number(value) : q?.type === "array" ? value.split(",").filter(Boolean) : value;
   }
   const live = await open(); await live.settle();
-  const r = askWith(live.routes, name, args, ["whats_left", "my_ai", "who_can_work"].includes(name) ? await withLeft(live.routes) : name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
+  const r = askWith(live.routes, name, args, ["whats_left", "my_ai", "who_can_work"].includes(name) ? await withLeft(live.routes) : name === "can_i_use" ? await withFound(live.routes) : known(readMine(), fileLedger().read())); show(r.result);
   if (r.error || r.result.found === false) process.exitCode = 1;
 } else {
   const live = await open(); await live.settle(); const mine = readMine(), q = (n: string, a: Record<string, unknown>) => askWith(live.routes, n, a, mine).result as any;

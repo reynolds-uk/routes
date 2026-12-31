@@ -23,6 +23,8 @@ routes connect                                # let your AIs say when they run o
 routes rehearse                               # try a handover on a small made-up job
 ```
 
+With npm, `npx routes.sh mine` tries it and keeps nothing installed, and `npm install routes.sh` puts it in your own app.
+
 Or say to your AI: *Set up routes.sh for me, so that my work goes on when you run out.*
 
 ```
@@ -50,7 +52,7 @@ $ routes mine
 
   What you have
   ━━━ ChatGPT Plus  $20 a month         signed in (Codex), 62% left of the 5 hours
-  ━━━ Claude Max    $100 a month        signed in (Claude Code), what's left: not reported
+  ━━━ Claude Max    $100 a month        signed in (Claude Code), 59% left of the week
 
   Leave an agent running with nobody there
     ● ChatGPT Plus  Codex
@@ -80,7 +82,7 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 <!-- tools -->
 | Tool | Says it has run out | Says what is left | Goes on from a note | Stops cleanly |
 |---|---|---|---|---|
-| Claude Code | Seen, real program | Stand-in only | Seen, real program | Seen, real program |
+| Claude Code | Seen, real program | Seen, real program | Seen, real program | Seen, real program |
 | Codex | Stand-in only | Stand-in only | Stand-in only | Stand-in only |
 | OpenCode | Stand-in only | Not built | Stand-in only | You do it |
 | Your own | Any tool that does these four things can join |  |  |  |
@@ -145,12 +147,12 @@ routes now codex --alone && codex exec "Tidy the tests"
 routes now --json      # yes, likely, check, unknown or no for each, with why, and which to pick
 ```
 
-It puts together what the company allows, the sign-in, the company's own word on whether it may be used now, and what is left. It starts nothing and uses up none of a plan. The shape is [fixed](https://routes.sh/schema/now.json), so you can build on it: [Who can take work now](https://routes.sh/docs/now/).
+It puts together what the company allows, the sign-in, the company's own word on whether it may be used now, and what is left. It starts nothing and uses up none of a plan. It doesn't question you: Claude Code and Codex are asked about their own accounts. The shape is [fixed](https://routes.sh/schema/now.json), so you can build on it: [Who can take work now](https://routes.sh/docs/now/).
 
 Add `--json` to any other question. `routes mcp` is what an AI program starts. In your own app:
 
 ```ts
-import { open } from "routes.sh/open";   // not on npm yet: use ~/.routes/app/dist/open.js
+import { open } from "routes.sh/open";   // npm install routes.sh
 const live = await open();          // the registry that came with it, or the newer copy on this machine
 const a = live.routes.one("opencode-go/key", { model: "glm-5.4", application: "custom", unattended: true, business: false, noExtraSpend: true, mine: [{ tier: "opencode-go-plus" }] });
 if (a.status !== "ready") settle(a.to_confirm);   // each with a code, a question, and who can answer: "app" or "person"

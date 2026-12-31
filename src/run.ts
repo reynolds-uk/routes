@@ -8,11 +8,11 @@ import type { Found } from "./found.ts";
 import type { Routes } from "./index.ts";
 import { month, usd } from "./credits.ts";
 import { fileLedger, memoryLedger, stateFile, type State } from "./ledger.ts";
-import { codexSays, drives, inProgram, plugsLeft, type Runner } from "./programs.ts";
+import { claudeSays, codexSays, drives, inProgram, plugsLeft, type Runner, type Told } from "./programs.ts";
 import { day, HOME, pen, REPO, wrap, type Look } from "./say.ts";
 import { and, heldPlans } from "./short.ts";
 import { left as leastLeft, meters } from "./signals.ts";
-import type { Mine } from "./mine.ts";
+import { known, type Mine } from "./mine.ts";
 import { nameOf } from "./rules.ts";
 import { did } from "./evidence.ts";
 import { hold } from "./writer.ts";
@@ -52,7 +52,9 @@ export function plan(all: Rung[], o: Look, drive: (w: Pick<Way, "route" | "progr
     for (const w of new Map(g.ways.filter((x) => !drive(x) && !(x.pays && open.some((y) => y.route === x.route))).map((y) => [y.route, y])).values()) say(w.plan, "━━○  ", `${plain(w.name)}: ${w.pays ? `${w.program === "codex" ? "Codex needs CODEX_API_KEY" : "Claude Code needs ANTHROPIC_API_KEY"} in your settings for this.` : w.program === "local" ? 'Ollama isn\'t on this machine. Give the command that runs it in "with", under "local".' : `Routes can't start this one by itself. Give it a command in "with".`}`);
     // A plan with a program Routes can start is spoken of through that program, so that nothing is asked twice.
     const can = g.shut.filter(drive), seen = new Set<string>(); for (const x of [...can, ...g.shut.filter((y) => !can.some((z) => z.route.split("/")[0] === y.route.split("/")[0]))]) {
-      const plan_ = x.route.split("/")[0]!; if (seen.has(plan_ + x.why)) continue; seen.add(plan_ + x.why);
+      const plan_ = x.route.split("/")[0]!; // Nothing is asked about a way that Routes couldn't start whatever the answer was.
+      if (x.settle && !drive(x)) { if (!seen.has(plan_)) say(plan_, "━━○  ", `${plain(x.name)}: Routes can't start this one by itself. Give it a command in "with".`); seen.add(plan_); continue; }
+      if (seen.has(plan_ + x.why)) continue; seen.add(plan_ + x.why);
       say(plan_, "━━┫  ", `${plain(x.name)}: ${x.why}${x.until ? x.why.startsWith("It needs you") || x.why.startsWith("It asks for pay") ? " Put that right, then add --again." : ` Opens ${clock(x.until)}.` : ""}`, x.settle ? x.settle.startsWith("accept:") ? `To go on all the same: --accept ${x.settle.slice(7)}, or "accept" in a job file` : `If so, say yes when it asks, or --met ${x.settle}, or "conditions_met" in a job file` : "");
     }
     if (!g.ways.length && !g.shut.length) out.push(c.dim("    None of your plans has it."));
@@ -73,7 +75,10 @@ export async function run(id: string | undefined, x: Ctx): Promise<number> {
   return perform(j, x, dirname(resolve(x.file)));
 }
 /** Asks Codex what is left and whether it may be used now, and keeps the answer. */
-export const noteCodex = async (l: ReturnType<typeof fileLedger>) => { const x = await codexSays(); noteLeft(l, "openai-chatgpt", x.meters, Date.now(), x.may); };
+export const noteCodex = async (l: ReturnType<typeof fileLedger>) => note_(l, "openai-chatgpt", await codexSays());
+const note_ = (l: ReturnType<typeof fileLedger>, plan: string, x: Told) => { const now = Date.now(); noteLeft(l, plan, x.meters, now, x.may); if (x.on !== undefined || x.size) l.change((s) => { (s.told ??= {})[plan] = { ...(x.on === undefined ? {} : { on: x.on }), ...(x.size ? { size: x.size } : {}), at: new Date(now).toISOString() }; }); };
+/** Asks the programs that are signed in here what they know of their own accounts, so that their owner needn't be asked. */
+export const askPrograms = async (l: ReturnType<typeof fileLedger>, found: Found[] = [], only?: string[]) => { const on = (by: string, id: string) => found.some((f) => f.by === by) && (!only || only.includes(id)), [codex, claude] = await Promise.all([on("Codex", "codex") ? codexSays() : undefined, on("Claude Code", "claude-code") ? claudeSays() : undefined]); if (codex) note_(l, "openai-chatgpt", codex); if (claude) note_(l, "anthropic-claude", claude); };
 const named = (m: string) => m.startsWith("program:") ? {} : { model: m };
 /** One job, and what to do if the file doesn't say. */
 export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Promise<number> {
@@ -84,7 +89,7 @@ export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Pr
   if (x.again) ledger.change((s) => { for (const [k, o] of Object.entries(s.out)) if (o.guessed) delete s.out[k]; });
   let job = toJob(x.routes(), j, x.mine);
   const sellers = x.routes().credits?.sellers ?? {}, lost = j.models.filter((m) => { const n = m.replace(/^program:[\w-]+:?/, ""); return n && !n.startsWith("local/") && !x.routes().model(n) && !sellers[n.split("/")[0]!]; }), odd = Object.keys(j.credits ?? {}).filter((s) => !sellers[s]); if (odd.length) { x.note(`  Routes knows no seller called ${and(odd.map((s) => `"${s}"`))}. See the names: routes credits`); return 1; } if (lost.length) { x.note(`  Routes doesn't know ${and(lost.map((m) => `"${m}"`))}. See the names: routes models`); return 1; }
-  if (job.programs!.includes("codex") && x.mine.found?.some((f) => f.by === "Codex")) await noteCodex(ledger);
+  await askPrograms(ledger, x.mine.found, job.programs); x = { ...x, mine: known(x.mine, ledger.read()) }; job = toJob(x.routes(), j, x.mine);
   if (!x.dry && x.ask) job = await settle(job, x, ledger, (w) => drives(w, runner));
   if (x.dry) { const l = ladder(x.routes(), job, ledger); if (x.json) x.say(JSON.stringify(l, null, 2)); else x.say(`\n  ${c.bold(j.id)}${c.dim("  Nothing was run.")}\n\n${plan(l, x.look, (w) => drives(w, runner))}\n`); return l.some((g) => g.ways.some((w) => drives(w, runner))) ? 0 : 75; }
   const task = given ?? (j.task ? (existsSync(join(at, j.task)) ? readFileSync(join(at, j.task), "utf8") : undefined) : process.stdin.isTTY ? undefined : await text(process.stdin));
@@ -169,7 +174,7 @@ export async function left(x: Omit<Ctx, "file" | "dry">, plan_?: string): Promis
     // As a status line in Claude Code: one short line, whatever else was asked.
     const l = leastLeft(m)!; x.say(`${Math.round(l.left * 100)}% left of the ${l.window}${l.resets ? `, starts again ${clock(l.resets)}` : ""}`); return 0;
   }
-  if (x.mine.found?.some((f) => f.by === "Codex")) await noteCodex(ledger); for (const l of plugsLeft()) noteLeft(ledger, l.plan, l.meters);
+  await askPrograms(ledger, x.mine.found); x = { ...x, mine: known(x.mine, ledger.read()) }; for (const l of plugsLeft()) noteLeft(ledger, l.plan, l.meters);
   const rows = leftRows(r, x.mine, ledger.read()); if (x.json) x.say(JSON.stringify(rows, null, 2)); else x.say(rows.length ? `\n${leftLines(rows, x.look)}\n` : `  No plans are known here yet. Say what you pay for: routes mine`); return 0;
 }
 

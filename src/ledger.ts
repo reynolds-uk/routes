@@ -9,10 +9,10 @@ import type { Meter, Signal } from "./signals.ts";
 export interface Out { until: string; why: Signal["kind"]; /** The time was guessed, because none was said. */ guessed?: true }
 export interface Seen { answered: number; limits: number; troubles: number; first: string; last: string }
 export interface Tries { /** The last ten, oldest first: 1 passed the owner's check. */ last: number[]; /** The run it was last tried in. */ run: number }
-export interface State { version: 1; out: Record<string, Out>; left: Record<string, { meters: Meter[]; at: string; /** The company's own yes or no to ordinary use, where its program gives one. */ may?: boolean }>; seen: Record<string, Seen>; kinds: Record<string, { runs: number; models: Record<string, Tries> }>; /** US dollars spent by jobs, by seller and month, as the programs said or as reckoned from the price. */ spent: Record<string, Record<string, number>> }
+export interface State { version: 1; out: Record<string, Out>; left: Record<string, { meters: Meter[]; at: string; /** The company's own yes or no to ordinary use, where its program gives one. */ may?: boolean }>; seen: Record<string, Seen>; kinds: Record<string, { runs: number; models: Record<string, Tries> }>; /** What a program said of the account it is signed in to: whether it can go on past the plan for money, and the size of the plan. */ told?: Record<string, { on?: boolean; size?: string; at: string }>; /** US dollars spent by jobs, by seller and month, as the programs said or as reckoned from the price. */ spent: Record<string, Record<string, number>> }
 export interface Ledger { read(): State; change(f: (s: State) => void): void }
 const blank = (): State => ({ version: 1, out: {}, left: {}, seen: {}, kinds: {}, spent: {} });
-const sound = (v: any): State => { const o = (x: any) => x && typeof x === "object" && !Array.isArray(x) ? x : {}; return v?.version === 1 ? { version: 1, out: o(v.out), left: o(v.left), seen: o(v.seen), kinds: o(v.kinds), spent: o(v.spent) } : blank(); };
+const sound = (v: any): State => { const o = (x: any) => x && typeof x === "object" && !Array.isArray(x) ? x : {}; return v?.version === 1 ? { version: 1, out: o(v.out), left: o(v.left), seen: o(v.seen), kinds: o(v.kinds), spent: o(v.spent), ...(v.told ? { told: o(v.told) } : {}) } : blank(); };
 
 /** Kept only while the app runs. For tests, and for apps that keep their own. */
 export function memoryLedger(s: State = blank()): Ledger { return { read: () => structuredClone(s), change(f) { f(s); } }; }

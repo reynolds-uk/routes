@@ -5,8 +5,8 @@
   "who": "person"
  },
  "tool:on-list": {
-  "say": "The tool is one the company names as supported.",
-  "ask": "Is the tool on the company's supported list?",
+  "say": "The program is one that the plan's maker says may use it.",
+  "ask": "Does the plan's maker name this program as one that may use the plan?",
   "who": "app"
  },
  "app:open-source": {

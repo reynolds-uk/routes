@@ -75,7 +75,7 @@ You can also say it all at once, and it only prints: `routes glm-5.4 in opencode
 
 It also knows plans, and families of models: `routes "OpenCode Go"`, `routes claude`.
 
-Only want one answer, with nothing installed? `curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight`
+Only want one answer, with nothing installed? `curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight`, or with npm, `npx routes.sh glm-5.4 overnight`
 
 ## No AI, only a script?
 

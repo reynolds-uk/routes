@@ -32,7 +32,7 @@ What you say is kept in `~/.routes/mine.json`, on your machine only. Your AI get
 routes now
 ```
 
-[Who can take work now](/docs/now/): which AI on this machine is allowed, signed in and open this minute. Add a program to ask about one, `--alone` for a job with nobody there, `--work` or `--me`, and `--may-spend` if it may cost more than the plan. It ends with `0` when one can and `3` when none is known to be able to, so a script can use it.
+[Who can take work now](/docs/now/): which AI on this machine is allowed, signed in and open this minute. Add a program to ask about one, `--alone` for a job with nobody there, `--work` or `--me`, and `--may-spend` if it may cost more than the plan. It asks the programs and not you. It ends with `0` when one can and `3` when none is known to be able to, so a script can use it.
 
 ## When an AI runs out
 
@@ -148,7 +148,7 @@ A job here must be on a plan you gave to `routes mine`. The same file can hold j
 
 ## How it knows your plans
 
-When you ask what your plans can do, Routes asks the AI programs on this machine which plan they are signed in to, with their own status commands: `claude auth status`, `codex login status` and `opencode auth list`. It takes the name of the plan and nothing else. It reads no key and no email address, saves nothing, and sends nothing. `ROUTES_LOOK=off` stops it.
+When you ask what your plans can do, Routes asks the AI programs on this machine which plan they are signed in to, with their own status commands: `claude auth status`, `codex login status` and `opencode auth list`. Claude Code and Codex are also asked what is left, and whether they can go on past the plan for money: with Claude Code's own `/usage` report, and the way Codex's own editor add-on asks. That uses no model and none of your plan. It takes those facts and the name of the plan. It reads no key and no email address, and sends nothing. What is left is kept in `~/.routes/state.json`. `ROUTES_LOOK=off` stops it.
 
 A program doesn't always say the size of a plan, and being signed in isn't proof that a plan is paid up. So this is used to answer you, and never to call a job ready. `routes mine` is where you say it for certain.
 

@@ -43,6 +43,7 @@
         "as_of": { "type": "string", "maxLength": 40, "description": "When what is left was read." },
         "until": { "type": "string", "maxLength": 40, "description": "With no: when it opens again, if that was said." },
         "may_spend_more": { "enum": ["no", "yes", "unless_set", "unknown"], "description": "Whether it can cost more than the plan." },
+        "goes_on": { "enum": ["yes", "no"], "description": "Whether the account can go on past the plan for money, as its own program says. Left out when it doesn't say." },
         "pays": { "enum": ["by_use"], "description": "Set when this way is charged for each use, on top of any plan. Left out: it is on a plan." },
         "account": { "type": "string", "maxLength": 60, "description": "With pays: the account it is charged to, by its short name, such as anthropic." },
         "settle": {

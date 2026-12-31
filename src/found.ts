@@ -10,9 +10,13 @@ export interface Found { tier: string; by: string }
 const bare = (s: string) => s.replace(/\x1b\[[\d;]*m/g, "");
 /** OpenCode names each sign-in. Only a name that can mean nothing but a subscription counts: a plain API key says nothing about a plan. */
 const OPENCODE: [RegExp, string][] = [[/\bopencode go\b/i, "opencode-go"], [/\bgithub copilot\b/i, "github-copilot"], [/\bz\.?ai coding plan\b/i, "zai-glm-coding-plan"], [/\bkimi for coding\b/i, "kimi-code"], [/\bopenai\b.*\boauth\b/i, "openai-chatgpt"]];
+/** The size, in the program's own words. Claude Code says "max" for Max and for Ultra alike, and tells them apart in `planTier`. Codex says its size when it is asked what is left. */
+const SIZE: Record<string, string> = { max_5x: "anthropic-claude-max", max_20x: "anthropic-claude-ultra" }, CODEX: Record<string, string> = { go: "openai-chatgpt-go", plus: "openai-chatgpt-plus", pro: "openai-chatgpt-pro", prolite: "openai-chatgpt-pro", promax: "openai-chatgpt-pro" };
+/** What was found, with the size put in where the program has said it since. */
+export const sized = (found: Found[], size?: string): Found[] => found.map((f) => f.tier === "plan:openai-chatgpt" && CODEX[size?.replace("_", "") ?? ""] ? { ...f, tier: CODEX[size!.replace("_", "")]! } : f);
 /** What each program's answer means. Nothing recognised is nothing found, never a guess. */
 export const SAYS: { cmd: string[]; by: string; read: (said: string, r: Routes) => string[] }[] = [
-  { cmd: ["claude", "auth", "status", "--json"], by: "Claude Code", read: (s, r) => { let o: any; try { o = JSON.parse(s); } catch { return []; } if (!o?.loggedIn || typeof o.subscriptionType !== "string") return []; const p = r.registry.plans.find((x) => x.id === "anthropic-claude"), t = p?.tiers.find((x) => x.name.toLowerCase() === String(o.subscriptionType).toLowerCase()); return t ? [t.id] : /^(?:pro|max|ultra)/i.test(o.subscriptionType) ? ["plan:anthropic-claude"] : []; } },
+  { cmd: ["claude", "auth", "status", "--json"], by: "Claude Code", read: (s, r) => { let o: any; try { o = JSON.parse(s); } catch { return []; } if (!o?.loggedIn || typeof o.subscriptionType !== "string") return []; const p = r.registry.plans.find((x) => x.id === "anthropic-claude"), t = p?.tiers.find((x) => x.id === SIZE[String(o.planTier)] || (o.subscriptionType !== "max" && x.name.toLowerCase() === String(o.subscriptionType).toLowerCase())); return t ? [t.id] : /^(?:pro|max|ultra)/i.test(o.subscriptionType) ? ["plan:anthropic-claude"] : []; } },
   { cmd: ["codex", "login", "status"], by: "Codex", read: (s) => /using chatgpt/i.test(s) ? ["plan:openai-chatgpt"] : [] },
   { cmd: ["opencode", "auth", "list"], by: "OpenCode", read: (s) => OPENCODE.filter(([re]) => s.split("\n").some((l) => re.test(l))).map(([, id]) => `plan:${id}`) },
 ];

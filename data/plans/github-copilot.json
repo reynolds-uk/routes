@@ -146,11 +146,12 @@
       "name": "Copilot SDK or command line",
       "tools": {
         "is": "limited",
-        "text": "GitHub's own programs and apps built on its SDK.",
-        "source": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate",
-        "read": "2026-12-30",
+        "text": "GitHub's own programs, apps built on its SDK, and OpenCode, which GitHub officially supports.",
+        "source": "https://github.blog/changelog/2026-01-16-github-copilot-now-supports-opencode/",
+        "read": "2026-12-31",
         "names": [
-          "copilot-cli"
+          "copilot-cli",
+          "opencode"
         ],
         "needs": [
           "tool:on-list"
@@ -188,11 +189,11 @@
         "prevent": [
           {
             "by": "person",
-            "where": "GitHub, billing, budgets",
-            "setting": "Additional usage budget",
+            "where": "https://github.com/settings/billing, under Budgets and alerts",
+            "setting": "Budget for AI credits beyond the plan",
             "value": "$0",
             "code": "set:copilot-extra-budget-zero",
-            "ask": "Is GitHub Copilot's additional usage budget $0?"
+            "ask": "With GitHub, is there no budget for AI credits beyond the plan?"
           }
         ]
       },
