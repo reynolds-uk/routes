@@ -85,7 +85,7 @@ An AI opened in your home folder, and not in a project, has everything you own a
 ## What it can't do
 
 - **Move a conversation.** The next AI begins afresh, with the page and the files.
-- **Hear every program.** Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out. Gemini CLI and the chat apps don't tell Routes.
+- **Hear every program.** Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out. [Twenty more](/docs/acp.md) are heard when you begin them with `routes open`. In a window of their own, those and the chat apps don't tell Routes.
 - **Close what is shared.** Codex and OpenCode keep one server in the background for all their windows, so only the task that ran out is ever stopped.
 
 [Works with](/works-with/) says which of this is ready with each tool, and which is in beta.

@@ -1,6 +1,6 @@
 # Command line
 
-Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do`, `routes run`, `routes resume` and `routes rehearse` pass anything on: they give a task to the AI programs you already use.
+Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do`, `routes run`, `routes open`, `routes resume` and `routes rehearse` pass anything on: they give a task to the AI programs you already use.
 
 ## Open it
 
@@ -39,6 +39,7 @@ routes now
 | Type | What it does |
 |---|---|
 | `routes connect` | Let the AIs on this machine say when they run out, and ask Routes for themselves. It shows each change first. Name some to do only those: `routes connect claude codex` |
+| `routes open goose "Fix the tests"` | Work in [one of 20 more agents](/docs/acp.md), in a window that Routes draws, so that it hears when that one runs out |
 | `routes resume` | Go on with what an AI had to leave in this folder, in another. `--with codex` names it. `--dry` shows what it would be given |
 | `routes work` | What happened at each handover and each job: what did it, how long it took, whether it passed your check, and whether you had to step in. `routes work back <its number>` [puts the files back](/docs/protection/) |
 | `routes rehearse` | Move a small made-up job to your real next AI, before it matters. `--with codex` names it |

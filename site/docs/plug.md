@@ -1,6 +1,6 @@
 # Plug in a tool
 
-Any AI tool can take part in a handover: one from a company, an open one, or a harness you built for yourself. **It does four things, and none of them needs our code inside it.** Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes are described in the same form, and pass the same tests.
+Any AI tool can take part in a handover: one from a company, an open one, or a harness you built for yourself. **It does four things, and none of them needs our code inside it.** Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes are described in the same form, and pass the same tests. Does your agent speak the Agent Client Protocol? [Then it may work already](/docs/acp.md).
 
 | It must | How |
 |---|---|

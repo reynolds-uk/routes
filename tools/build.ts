@@ -3,7 +3,7 @@
 // It can't tell whether a fact is TRUE. That takes reading the page; whether a route WORKS takes a real try (data/proof.json).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { SKILL } from "../src/connect.ts";
-import { readmeTable, testing } from "./works.ts";
+import { drivenMd, readmeTable, testing } from "./works.ts";
 import { check } from "../src/schema.ts";
 import { diff, type Ending, type Registry } from "../src/index.ts";
 const KEEP_DAYS = 90;
@@ -80,7 +80,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   mkdirSync(at("v2/"), { recursive: true });
   writeFileSync(at("v2/registry.json"), JSON.stringify(registry) + "\n");
   // The skill, where "npx skills add" looks for it. The same words that `routes connect` puts in.
-  mkdirSync(at("skills/routes/"), { recursive: true }); writeFileSync(at("skills/routes/SKILL.md"), SKILL); { const f = at("README.md"), now = readFileSync(f, "utf8"), next = now.replace(/<!-- tools -->[\s\S]*?<!-- \/tools -->/, () => `<!-- tools -->\n${readmeTable()}\n<!-- /tools -->`); if (next !== now) writeFileSync(f, next); } writeFileSync(at("TESTING.md"), testing());
+  mkdirSync(at("skills/routes/"), { recursive: true }); writeFileSync(at("skills/routes/SKILL.md"), SKILL); { const f = at("README.md"), now = readFileSync(f, "utf8"), next = now.replace(/<!-- tools -->[\s\S]*?<!-- \/tools -->/, () => `<!-- tools -->\n${readmeTable()}\n\n${drivenMd("https://routes.sh/docs/acp/")}\n<!-- /tools -->`).replace(/It holds \d+ plans/, `It holds ${JSON.parse(readFileSync(at("v2/registry.json"), "utf8")).plans.length} plans`); if (next !== now) writeFileSync(f, next); } writeFileSync(at("TESTING.md"), testing());
   const routes = registry.plans.flatMap((p) => p.routes);
   console.log(`${registry.plans.length} plans, ${registry.plans.flatMap((p) => p.tiers).length} tiers, ${routes.length} routes, ${routes.filter((r) => r.proof.state === "tested").length} tested, ${Object.keys(registry.carriers).length} models, ${registry.changes.length} recent changes`);
 }

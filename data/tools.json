@@ -7,10 +7,22 @@
     "no": "Routes has no way to see this yet"
   },
   "parts": [
-    ["ran_out", "Says it has run out"],
-    ["left", "Says what is left"],
-    ["takes_over", "Goes on from a note"],
-    ["stops", "Stops cleanly"]
+    [
+      "ran_out",
+      "Says it has run out"
+    ],
+    [
+      "left",
+      "Says what is left"
+    ],
+    [
+      "takes_over",
+      "Goes on from a note"
+    ],
+    [
+      "stops",
+      "Stops cleanly"
+    ]
   ],
   "status": {
     "ready": "It works with the real tool",
@@ -101,7 +113,7 @@
   "asks_only": [
     {
       "name": "Gemini CLI",
-      "say": "It can ask Routes. Routes can't hear yet when it runs out"
+      "say": "It can ask Routes from its own window. Begun with routes open gemini, it can take work over too, and Routes hears when it runs out. That part is in beta"
     },
     {
       "name": "Any program that speaks MCP",

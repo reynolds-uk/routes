@@ -39,6 +39,14 @@ One between two real accounts has been seen, on 31st December 2026. Codex met th
 
 **Between the real programs, each with a job half done:** `tools/real.ts` installs Claude Code, Codex, OpenCode 1, OpenCode 2, GitHub Copilot, Grok Build and Hermes as anybody would, starts them in a terminal, lets the first run out half way, and has the second finish. Then it checks the work. The first four pass work in every direction, and each of the others both ways with Claude Code and on to the next. Their companies are played by a small server of ours, so there is no account, no model and no cost. It runs on GitHub, on Linux, when the code changes and once a day, with the newest version of each. If one stops working, an issue is opened: [the runs](https://github.com/reynolds-uk/routes/actions/workflows/real.yml). What it can't show is a real plan at its real limit, a Mac, or how good a real model's work is.
 
+## Agents driven by the open protocol
+
+**A half-done job passed both ways with Claude Code, with the real program:** Goose, Kilo Code, Kimi Code, Qwen Code. The same made-up companies, once a day. Qwen Code has also taken over from Goose. Refused, Goose, Kilo Code and Qwen Code went on trying without a word, so what was seen there is that Routes noticed the silence and asked: after 15 seconds here, and after three minutes for a person. Kimi Code said that it was refused, and Routes asked at once.
+
+**The real program answers Routes, and says rightly that nobody is signed in or begins a conversation:** Auggie, Autohand Code, Cline, CodeBuddy, Devin, Dirac, Factory Droid, Gemini CLI, IBM Bob, Junie, Kimchi, Kiro CLI, Mistral Vibe, Muse Code, Qoder CLI, Stakpak. Tried once, on 31st December 2026, on Linux. No job has been done in any of these.
+
+Everything else about them, such as leave being asked, silence, a changed model and words that would alter a terminal, is tested against a small agent of our own: `test/acp.test.ts`.
+
 ## Whole jobs, with `routes do` and `routes run`
 
 Tested with stand-ins for the programs. No way into a plan has a recorded test with a real account yet: [say what worked](https://routes.sh/docs/contribute/).

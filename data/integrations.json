@@ -6,7 +6,7 @@
     ],
     "ask": [
       "Asks Routes",
-      "It can look up which of your AIs may do a job, and what is left. It can't hand work over yet."
+      "It can look up which of your AIs may do a job, and what is left."
     ],
     "native": [
       "Nothing to connect",
@@ -14,20 +14,118 @@
     ]
   },
   "tools": [
-    {"id": "claude", "name": "Claude Code", "depth": "hand_over", "by": "line", "guide": "/docs/claude-code/"},
-    {"id": "codex", "name": "Codex", "depth": "hand_over", "by": "line", "guide": "/docs/codex/"},
-    {"id": "opencode", "name": "OpenCode", "depth": "hand_over", "by": "line", "guide": "/docs/opencode/"},
-    {"id": "copilot", "name": "GitHub Copilot", "depth": "hand_over", "by": "line", "guide": "/docs/copilot/"},
-    {"id": "grok", "name": "Grok Build", "depth": "hand_over", "by": "line", "guide": "/docs/grok-build/"},
-    {"id": "hermes", "name": "Hermes", "depth": "hand_over", "by": "line", "guide": "/docs/hermes/"},
-    {"id": "gemini", "name": "Gemini CLI", "depth": "ask", "by": "line", "guide": "/docs/mcp/"},
-    {"id": "vscode", "name": "VS Code", "depth": "ask", "by": "link", "link": "vscode:mcp/install?{named}", "source": "https://code.visualstudio.com/docs/agent-customization/mcp-servers"},
-    {"id": "kiro", "name": "Kiro", "depth": "ask", "by": "link", "link": "https://kiro.dev/launch/mcp/add?name=routes&config={entry}", "source": "https://kiro.dev/docs/mcp/share/"},
-    {"id": "goose", "name": "Goose", "depth": "ask", "by": "link", "link": "goose://extension?cmd=npx&arg=-y&arg=routes.sh&arg=mcp&id=routes&name=Routes&description={what}", "source": "https://goose-docs.ai/docs/getting-started/using-extensions"},
-    {"id": "lmstudio", "name": "LM Studio", "depth": "ask", "by": "link", "link": "lmstudio://add_mcp?name=routes&config={entry64}", "source": "https://lmstudio.ai/docs/app/mcp/deeplink"},
-    {"id": "script", "name": "A script or a scheduled job", "depth": "native", "by": "native", "code": "routes now --json", "guide": "/docs/now/"},
-    {"id": "library", "name": "Your own app, in Node.js", "depth": "native", "by": "native", "code": "npm install routes.sh", "guide": "/docs/library/"},
-    {"id": "mcp", "name": "Anything that speaks MCP", "depth": "native", "by": "native", "code": "npx -y routes.sh mcp", "guide": "/docs/mcp/"},
-    {"id": "plug", "name": "An AI tool of your own", "depth": "native", "by": "native", "code": "routes plug add mytool.json", "guide": "/docs/plug/"}
+    {
+      "id": "claude",
+      "name": "Claude Code",
+      "depth": "hand_over",
+      "by": "line",
+      "guide": "/docs/claude-code/"
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "depth": "hand_over",
+      "by": "line",
+      "guide": "/docs/codex/"
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "depth": "hand_over",
+      "by": "line",
+      "guide": "/docs/opencode/"
+    },
+    {
+      "id": "copilot",
+      "name": "GitHub Copilot",
+      "depth": "hand_over",
+      "by": "line",
+      "guide": "/docs/copilot/"
+    },
+    {
+      "id": "grok",
+      "name": "Grok Build",
+      "depth": "hand_over",
+      "by": "line",
+      "guide": "/docs/grok-build/"
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes",
+      "depth": "hand_over",
+      "by": "line",
+      "guide": "/docs/hermes/"
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini CLI",
+      "depth": "ask",
+      "by": "line",
+      "guide": "/docs/mcp/"
+    },
+    {
+      "id": "vscode",
+      "name": "VS Code",
+      "depth": "ask",
+      "by": "link",
+      "link": "vscode:mcp/install?{named}",
+      "source": "https://code.visualstudio.com/docs/agent-customization/mcp-servers"
+    },
+    {
+      "id": "kiro",
+      "name": "Kiro",
+      "depth": "ask",
+      "by": "link",
+      "link": "https://kiro.dev/launch/mcp/add?name=routes&config={entry}",
+      "source": "https://kiro.dev/docs/mcp/share/"
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "depth": "ask",
+      "by": "link",
+      "link": "goose://extension?cmd=npx&arg=-y&arg=routes.sh&arg=mcp&id=routes&name=Routes&description={what}",
+      "source": "https://goose-docs.ai/docs/getting-started/using-extensions"
+    },
+    {
+      "id": "lmstudio",
+      "name": "LM Studio",
+      "depth": "ask",
+      "by": "link",
+      "link": "lmstudio://add_mcp?name=routes&config={entry64}",
+      "source": "https://lmstudio.ai/docs/app/mcp/deeplink"
+    },
+    {
+      "id": "script",
+      "name": "A script or a scheduled job",
+      "depth": "native",
+      "by": "native",
+      "code": "routes now --json",
+      "guide": "/docs/now/"
+    },
+    {
+      "id": "library",
+      "name": "Your own app, in Node.js",
+      "depth": "native",
+      "by": "native",
+      "code": "npm install routes.sh",
+      "guide": "/docs/library/"
+    },
+    {
+      "id": "mcp",
+      "name": "Anything that speaks MCP",
+      "depth": "native",
+      "by": "native",
+      "code": "npx -y routes.sh mcp",
+      "guide": "/docs/mcp/"
+    },
+    {
+      "id": "plug",
+      "name": "An AI tool of your own",
+      "depth": "native",
+      "by": "native",
+      "code": "routes plug add mytool.json",
+      "guide": "/docs/plug/"
+    }
   ]
 }
