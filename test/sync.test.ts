@@ -64,3 +64,8 @@ test("one version, and the pages a plug or a tool needs are really there", () =>
   assert.equal(reg.software, pkg.version); assert.ok(page("index.html").includes(`"softwareVersion":"${pkg.version}"`)); assert.match(help, new RegExp(`^routes ${pkg.version.replaceAll(".", "\\.")}`)); assert.deepEqual(JSON.parse(page("schema/plug.json")), JSON.parse(read("schema/plug.schema.json"))); assert.deepEqual(JSON.parse(page("v2/tools.json")).tools.map((t: any) => t.id), OURS.map((p) => p.id));
   const eg = JSON.parse(/```json\n([\s\S]*?)```/.exec(read("site/docs/plug.md"))![1]!); return import("../src/plugs.ts").then(({ wrong }) => assert.deepEqual(wrong(eg), []));
 });
+test("nobody is sent to the npm package called routes, which isn't ours", () => {
+  // Ours is routes.sh. Somebody else has held "routes" since 2011, so an import or an install by that name would fetch their code.
+  for (const [where, text] of [["README", read("README.md")], ["help", help], ["skill", SKILL], ...[...site].filter(([f]) => /\.(html|md|txt)$/.test(f)).map(([f, t]) => [f, String(t)])] as [string, string][]) { const t = text.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/<[^>]+>/g, ""); assert.ok(!/from\s+["']routes["'/]|(?:npm (?:i|install|add)|npx)(?: -\S+)* routes(?![.\w-])/.test(t), where); }
+  assert.match(page("index.html").replace(/&quot;/g, '"'), /from "routes\.sh\/open"/); assert.equal(pkg.name, "routes.sh"); assert.ok(pkg.exports["./open"]);
+});
