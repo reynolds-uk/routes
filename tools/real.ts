@@ -1,7 +1,7 @@
 // Whole handovers between the real programs: Claude Code, Codex and OpenCode as anybody installs them, in a terminal of their own, with a job half done.
 // Their companies are played by a small server here, so there is no account, no model and no cost. What the "AI" says is written down below; everything else,
 // from hearing the limit to closing one and starting the next, is the real thing. Linux only. Usage: node tools/real.ts [claude-code:codex ...] [--show]
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
@@ -14,7 +14,7 @@ const version = (cmd: string) => /\d+\.\d+\.\d+/.exec(spawnSync(cmd, ["--version
 
 // ── The companies ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Who has run out, and how many things each has done. */
-let serial = 0;
+let serial = 0, inside = "";
 const play = { out: "", did: {} as Record<string, number>, calls: [] as string[], told: {} as Record<string, string> };
 const HALF = `cat > price.mjs <<'EOF'\n// Prices are in pence.\nexport const total = (items) => items.reduce((sum, i) => sum + i.price * i.count, 0);\nEOF`;
 const REST = `cat >> price.mjs <<'EOF'\nexport const withDelivery = (items) => { const t = total(items); return t < 5000 ? t + 399 : t; };\nEOF`;
@@ -24,7 +24,7 @@ const sse = (s: ServerResponse, l: any[], named = true) => { s.writeHead(200, { 
 const json = (s: ServerResponse, code: number, o: unknown, h: Record<string, string> = {}) => { s.writeHead(code, { "content-type": "application/json", ...h }); s.end(JSON.stringify(o)); };
 const soon = () => Math.floor(Date.now() / 1000) + 7200;
 const server = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d; }); q.on("end", () => {
-  const url = q.url ?? "", o = (() => { try { return JSON.parse(b); } catch { return {}; } })(), names: string[] = [...(o.tools ?? []), ...(Array.isArray(o.input) ? o.input : []).filter((i: any) => i.type === "additional_tools").flatMap((i: any) => i.tools)].map((t: any) => t.name ?? t.function?.name ?? t.type); play.calls.push(`${q.method} ${url} ${o.model ?? ""} [${names.slice(0, 40).join(" ")}]`);
+  const url = q.url ?? "", o = (() => { try { return JSON.parse(b); } catch { return {}; } })(), names: string[] = [...(o.tools ?? []), ...(Array.isArray(o.input) ? o.input : []).filter((i: any) => i.type === "additional_tools").flatMap((i: any) => i.tools)].flatMap((t: any) => t.type === "namespace" ? (t.tools ?? []).map((y: any) => ({ ...y, in: t.name })) : [t]).map((t: any) => { if (t.in && t.name === "exec") inside = t.in; return t.name ?? t.function?.name ?? t.type; }); play.calls.push(`${q.method} ${url} ${o.model ?? ""} [${names.slice(0, 40).join(" ")}]`);
   const id = `x${++serial}`, tool = names.find((n) => /^(?:Bash|bash|shell|exec_command|shell_command)$/.test(n));
   if (/\/messages(?:\?|$)/.test(url)) { // Anthropic
     const start = { type: "message_start", message: { id, type: "message", role: "assistant", model: o.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 9, output_tokens: 1 } } }, done = (r: string) => [{ type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: r, stop_sequence: null }, usage: { output_tokens: 9 } }, { type: "message_stop" }], text = (t: string) => sse(s, [start, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: t } }, ...done("end_turn")]);
@@ -36,7 +36,7 @@ const server = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d
     if (q.method === "GET") return json(s, 426, {}); const base = { id: `resp_${id}`, object: "response", created_at: soon(), model: o.model, output: [] as any[] }, end = (items: any[]) => sse(s, [{ type: "response.created", response: { ...base, status: "in_progress" } }, ...items.map((item, i) => ({ type: "response.output_item.done", output_index: i, item })), { type: "response.completed", response: { ...base, status: "completed", output: items, usage: { input_tokens: 9, input_tokens_details: { cached_tokens: 0 }, output_tokens: 9, output_tokens_details: { reasoning_tokens: 0 }, total_tokens: 18 } } }]), text = (t: string) => end([{ type: "message", id: `msg_${id}`, role: "assistant", status: "completed", content: [{ type: "output_text", text: t, annotations: [] }] }]);
     const code = !tool && names.includes("exec"); if (!tool && !code) return text("ok"); const x = next("codex", (b.match(/"type":"(?:function_call_output|custom_tool_call_output|local_shell_call_output)"/g) ?? []).length); play.did.codex = (play.did.codex ?? 0) + 1; play.told.codex = b;
     if (!x) return json(s, 429, { error: { type: "usage_limit_reached", message: "The usage limit has been reached", plan_type: "plus", resets_at: soon() } }); if ("say" in x) return text(x.say);
-    return end([code ? { type: "custom_tool_call", id: `ctc_${id}`, call_id: `call_${id}`, name: "exec", input: `text(await tools.exec_command({ cmd: ${JSON.stringify(x.run)} }))` } : { type: "function_call", id: `fc_${id}`, call_id: `call_${id}`, name: tool, arguments: JSON.stringify(tool === "shell" ? { command: ["bash", "-lc", x.run] } : tool === "shell_command" ? { command: x.run } : { cmd: x.run }) }]);
+    return end([code ? { type: "custom_tool_call", id: `ctc_${id}`, call_id: `call_${id}`, name: "exec", ...(inside ? { namespace: inside } : {}), input: `text(await tools.exec_command({ cmd: ${JSON.stringify(x.run)} }))` } : { type: "function_call", id: `fc_${id}`, call_id: `call_${id}`, name: tool, arguments: JSON.stringify(tool === "shell" ? { command: ["bash", "-lc", x.run] } : tool === "shell_command" ? { command: x.run } : { cmd: x.run }) }]);
   }
   if (/\/chat\/completions/.test(url)) { // A seller that speaks the common form
     const part = (delta: object, finish: string | null = null) => ({ id, object: "chat.completion.chunk", created: soon(), model: o.model, choices: [{ index: 0, delta, finish_reason: finish }] }), text = (t: string) => sse(s, [part({ role: "assistant", content: t }), part({}, "stop"), "[DONE]"], false);
@@ -101,11 +101,13 @@ async function handover(from: string, to: string): Promise<{ steps: Step[]; log:
 }
 
 // ── What each says is left ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** The server above can only answer while this isn't standing still, so here it doesn't. */
+const run = (cmd: string, args: string[], m: Machine) => new Promise<{ stdout: string; stderr: string }>((f) => { const p = spawn(cmd, args, { cwd: m.dir, env: m.env, stdio: ["ignore", "pipe", "pipe"] }), o = { stdout: "", stderr: "" }, t = setTimeout(() => p.kill("SIGKILL"), 60_000); p.stdout.on("data", (d) => { o.stdout += d; }); p.stderr.on("data", (d) => { o.stderr += d; }); p.on("close", () => { clearTimeout(t); f(o); }); });
 /** OpenCode 2, signed in to its Console with Go. The server above says 25% is used. */
 async function left(program: string): Promise<{ steps: Step[]; log: string }> {
   const m = machine(), steps: Step[] = [], log: string[] = []; play.out = ""; play.calls = [];
-  if (program === "opencode") { const f = join(m.home, "console.json"); writeFileSync(f, JSON.stringify([{ id: "cred_1", integrationID: "opencode", label: "Ours", active: true, value: { type: "key", key: "nobody", metadata: { server: `${AT}/console`, orgID: "wrk_1", orgName: "Ours" } } }])); for (const a of [["auth", "import", f], ["auth", "list"], ["service", "stop"], ["auth", "--standalone", "list"], ["api", "--standalone", "experimental.usage.limits"]]) { const t = Date.now(), r = spawnSync("opencode", a, { cwd: m.dir, env: m.env, encoding: "utf8", timeout: 40_000 }); log.push(`$ opencode ${a.join(" ")}  [${Date.now() - t} ms]`, r.stdout, r.stderr); } }
-  const r = m.routes("left"); log.push(r.out, readdirSync(join(m.home, ".routes")).join(" ")); steps.push({ step: `${program} said that 25% of its 5 hours is used`, ok: /75%/.test(r.out) });
+  if (program === "opencode") { const f = join(m.home, "console.json"); writeFileSync(f, JSON.stringify([{ id: "cred_1", integrationID: "opencode", label: "Ours", active: true, value: { type: "key", key: "nobody", metadata: { server: `${AT}/console`, orgID: "wrk_1", orgName: "Ours" } } }])); for (const a of [["auth", "import", f], ["auth", "list"], ["service", "stop"], ["auth", "--standalone", "list"], ["api", "--standalone", "experimental.usage.limits"]]) { const t = Date.now(), r = await run("opencode", a, m); log.push(`$ opencode ${a.join(" ")}  [${Date.now() - t} ms]`, r.stdout, r.stderr); } }
+  const u = await run(process.execPath, [CLI, "left"], m), r = { out: `${u.stdout}${u.stderr}` }; log.push(r.out, readdirSync(join(m.home, ".routes")).join(" ")); steps.push({ step: `${program} said that 25% of its 5 hours is used`, ok: /75%/.test(r.out) });
   if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !/serve --service/.test(spawnSync("sh", ["-c", `for p in /proc/[0-9]*; do grep -qz "HOME=${m.home}$" $p/environ 2>/dev/null && tr '\\0' ' ' < $p/cmdline; done`], { encoding: "utf8" }).stdout) });
   tidy(m); log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
 }
