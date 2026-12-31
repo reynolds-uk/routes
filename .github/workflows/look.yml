@@ -4,17 +4,23 @@ permissions: { contents: read }
 concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
-    runs-on: macos-latest
-    timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { part: ["handover quiet", "site sync person", "out resume writer three"] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
-      - env: { PART: "${{ matrix.part }}" }
-        shell: bash
+      - shell: bash
         run: |
-          set +e +o pipefail; npm install --silent --no-save typescript @types/node; ls test/*.test.ts | tr "\n" " "; echo
-          L="$PART"; if [ "$PART" = rest ]; then L=$(ls test/*.test.ts | sed -E 's#test/(.*)\.test\.ts#\1#' | grep -vxE "acp|advice|answers|carry|connect|handover|local|mine|now|open|out|person|phone|quiet|run|screen|service|signals|site|speed|story|sync|three|told|byuse"); fi
-          for n in $L; do f=test/$n.test.ts; [ -f $f ] || continue; t=$SECONDS; perl -e 'alarm 240; exec @ARGV' node --test --test-reporter=spec --test-timeout=50000 --test-force-exit $f > /tmp/o.txt 2>&1; echo "== $f $((SECONDS-t))s"; grep -E "^\s*(✔|✖)|AssertionError|Error:|^\s+[+-] |expected|actual|^\s+at .*test/" /tmp/o.txt | cut -c1-260 | head -70; done; true
+          set +e +o pipefail
+          npm install --silent --prefix /tmp/tools @github/copilot @xai-official/grok @openai/codex opencode-ai @opencode/cli
+          curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive --skip-browser --skip-computer-use --no-gateway-service > /tmp/hermes.txt 2>&1
+          export PATH="/tmp/tools/node_modules/.bin:$HOME/.local/bin:$PATH"
+          echo "#### copilot"; copilot --version; copilot help config 2>&1 | grep -iE -A3 "status|footer|usage|quota" | head -60; copilot help commands 2>&1 | grep -iE "usage|status|quota|limit" | head
+          D=$(dirname $(readlink -f /tmp/tools/node_modules/.bin/copilot)); ls $D | head -40
+          grep -rhoE '"?statusLine"?[^;]{0,200}' $D --include=*.js --include=*.json --include=*.d.ts 2>/dev/null | cut -c1-260 | sort -u | head -12
+          grep -rhoE 'account\.(getQuota|get_quota)[^;]{0,200}|quotaSnapshots?[^;]{0,220}' $D --include=*.js --include=*.d.ts --include=*.json 2>/dev/null | cut -c1-300 | sort -u | head -14
+          echo "#### grok"; grok --version; grok --help 2>&1 | head -60; grok help 2>&1 | grep -iE "usage|status|limit" ; G=$(readlink -f /tmp/tools/node_modules/.bin/grok); ls -la $(dirname $G) | head -20
+          for f in $(find /tmp/tools/node_modules/@xai-official -type f -size +1M | head -3); do echo "== $f"; strings -n 6 $f | grep -iE "statusline|status_line|status-line|/usage|usage_limit|rate_limits|credits_remaining|weekly" | sort -u | cut -c1-220 | head -50; done
+          echo "#### hermes"; hermes --version; hermes --help 2>&1 | head -70; hermes usage --help 2>&1 | head -20; hermes status --help 2>&1 | head; H=$(find $HOME/.hermes $HOME/.local -name "hermes_cli" -maxdepth 8 -type d 2>/dev/null | head -1); echo $H; grep -rniE "status_?line|account_usage|rate_limit_remaining|usage_window|used_percent" $H/.. --include=*.py 2>/dev/null | cut -c1-230 | head -50
+          echo "#### codex"; codex --version; strings -n 6 $(find /tmp/tools/node_modules/@openai -type f -size +5M | head -1) | grep -E "^status_line|status_line|tui.status" | sort -u | head -10
+          true
