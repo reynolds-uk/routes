@@ -85,3 +85,7 @@ test("a reader that stops early, as in `| head`, is no fault", () => {
   const x = spawnSync("bash", ["-c", 'set -o pipefail; for i in 1 2 3 4 5; do "$0" "$1" plans | head -1; "$0" "$1" check_use model=glm-5.4 | head -c 10; done', process.execPath, fileURLToPath(new URL("../src/cli.ts", import.meta.url))], { encoding: "utf8", env: { ...process.env, ROUTES_HOME: `/tmp/routes-head-${process.pid}`, ROUTES_ADDRESS: "off", ROUTES_LOOK: "off" } });
   assert.doesNotMatch(x.stderr, /EPIPE|Error/); assert.equal(x.status, 0);
 });
+test("on Windows, where moving work isn't built, it says so at once and names what does work", () => {
+  const h = home(), as = (...a: string[]) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "--import", `data:text/javascript,Object.defineProperty(process,"platform",{value:"win32"})`, fileURLToPath(new URL("../src/cli.ts", import.meta.url)), ...a], { env: { ...process.env, HOME: h, ROUTES_HOME: join(h, ".routes") }, encoding: "utf8", timeout: 30_000 });
+  for (const w of ["connect", "resume", "do", "rehearse"]) { const r = as(w); assert.notEqual(r.status, 0, w); assert.match(r.stdout + r.stderr, /doesn't work on Windows yet/, w); assert.match(r.stdout + r.stderr, /routes mine/, w); } assert.doesNotMatch(as("--help").stdout, /doesn't work on Windows/);
+});

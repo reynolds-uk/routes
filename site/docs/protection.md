@@ -44,6 +44,14 @@ The record holds the names of programs and the folder, times, counts, the names 
 
 **Looking back** reads the first program's own record of the talk, where that program keeps it. Routes makes no copy of it. An AI only gets it in the same folder, and only for work that you let it carry on. Keys are blanked, as far as they can be recognised.
 
+## Show one
+
+```sh by-hand
+routes work share
+```
+
+It makes a picture of your last handover and opens it in your browser: which AI ran out, which carried on, how long it took, and whether your check passed. With a number, it takes that one. Save the picture or copy the words, and post them if you like. **Routes sends nothing,** and the picture holds no name of your project or your files, and none of the work.
+
 ## Rehearse it
 
 ```sh by-hand

@@ -16,6 +16,7 @@ import { oddModel } from "./programs.ts";
 import { clock, type Ctx } from "./run.ts";
 import { putBack } from "./safe.ts";
 import { day, HOME, pen, wrap } from "./say.ts";
+import { share, shown } from "./share.ts";
 import { telling } from "./tell.ts";
 import { event, note, seen, times, work, works, type Event, type Work } from "./work.ts";
 import { background, hold, others, processes } from "./writer.ts";
@@ -27,9 +28,10 @@ export const told = (w: Work, e: Event): string => { const who = e.who ? nameOf(
 const at = (t: string) => { const d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":"); };
 export const story = (w: Work, x: Pick<Ctx, "look">) => { const c = pen(x.look), t = times(w); return `\n  ${c.bold(`${nameOf(w.from)} to ${w.to ? nameOf(w.to) : "nobody yet"}`)}, in ${basename(w.folder)}, on ${day(w.events[0]?.at ?? "")}${w.rehearsal ? ". A rehearsal" : ""}\n\n${w.events.map((e) => `  ${c.dim(at(e.at))}  ${wrap(told(w, e), x.look.width - 12, " ".repeat(12))}`).join("\n")}\n${w.since || w.check ? `\n  ${wrap(short(w), x.look.width - 2, "  ")}\n` : ""}${t.to_start !== undefined ? `  From ${w.events.some((e) => e.what === "yes") ? "the yes" : "the end of one"} to ${w.events.some((e) => e.what === "yes") ? "its start" : "the start of the next"}: ${t.to_start} seconds.${t.to_work !== undefined ? ` To the first thing it did: ${t.to_work} more.` : ""}\n` : ""}${w.copy?.left_out.length ? `  ${wrap(`Not in the copy: ${w.copy.left_out.map((l) => `${l.name} (${l.why})`).join(", ")}.`, x.look.width - 2, "  ")}\n` : ""}`; };
 
-/** `routes work [id]`, `routes work back <id>`. */
+/** `routes work [id]`, `routes work back <id>`, `routes work share [id]`. */
 export async function showWork(rest: string[], x: Ctx): Promise<number> {
-  const c = pen(x.look), back = rest[0] === "back", id = back ? rest[1] : rest[0];
+  const c = pen(x.look), back = rest[0] === "back", post = rest[0] === "share", id = back ? rest[1] : post ? rest[1] ?? works().find(shown)?.id : rest[0];
+  if (!id && post) { x.note("  There is no handover to show here yet. To see one before it matters: routes rehearse"); return 1; }
   if (!id && !back) {
     const l = works(), jobs = jobsDone().reverse(), all = evidence(), mins = (n?: number) => n === undefined ? "" : n < 1 ? ", under a minute" : `, ${Math.round(n)} minute${Math.round(n) === 1 ? "" : "s"}`; if (x.json) { x.say(JSON.stringify({ handovers: l, evidence: all, counts: sums(all) }, null, 2)); return 0; } if (!l.length && !jobs.length) { x.say("  No handover has happened here yet, and no job. To see one before it matters: routes rehearse"); return 0; }
     const at = (d: string) => `${day(d)}, ${clock(d).slice(0, 5)}`, SAY: Record<string, string> = { passed: ". Check passed", not_passed: ". Check not passed", none: "" }, END: Record<string, string> = { done: "", not_good_enough: ". None passed the check", no_way_open: ". No way was open", nothing_allowed: ". Nothing was allowed", stopped: ". Stopped", not_known: "" };
@@ -38,6 +40,11 @@ export async function showWork(rest: string[], x: Ctx): Promise<number> {
       ...(all.some((d) => d.program) ? ["", `  ${c.bold("By your own check, on this machine")}`, ...sums(all).map((s) => `  ${nameOf(s.program).padEnd(14)}${s.checked ? `passed ${s.passed} of ${s.checked}` : "never checked"}${mins(s.minutes).replace(", ", ", about ").replace("about under", "under")}${s.asked ? `, and you were asked ${s.asked} time${s.asked === 1 ? "" : "s"}` : ", and you were never asked"}`), `  ${c.dim("Counts, not a verdict: different work is a different test.")}`] : []), "", ...(l.length ? [`  One handover, step by step: ${c.bold("routes work <its number>")}`, ""] : [])].join("\n")); return 0;
   }
   const w = id ? work(id) : undefined; if (!w) { x.note(`  ${id ? `No handover called "${id}" is known here.` : "Say which: routes work back <its number>."} All of them: routes work`); return 1; }
+  if (post) { // A picture for its owner to post, or not. It is made here and sent nowhere.
+    const s = share(w); if (!s) { x.note(`  Nothing was seen of ${w.to ? nameOf(w.to) : "a second AI"} at work in that one, so there is nothing to show.`); return 1; } if (x.json) { x.say(JSON.stringify(s)); return 0; }
+    x.say(`\n  ${c.bold("A picture of that handover, for you to post if you like.")}\n  ${s.file}\n\n  ${wrap(s.text, x.look.width - 4, "  ")}\n\n  ${c.dim(wrap("Nothing has been sent. It holds no name of your project or your files, and none of the work.", x.look.width - 4, "  "))}\n`);
+    if (x.ask) { const b = spawn(process.platform === "darwin" ? "open" : "xdg-open", [s.file], { stdio: "ignore", detached: true }); b.on("error", () => {}); b.unref(); } return 0;
+  }
   if (!back) { x.say(x.json ? JSON.stringify(w, null, 2) : story(w, x)); return 0; }
   if (!w.copy || w.copy.kind === "none") { x.note("  No copy of the files was made then, so there is nothing to put back."); return 1; }
   const own = hold(w.folder, "routes", `back-${w.id}`); if ("held" in own) { x.note(`  ${own.held.program && own.held.program !== "routes" ? nameOf(own.held.program) : "Another job"} is at work in that folder. When it has ended, ask again.`); return 75; }

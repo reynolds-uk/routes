@@ -68,7 +68,7 @@ When an AI runs out
   routes resume                     go on, in another AI, with what one had to leave
   routes open goose "Fix the tests" work in an agent that speaks the open protocol (ACP), so that Routes hears when it runs out
   routes recall "the login error"   look through what an earlier AI said and tried in this folder
-  routes work                       what happened at each handover; routes work back <number> puts the files back
+  routes work                       what happened at each handover; routes work back <number> puts the files back, routes work share makes a picture to post
   routes rules                      what happens here when one runs out, and changing it
   routes tell                       how you are told: on this computer, and on your phone
   routes rehearse                   try a handover on a small made-up job, before it matters
@@ -194,6 +194,7 @@ if (word === "mcp" && (!once || npx)) {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
+else if (process.platform === "win32" && ["connect", "run", "do", "open", "resume", "tell", "rehearse"].includes(word)) stop(`  Moving work from one AI to another doesn't work on Windows yet, only on macOS and Linux.\n  These do work here: routes mine, routes now, routes advice, routes left, and looking up a plan or a model.`);
 else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "open", "resume", "tell", "rules", "work", "plug", "rehearse"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });

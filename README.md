@@ -17,7 +17,7 @@ Claude Code hits its limit in the middle of a job. Routes hears it, and asks whe
 [routes.sh](https://routes.sh) · [My AI](https://routes.sh/my-ai/) · [How it works](https://routes.sh/docs/how-it-works/) · [Connect](https://routes.sh/connect/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
 ```sh
-curl -fsSL https://routes.sh/install | sh     # macOS or Linux, Node.js 22.18 or later
+curl -fsSL https://routes.sh/install | sh     # macOS or Linux (not Windows yet), Node.js 22.18 or later
 routes mine                                   # what you have, and what you can do with it
 routes connect                                # let your AIs say when they run out
 routes rehearse                               # try a handover on a small made-up job
@@ -132,7 +132,7 @@ Those settings count only once you have agreed to them on your machine. A projec
 | `routes resume` | Go on, in another AI, with what one had to leave |
 | `routes open goose "Fix the tests"` | Work in one of 20 more agents, so that Routes hears when it runs out |
 | `routes recall "the login error"` | Look through what an earlier AI said, ran and decided in this folder |
-| `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too |
+| `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too, and `routes work share` makes a picture of a handover for you to post |
 | `routes rules` | What happens here when one runs out: tell me, ask me, or go on |
 | `routes tell` | How you are told, on your computer and your phone, and whether you can say yes from there |
 | `routes rehearse`, `routes doctor` | Try a handover before it matters, and see what is ready here |
