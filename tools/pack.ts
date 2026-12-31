@@ -49,6 +49,7 @@ export const installer = (from: string, sha256: string) => `#!/bin/sh
 # Installs Routes for you alone: no sudo, nothing outside your home folder. Read it first if you like; it's short.
 #   program   ~/.routes/app
 #   command   ~/.local/bin/routes
+# To connect the AI tools you use as well, name them: curl -fsSL ${from}/install | sh -s -- claude codex opencode
 # To take it all away: routes disconnect && rm -rf ~/.routes ~/.local/bin/routes
 set -eu
 main() {
@@ -61,6 +62,16 @@ ${fetching("installed")}  mkdir -p "$home" "$bin"
   mv "$tmp/routes" "$home/app"
   ln -sf "$home/app/dist/cli.js" "$bin/routes"
   case ":$PATH:" in *":$bin:"*) r="routes" ;; *) r="~/.local/bin/routes" ;; esac
+  # Somebody named their AI tools, as in: sh -s -- claude codex. Those that are here are connected, and each change is listed. The rest are passed over.
+  if [ $# -gt 0 ]; then
+    "$bin/routes" connect --yes "$@" </dev/null || true
+    echo
+    echo "  To see that all is well, type:  $r doctor"
+    echo "  To try it on a small made-up job:  $r rehearse"
+    echo
+    [ "$r" = routes ] || echo "  To type only 'routes', add ~/.local/bin to your PATH."
+    return 0
+  fi
   # Somebody is there and this is a first install: open it for them. An update, a script or an AI only gets the words below.
   if [ -z "\${ROUTES_FROM:-}" ] && [ -z "\${CI:-}" ] && [ -z "\${ROUTES_QUIET:-}" ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then "$bin/routes" </dev/tty || true; fi
   echo

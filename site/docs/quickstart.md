@@ -22,6 +22,8 @@ Tick what you pay for with the space bar. Plans that Claude Code, Codex or OpenC
 
 ## 3. Connect your AIs
 
+To install and connect in one go, [tick your tools](/connect/) and copy the line it makes.
+
 ```sh by-hand
 routes connect
 ```

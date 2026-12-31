@@ -10,6 +10,7 @@ import { sound } from "../src/credits.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 import { build, serve } from "../tools/site.ts";
+import { JOINS, linkOf } from "../tools/connect-page.ts";
 import { entries, RULES } from "../tools/rules.ts";
 import { createHash } from "node:crypto";
 import { allowanceWords, changesHtml, COLOURS, day, STATUS, SPEND, TRAIT, useHtml, ways } from "../site/view.js";
@@ -20,8 +21,10 @@ const text = (m: Map<string, string | Buffer>) => new Map([...m].filter((x): x i
 const all = build(registry, false, now), files = text(all), html = [...files].filter(([p]) => p.endsWith(".html")), guides = readdirSync(join(root, "site/docs")).map((f) => [f, readFileSync(join(root, "site/docs", f), "utf8")] as const);
 
 test("every link on every page, and in every plain page, leads somewhere", () => {
+  // A link that opens an app on the reader's own machine leads out of the site. Only those in the list, letter for letter, on the one page they belong to.
+  const opens = new Set(JOINS.tools.filter((t) => t.by === "link").map((t) => linkOf(t).replaceAll("&", "&amp;")));
   const there = (u: string, from: string) => { const [path = "", hash] = u.split("#"), p = path.split("?")[0]!, f = !p ? from : p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : p.slice(1); assert.ok(all.has(f), `${from} -> ${u}`); if (hash && f.endsWith(".html") && !f.startsWith("playground")) assert.ok(files.get(f)!.includes(`id="${hash}"`), `${from} -> ${u}`); };
-  for (const [p, b] of html) for (const [, u] of b.matchAll(/(?:href|src|data-md)="([^"]+)"/g)) if (!u!.startsWith("https://")) there(u!, p);
+  for (const [p, b] of html) for (const [, u] of b.matchAll(/(?:href|src|data-md)="([^"]+)"/g)) if (!u!.startsWith("https://") && !(p === "connect/index.html" && opens.has(u!))) there(u!, p);
   for (const [p, b] of files) if (/\.(md|txt)$/.test(p)) for (const [, u] of b.matchAll(/\]\((\/[^)]+)\)/g)) there(u!, p);
   for (const [, , u] of JSON.parse(files.get("search.json")!)) there(u, "search.json");
 });

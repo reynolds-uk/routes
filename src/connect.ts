@@ -100,8 +100,15 @@ function listen(p: Place, id: string, on: boolean): Step[] {
 export const trusted = (p: Place): number => { let t = ""; try { t = readFileSync(join(p.home, ".codex/config.toml"), "utf8"); } catch { return 0; } return ["post_model_request", "user_prompt_submit", "post_tool_use"].filter((e) => new RegExp(`hooks\\.json:${e}:\\d+:\\d+"\\s*(?:\\]\\s*\\n(?:(?!\\s*\\[).*\\n)*?\\s*|=\\s*\\{[^}\\n]*|\\.)trusted_hash\\s*=`).test(t)).length; };
 export const listening = (p: Place, id: string) => { const f = join(p.home, { claude: ".claude/settings.json", codex: ".codex/hooks.json", opencode: ".config/opencode/plugins/routes.js" }[id] ?? "none"); return existsSync(f) && LISTENER.test(readFileSync(f, "utf8")); };
 
+/** Every program that Routes knows how to connect, by the word that is typed for it. */
+export const CAN: [string, string][] = [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Grok Build (Cursor)"], ["grok", "Grok Build"]];
+/** Which of the words somebody gave are here, which aren't, and which mean nothing to Routes. The same tool under its longer name is the same tool. */
+export function wanted(p: Place, words: string[]): { here: string[]; away: string[]; odd: string[] } {
+  const l = [...new Set(words.map((w) => ({ "claude-code": "claude", "grok-build": "grok", "gemini-cli": "gemini" } as Record<string, string>)[w.toLowerCase()] ?? w.toLowerCase()))], here = found(p).map((f) => f.id), known = l.filter((w) => CAN.some(([id]) => id === w));
+  return { here: known.filter((w) => here.includes(w)), away: known.filter((w) => !here.includes(w)).map((w) => CAN.find(([id]) => id === w)![1]), odd: l.filter((w) => !known.includes(w)) };
+}
 export function found(p: Place) {
-  return [["claude", "Claude Code"], ["opencode", "OpenCode"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["cursor", "Grok Build (Cursor)"], ["grok", "Grok Build"]].filter(([cmd]) => has(p, cmd!) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
+  return CAN.filter(([cmd]) => has(p, cmd!) || (cmd === "cursor" && existsSync(join(p.home, ".cursor")))).map(([id, name]) => ({ id: id!, name: name! }));
 }
 export function connect(p: Place, only?: string[]): Step[] {
   const on = found(p).filter((f) => !only?.length || only.includes(f.id)), is = (id: string) => on.some((f) => f.id === id), // An older entry by the same name is put right, not left pointing at something that has gone.

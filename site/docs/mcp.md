@@ -4,6 +4,8 @@ Routes speaks the Model Context Protocol (MCP), over the program's own input and
 
 ## The quick way
 
+[Connect](/connect/) has a line for the tools you use, and links that add Routes to VS Code, Kiro, Goose and LM Studio with a click.
+
 `routes connect` adds it to Claude Code, OpenCode, Codex, Gemini CLI and Grok Build when it finds them. For any other, use the settings below. Claude Code, OpenCode and Codex are also set to [tell Routes when they run out](/docs/when-it-runs-out/).
 
 ## The settings

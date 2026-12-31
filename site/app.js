@@ -99,6 +99,9 @@ const near = (el, q, go) => { if (q !== ".try-check" || query.get("model") || el
 const failed = (el) => (e) => { console.error(e); el.insertAdjacentHTML("beforeend", '<p class="warn">The engine didn\'t load, so this can\'t answer just now. The rest of the page is still good.</p>'); };
 for (const [q, f] of [[".try-check", check], [".try-like", like], [".try-side", side], [".try-play", play], [".try-mine", mine]]) for (const el of $$(q)) near(el, q, () => f(el).catch(failed(el)));
 
+// The Connect page: one line, made for exactly the tools that are ticked
+const join = $(".join"); if (join) { const at = $("#join-line"), draw = () => { const l = $$("input:checked", join).map((x) => x.value), t = `curl -fsSL https://routes.sh/install | sh${l.length ? ` -s -- ${l.join(" ")}` : ""}`; $("code", at).textContent = t; $("button", at).dataset.text = t; }; join.addEventListener("change", draw); draw(); }
+
 // Tabs: a click or an arrow key. Home and End go to the ends.
 $$("[role=tablist]").forEach((list) => { const all = $$("[role=tab]", list), go = (t, focus) => { all.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; }); if (focus) t.focus(); }; list.addEventListener("click", (e) => { const t = e.target.closest("[role=tab]"); if (t) go(t); }); list.addEventListener("keydown", (e) => { const i = all.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key]; if (to === undefined || i < 0) return; e.preventDefault(); go(all[(to + all.length) % all.length], true); }); });
 // The journey on the first page is drawn whole. It plays only when it's asked to.

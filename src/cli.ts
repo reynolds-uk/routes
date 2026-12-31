@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { app, type Start } from "./app.ts";
 import { findTier, tierName } from "./alternatives.ts";
-import { connect, disconnect, found, listening, type Place, type Step } from "./connect.ts";
+import { CAN, connect, disconnect, found, listening, wanted, type Place, type Step } from "./connect.ts";
 import { add as notSaid, look as lookHere } from "./found.ts";
 import type { Need, Routes, Workflow } from "./index.ts";
 import { session } from "./mcp.ts";
@@ -59,7 +59,7 @@ What you have, and what you can do
   routes left                       only what is left of your plans
 
 When an AI runs out
-  routes connect                    let the AIs on this machine say when they run out, and ask Routes for themselves
+  routes connect [claude codex ...]  let the AIs on this machine say when they run out, and ask Routes for themselves
   routes resume                     go on, in another AI, with what one had to leave
   routes work                       what happened at each handover; routes work back <number> puts the files back
   routes rules                      what happens here when one runs out, and changing it
@@ -190,14 +190,15 @@ else if (word === "--version") say(version);
 else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "resume", "tell", "rules", "work", "plug", "rehearse"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
-else if (person && word === "connect" && !flags.has("--yes") && rest.every((r) => found(place()).some((f) => f.id === r))) await screens({ at: "connect", only: rest });
+else if (person && word === "connect" && !flags.has("--yes") && (!rest.length || (wanted(place(), rest).here.length && !wanted(place(), rest).odd.length))) await screens({ at: "connect", only: wanted(place(), rest).here });
 else if (person && word === "disconnect" && !flags.has("--yes")) await screens({ at: "disconnect" });
 else if (word === "connect" || word === "disconnect") {
   const at = place();
   if (word === "disconnect") await steps(disconnect(at), "Taken out.");
   else {
-    const odd = rest.filter((r) => !found(at).some((f) => f.id === r)); if (odd.length) stop(`  Not found on this machine: ${odd.join(", ")}`);
-    else { await steps(connect(at, rest), "Done. Start your AI again, and it can ask for itself."); if (!readMine().tiers.length) say(`  Tell Routes what you pay for, so your AI needn't ask: ${p.bold("routes mine")}`); }
+    const w = wanted(at, rest); if (w.odd.length) stop(`  Routes doesn't know how to connect ${w.odd.join(", ")}. It knows: ${CAN.map(([id]) => id).join(", ")}. Any other can join: https://routes.sh/docs/plug/`);
+    else if (rest.length && !w.here.length) stop(`  ${w.away.join(" and ")} ${w.away.length > 1 ? "aren't" : "isn't"} on this machine, so nothing was changed.`);
+    else { if (w.away.length) say(`\n  Passed over, because ${w.away.length > 1 ? "they aren't" : "it isn't"} on this machine: ${w.away.join(", ")}`); await steps(connect(at, w.here), "Done. Start your AI again, and it can ask for itself."); if (!readMine().tiers.length) say(`  Tell Routes what you pay for, so your AI needn't ask: ${p.bold("routes mine")}`); }
   }
 } else if (["do", "run", "left", "proof", "demo"].includes(word)) {
   const live = await open(); await live.settle();
