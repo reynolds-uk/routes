@@ -1,5 +1,6 @@
 // Which plans the AI programs on this machine are signed in to, so that nobody has to be asked. Each program is asked with its own
 // status command. Only the name of the plan is taken from what it says: no key, address or name of a person is read or kept.
+import { aside } from "./aside.ts";
 import { spawn } from "./later.ts";
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -24,7 +25,7 @@ export const SAYS: { cmd: string[]; by: string; read: (said: string, r: Routes) 
   { cmd: ["opencode", "auth", "list"], by: "OpenCode", read: (s) => OPENCODE.filter(([re]) => s.split("\n").some((l) => re.test(l))).map(([, id]) => `plan:${id}`) },
 ];
 const run = (cmd: string[], path: string, ms: number) => new Promise<string>((done) => {
-  const p = spawn(cmd[0]!, cmd.slice(1), { env: { ...process.env, PATH: path, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "pipe"] }); let out = "";
+  const p = spawn(cmd[0]!, cmd.slice(1), { cwd: aside(), env: { ...process.env, PATH: path, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "pipe"] }); let out = "";
   const t = setTimeout(() => { p.kill(); done(""); }, ms); p.on("error", () => { clearTimeout(t); done(""); }); p.on("close", (c) => { clearTimeout(t); done(c === 0 ? bare(out).slice(0, 20_000) : ""); }); for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out += d; });
 });
 /** Asks every program that is here, all at once. ROUTES_LOOK=off: asks none. */

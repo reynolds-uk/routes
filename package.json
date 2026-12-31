@@ -1,6 +1,6 @@
 {
   "name": "routes.sh",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "mcpName": "io.github.reynolds-uk/routes",
   "type": "module",
   "description": "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.",

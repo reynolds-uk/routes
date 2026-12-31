@@ -1,9 +1,10 @@
 // How any AI tool joins Routes. Four things: it can be started from a note, it can be stopped cleanly, it can say what is left, and it can say that it
 // has run out. Those that come with Routes are written in the same form as anybody else's, and pass the same tests. None is preferred.
 // A plug runs commands, so only its owner can add one, at a terminal. A project or an AI can't.
+import { aside } from "./aside.ts";
 import { spawnSync } from "./later.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { SPEAKING } from "./agents.ts";
 import { check } from "./schema.ts";
@@ -48,12 +49,12 @@ export const SHARED: Record<string, { flag: string; is: RegExp; stop: string }> 
 export const isShared = (program: string, command: string) => !!SHARED[program]?.is.test(command);
 const majors = new Map<string, number>();
 /** The first number of OpenCode's version. 1 and 2 are both in wide use, under two names on npm, and take different words. 0: it doesn't say. */
-export function openCodeIs(path = process.env.PATH ?? "", home?: string): number { if (!majors.has(path)) { const at = path.split(delimiter).map((d) => join(d || ".", "opencode")).find((f) => existsSync(f)); let real = at ?? ""; try { real = realpathSync(real); } catch { /* it says so itself, then */ } if (/[\\/](?:@opencode[\\/]cli|opencode-ai)[\\/]/.test(real)) return majors.set(path, /opencode-ai/.test(real) ? 1 : 2).get(path)!; const r = spawnSync("opencode", ["--version"], { cwd: tmpdir(), encoding: "utf8", timeout: home ? 20_000 : 3000, killSignal: "SIGKILL", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, PATH: path, ...(home ? { HOME: home } : {}) } }); majors.set(path, Number(/(\d+)\.\d+\.\d+/.exec(r.stdout ?? "")?.[1] ?? 0)); } return majors.get(path)!; }
+export function openCodeIs(path = process.env.PATH ?? "", home?: string): number { if (!majors.has(path)) { const at = path.split(delimiter).map((d) => join(d || ".", "opencode")).find((f) => existsSync(f)); let real = at ?? ""; try { real = realpathSync(real); } catch { /* it says so itself, then */ } if (/[\\/](?:@opencode[\\/]cli|opencode-ai)[\\/]/.test(real)) return majors.set(path, /opencode-ai/.test(real) ? 1 : 2).get(path)!; const r = spawnSync("opencode", ["--version"], { cwd: aside(), encoding: "utf8", timeout: home ? 20_000 : 3000, killSignal: "SIGKILL", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, PATH: path, ...(home ? { HOME: home } : {}) } }); majors.set(path, Number(/(\d+)\.\d+\.\d+/.exec(r.stdout ?? "")?.[1] ?? 0)); } return majors.get(path)!; }
 const offers = new Map<string, boolean>();
 /** The same command with a server of its own, where the program here has that. It is asked once, by its own help. An older one has no such server, and is left as it is. */
 export function ownServer(program: string, cmd: string[], path = process.env.PATH ?? ""): string[] {
   const s = SHARED[program]; if (!s?.flag || cmd[0] !== program || cmd.includes(s.flag)) return cmd; const key = `${program} ${path}`;
-  if (!offers.has(key)) { const r = spawnSync(cmd[0], ["--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PATH: path } }); offers.set(key, `${r.stdout ?? ""}${r.stderr ?? ""}`.includes(s.flag)); }
+  if (!offers.has(key)) { const r = spawnSync(cmd[0], ["--help"], { cwd: aside(), encoding: "utf8", timeout: 4000, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PATH: path } }); offers.set(key, `${r.stdout ?? ""}${r.stderr ?? ""}`.includes(s.flag)); }
   const at = cmd[1] === "run" ? 2 : 1; return offers.get(key) ? [...cmd.slice(0, at), s.flag, ...cmd.slice(at)] : cmd;
 }
 const dir = () => join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "plugs");
