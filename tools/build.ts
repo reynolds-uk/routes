@@ -79,6 +79,8 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   if (problems.length) { problems.forEach((p) => console.error("WRONG", p)); process.exit(1); }
   mkdirSync(at("v2/"), { recursive: true });
   writeFileSync(at("v2/registry.json"), JSON.stringify(registry) + "\n");
+  // The entry for the MCP Registry carries the package's own version. Writing it lists Routes nowhere: that takes its owner.
+  const entry = json("server.json"), v = json("package.json").version; entry.version = entry.packages[0].version = v; writeFileSync(at("server.json"), `${JSON.stringify(entry, null, 2)}\n`);
   // The skill, where "npx skills add" looks for it. The same words that `routes connect` puts in.
   mkdirSync(at("skills/routes/"), { recursive: true }); writeFileSync(at("skills/routes/SKILL.md"), SKILL); { const f = at("README.md"), now = readFileSync(f, "utf8"), next = now.replace(/<!-- tools -->[\s\S]*?<!-- \/tools -->/, () => `<!-- tools -->\n${readmeTable()}\n\n${drivenMd("https://routes.sh/docs/acp/")}\n<!-- /tools -->`).replace(/It holds \d+ plans/, `It holds ${JSON.parse(readFileSync(at("v2/registry.json"), "utf8")).plans.length} plans`); if (next !== now) writeFileSync(f, next); } writeFileSync(at("TESTING.md"), testing());
   const routes = registry.plans.flatMap((p) => p.routes);

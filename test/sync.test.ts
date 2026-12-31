@@ -65,6 +65,7 @@ test("the daily look keeps its memory from being built, every workflow has its l
   assert.deepEqual(JSON.parse(read("vercel.json")).git.deploymentEnabled, { main: true, "**": false }); assert.match(read("AGENTS.md"), /Batch your work/); assert.match(read("CONTRIBUTING.md"), /AGENTS\.md/); assert.equal(pkg.name, "routes.sh"); assert.equal(pkg.dependencies, undefined);
 });
 test("one version, and the pages a plug or a tool needs are really there", () => {
+  const entry = JSON.parse(read("server.json")); assert.equal(entry.name, pkg.mcpName); assert.equal(entry.version, pkg.version); assert.equal(entry.packages[0].version, pkg.version); assert.equal(entry.packages[0].identifier, pkg.name); assert.ok(entry.description.length <= 100);
   assert.equal(reg.software, pkg.version); assert.ok(page("index.html").includes(`"softwareVersion":"${pkg.version}"`)); assert.match(help, new RegExp(`^routes ${pkg.version.replaceAll(".", "\\.")}`)); assert.deepEqual(JSON.parse(page("schema/plug.json")), JSON.parse(read("schema/plug.schema.json"))); assert.deepEqual(JSON.parse(page("v2/tools.json")).tools.map((t: any) => t.id), [...OURS, ...MORE].map((p) => p.id));
   const eg = JSON.parse(/```json\n([\s\S]*?)```/.exec(read("site/docs/plug.md"))![1]!); return import("../src/plugs.ts").then(({ wrong }) => assert.deepEqual(wrong(eg), []));
 });
