@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - run: npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code @openai/codex "${{ matrix.opencode }}"
-      - run: PATH="/tmp/tools/node_modules/.bin:$PATH" node tools/real.ts --show
+      - run: PATH="/tmp/tools/node_modules/.bin:$PATH" node tools/real.ts --show codex:claude-code opencode:claude-code
