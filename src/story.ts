@@ -8,7 +8,9 @@ export interface Story { steps: Step[]; /** What the program made of an earlier 
 
 const words = (c: unknown): string => typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => typeof p === "string" ? p : p && typeof p === "object" && ["text", "input_text", "output_text"].includes((p as any).type) && typeof (p as any).text === "string" ? (p as any).text : "").filter(Boolean).join("\n") : c && typeof c === "object" && typeof (c as any).text === "string" ? (c as any).text : "";
 /** What a program puts in the person's place without their having said it. */
-const NOISE = /^<(?:command-|local-command|system-reminder|environment_context|user_instructions|permissions|turn_aborted|task-notification)|^Caveat: The messages below|^# AGENTS\.md instructions|^\[Request interrupted/;
+const NOISE = /^<(?:command-|local-command|system-reminder|environment_context|user_instructions|permissions|turn_aborted|task-notification|user_info|rules>|user_rules)|^Caveat: The messages below|^# AGENTS\.md instructions|^\[Request interrupted/;
+/** And what it says in the AI's place, when its company refused it. */
+const REFUSED = /^\s*(?:(?:model |api )?request failed\W+retrying\b|operation interrupted: retrying|api error\b)/i;
 /** Grok Build keeps what the person typed between two marks, with its own notes round it. */
 const typed = (t: string) => /<user_query>\s*([\s\S]*?)\s*<\/user_query>/.exec(t)?.[1] ?? t;
 const json = (v: unknown): any => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch { return undefined; } };
@@ -23,7 +25,7 @@ function ended(out: string, flag: unknown): boolean | undefined { if (flag === t
 
 export function story(text: string): Story {
   const steps: Step[] = [], open = new Map<string, Step>(), made: Task[] = []; let list: Task[] = [], summary: string | undefined;
-  const say = (role: unknown, t: string, at?: string) => { t = t.trim(); if (!t) return; if (role === "user") { t = typed(t).trim(); if (t && !NOISE.test(t) && !(steps.at(-1)?.who === "person" && steps.at(-1)!.text === t)) steps.push({ who: "person", text: t, ...(at ? { at } : {}) }); } else if (role === "assistant") { const last = steps.at(-1); if (last?.who === "ai" && last.at === at && at) last.text += `\n${t}`; else steps.push({ who: "ai", text: t, ...(at ? { at } : {}) }); } };
+  const say = (role: unknown, t: string, at?: string) => { t = t.trim(); if (!t) return; if (role === "user") { t = typed(t).trim(); if (t && !NOISE.test(t) && !(steps.at(-1)?.who === "person" && steps.at(-1)!.text === t)) steps.push({ who: "person", text: t, ...(at ? { at } : {}) }); } else if (role === "assistant" && !REFUSED.test(t)) { const last = steps.at(-1); if (last?.who === "ai" && last.at === at && at) last.text += `\n${t}`; else steps.push({ who: "ai", text: t, ...(at ? { at } : {}) }); } };
   const state = (s: unknown): Task["state"] => /^(?:completed|done|cancelled|deleted)$/.test(String(s)) ? "done" : /^in_?progress$/.test(String(s)) ? "doing" : "left";
   const did = (id: unknown, tool: unknown, given: unknown, at?: string): Step => {
     const name = String(tool ?? "a tool").replace(/^functions\./, "").slice(0, 80), input = json(given), raw = typeof given === "string" ? given : "", cmd = input?.command ?? input?.cmd ?? input?.script, inside = /exec_command\(\{\s*cmd:\s*("(?:[^"\\]|\\.)*")/.exec(raw)?.[1];
@@ -36,10 +38,10 @@ export function story(text: string): Story {
   /** One message in the forms that Claude Code, OpenCode, Grok Build and Hermes keep. */
   const message = (role: unknown, m: any, at?: string) => {
     const parts = m?.parts ?? m?.content; if (!Array.isArray(parts)) { if (role === "tool") got(m?.tool_call_id ?? m?.toolCallId, words(parts)); else say(role, words(parts) || words(m?.text), at); }
-    else for (const p of parts) { if (typeof p === "string") { say(role, p, at); continue; } if (!p || typeof p !== "object") continue;
+    // Words that stand together are one thing said. Grok Build puts its own rules in one part and the person's words in the next.
+    else { let run: string[] = []; const spoken = () => { if (run.length) say(role, run.join("\n"), at); run = []; }; for (const p of parts) { if (typeof p === "string") { run.push(p); continue; } if (!p || typeof p !== "object") continue; if (["text", "input_text", "output_text"].includes(p.type)) { if (!p.synthetic && typeof p.text === "string") run.push(p.text); continue; } spoken();
       if (p.type === "tool_use") did(p.id, p.name, p.input, at); else if (p.type === "tool_result") got(p.tool_use_id, words(p.content), p.is_error === true ? true : p.is_error === false ? false : undefined);
-      else if (p.type === "tool" || p.type === "tool-call") { const s = p.state ?? p, id = String(p.callID ?? p.id ?? p.toolCallId ?? steps.length); did(id, p.tool ?? p.name ?? p.toolName, s.input ?? p.args, at); if (s.status === "completed" || s.status === "error") got(id, words(s.output ?? s.content ?? s.result) || words(s.error?.message ?? s.error), s.status === "error", s.metadata?.exit ?? s.metadata?.exitCode ?? s.structured?.exit); }
-      else if (["text", "input_text", "output_text"].includes(p.type) && !p.synthetic) say(role, words([{ type: "text", text: p.text }]), at); }
+      else if (p.type === "tool" || p.type === "tool-call") { const s = p.state ?? p, id = String(p.callID ?? p.id ?? p.toolCallId ?? steps.length); did(id, p.tool ?? p.name ?? p.toolName, s.input ?? p.args, at); if (s.status === "completed" || s.status === "error") got(id, words(s.output ?? s.content ?? s.result) || words(s.error?.message ?? s.error), s.status === "error", s.metadata?.exit ?? s.metadata?.exitCode ?? s.structured?.exit); } } spoken(); }
     for (const c of Array.isArray(m?.tool_calls) ? m.tool_calls : []) did(c.id, c.function?.name ?? c.name, c.function?.arguments ?? c.arguments ?? c.input, at);
   };
   const stamp = (v: unknown): string | undefined => { const d = typeof v === "number" ? new Date(v < 1e12 ? v * 1000 : v) : typeof v === "string" ? new Date(v) : undefined; return d && !Number.isNaN(d.getTime()) ? d.toISOString() : undefined; };
