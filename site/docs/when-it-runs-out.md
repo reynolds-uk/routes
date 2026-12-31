@@ -19,7 +19,7 @@ routes tell test
 
 Then try the whole of it on a small made-up job, before it matters: `routes rehearse`.
 
-To be told on your phone too, type `routes tell phone`. It makes a private address for the free ntfy app, or takes any https address of yours, such as a Slack or Discord webhook.
+To be told on your phone too, type `routes tell phone`. It makes a private address for the free ntfy app, or takes any https address of yours, such as a Slack or Discord webhook. [You can say yes from there too](#say-yes-from-your-phone).
 
 ## What happens then
 
@@ -29,6 +29,8 @@ To be told on your phone too, type `routes tell phone`. It makes a private addre
 4. When you leave it, your own check runs, if your rules name one, and you are told what is different.
 5. If the first AI comes back later, it is told that another went on, so the work isn't done twice.
 
+You can press the same on [your live page](/docs/page/): `routes page`.
+
 Nobody at the computer? It waits. Go on whenever you like, from the folder the work is in:
 
 ```sh by-hand
@@ -36,6 +38,20 @@ routes resume
 ```
 
 `routes resume --with codex` names the one to use. `routes resume --dry` shows the page and starts nothing. Keys and passwords that were pasted into the talk are blanked out of it, as far as they can be recognised.
+
+## Say yes from your phone
+
+```sh by-hand
+routes tell phone
+routes tell phone yes
+```
+
+The second asks two things: whether a press on your phone may let the next AI go on, and whether it may change files then. After that, the message on your phone has a button for each AI that may go on, and one for "Not now". Press one, and the work goes on with nobody at the computer. You are told how it ended.
+
+- **It keeps to the same rules as any job with nobody there:** what each company allows, the files copied first, your check at the end, and never anything that costs more. An AI whose company doesn't allow that has no button.
+- **Off until you turn it on,** at a terminal. `routes tell phone no` stops it.
+- **Nothing of ours is in between.** The press goes through ntfy, an open service, or your own copy of it, by words made up for that one question. They work once, for an hour.
+- **The honest limit:** whoever can read your ntfy topic could press too. So keep its name to yourself.
 
 ## So that nothing is lost
 

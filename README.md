@@ -128,12 +128,13 @@ Those settings count only once you have agreed to them on your machine. A projec
 | `routes` | Open it. Move with the arrow keys, or type a model or a plan |
 | `routes mine` | My AI: your plans, their cost, what each allows, what is left, and what you pay for twice |
 | `routes connect` | Let Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out, and let those and Gemini CLI ask Routes. Name some to do only those: `routes connect claude codex` |
+| `routes page` | A live page in your own browser: who is at work, what is left, and a yes by a press |
 | `routes resume` | Go on, in another AI, with what one had to leave |
 | `routes open goose "Fix the tests"` | Work in one of 20 more agents, so that Routes hears when it runs out |
 | `routes recall "the login error"` | Look through what an earlier AI said, ran and decided in this folder |
 | `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too |
 | `routes rules` | What happens here when one runs out: tell me, ask me, or go on |
-| `routes tell` | How you are told, on your computer and your phone |
+| `routes tell` | How you are told, on your computer and your phone, and whether you can say yes from there |
 | `routes rehearse`, `routes doctor` | Try a handover before it matters, and see what is ready here |
 | `routes plugs` | The tools Routes can go on with, and adding your own |
 | `routes left` | What is left of your plans |

@@ -10,7 +10,7 @@ The first two are [My AI](/docs/my-ai/). The rest of this page is the third. An 
 
 1. **It hears.** One of [the tools that can](/works-with/) tells Routes that it has run out, in which folder, and until when.
 2. **It looks.** What else do you pay for? What is left there? What do your rules say, and what does that company allow?
-3. **It asks.** "Claude Code has run out. Go on with Codex?" With `when it runs out: go on` in your rules, it doesn't ask.
+3. **It asks.** "Claude Code has run out. Go on with Codex?" You say yes on the screen, on [your live page](/docs/page/) or [on your phone](/docs/when-it-runs-out/#say-yes-from-your-phone). With `when it runs out: go on` in your rules, it doesn't ask.
 4. **It closes the first.** The program that ran out is closed the ordinary way, and Routes looks until it is gone. Codex and OpenCode can [work on in the background](/docs/protection/), so they are asked themselves whether anything is still going here. Wherever a stop can't be shown, you are asked. With nobody there, nothing goes on.
 5. **It copies the files.** So that whatever comes next can be undone.
 6. **The next one starts,** in the same folder, with [a page](/docs/what-moves/) that says what was asked, what was done and why, what failed and what is left. It can look up the rest of what was said.
@@ -63,7 +63,6 @@ There is no service of ours in between. We can't see your work, your questions o
 
 - **Move the conversation itself.** The next AI begins afresh, with the page, the files and a way to [look back](/docs/what-moves/).
 - **Work with the chat apps.** The ordinary Claude and ChatGPT apps don't tell anybody when they run out, and there are no files to go on from.
-- **Take a yes from your phone.** Your phone can be told. The yes is given at the computer.
 - **Get round a limit.** It moves work between things you already pay for, each signed in by you. It holds no sign-in, and never makes a second account look like a first.
 
 Which parts are ready with each tool, and which are in beta, is in [Works with](/works-with/).

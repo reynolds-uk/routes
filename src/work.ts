@@ -28,7 +28,8 @@ export function seen(cwd: string, program: string): void { if (!waits()) return;
 
 /** Which programs told of work in which folder in the last few minutes. It is how one that works in the background, with no window, is noticed. */
 const lately_ = () => join(dir(), ".lately"), FEW = 5 * 6e4;
-const readLately = (now: number): { folder: string; program: string; at: number }[] => { try { return (JSON.parse(readFileSync(lately_(), "utf8")) as any[]).filter((x) => now - x.at < FEW && now >= x.at); } catch { return []; } };
+/** Who worked where in the last five minutes, as their own programs said. */
+export const readLately = (now = Date.now()): { folder: string; program: string; at: number }[] => { try { return (JSON.parse(readFileSync(lately_(), "utf8")) as any[]).filter((x) => now - x.at < FEW && now >= x.at); } catch { return []; } };
 export function atWork(cwd: string, program: string, now = Date.now()): void { const folder = real(cwd), l = readLately(now), old = l.find((x) => x.folder === folder && x.program === program); if (old && now - old.at < 20_000) return; put(lately_(), JSON.stringify([...l.filter((x) => x !== old), { folder, program, at: now }].slice(-50))); }
 export const lately = (cwd: string, now = Date.now()): string[] => { const d = real(cwd), over = (a: string, b: string) => a === b || a.startsWith(b.endsWith(sep) ? b : b + sep); return [...new Set(readLately(now).filter((x) => over(x.folder, d) || over(d, x.folder)).map((x) => x.program))]; };
 

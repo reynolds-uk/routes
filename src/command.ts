@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { spawnSync } from "./later.ts";
+import { spawn, spawnSync } from "./later.ts";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { app, type Start } from "./app.ts";
@@ -26,7 +26,7 @@ import { named, plugs } from "./plugs.ts";
 import { act, outlook, ranked, resume, unsettled, why } from "./resume.ts";
 import { agree, explain, nameOf, parse, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
 import { folder, handover, handovers, page } from "./handover.ts";
-import { newTopic, setTelling, sound as soundAddress, tell as tellOwner, telling } from "./tell.ts";
+import { newTopic, ntfy, setTelling, sound as soundAddress, tell as tellOwner, telling } from "./tell.ts";
 import { accountName, findAccount, offers, some, usd, month } from "./credits.ts";
 import { fetchPlanFile, tell } from "./planfile.ts";
 import { noteLeft } from "./carry.ts";
@@ -59,6 +59,7 @@ What you have, and what you can do
   routes mine                       My AI: your plans, their cost, what each allows, what is left, what you pay for twice
   routes mine add "Claude Max"      say what you pay for, or "Anthropic API" for what is paid by use; remove takes it off
   routes advice                     what is worth knowing: a week that won't last, hours that count less, a size too big
+  routes page                       all of it live in your browser: who is at work, what is left, and a yes by a press
   routes now                        which AI here can take work this minute, and why; --json for your own software
   routes left                       only what is left of your plans
 
@@ -210,6 +211,11 @@ else if (word === "connect" || word === "disconnect") {
   const live = await open(); await live.settle();
   const x: Ctx = { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: process.env.ROUTES_JOBS ?? "routes.json", dry: flags.has("--dry"), again: flags.has("--again"), ...asking() };
   if (word === "demo") await demo(live.routes, look, say, !process.stdout.isTTY); else process.exitCode = word === "do" ? await doOnce(process.argv.slice(3), x) : word === "run" ? await run(rest.join(" ") || undefined, x) : word === "left" ? await left(x, rest[0]) : showProof(x, version, flags.has("--share"));
+} else if (word === "page") { // What is happening here, in the owner's own browser, for as long as they look.
+  if (json || (!person && !process.env.ROUTES_PAGE)) { stop("  This opens a page with buttons on it, so it takes a person at a terminal. For software: routes now --json, routes left --json"); }
+  else { const live = await open(); await live.settle(); let held = await withLeft(live.routes); const again = setInterval(() => void withLeft(live.routes).then((m) => { held = m; }).catch(() => undefined), 5 * 6e4), out = () => runOut(live.routes, held.found ?? []), deps = { routes: () => live.routes, mine: () => held, cwd: process.cwd(), rules: () => { const n = out().now(); return { rules: n.rules, agreed: n.agreed && !n.faults.length, ...(n.file ? { file: n.file } : {}) }; }, save: (r: Rules) => out().save(r, true) };
+    const { serve } = await import("./local.ts"), { pressed, shown } = await import("./here.ts"), l = await serve({ state: () => shown(deps), press: (what, about) => pressed(deps, what, about) });
+    say(`\n  ${p.bold("Your page is open in your browser.")} Only this machine can see it.\n  If it didn't open, use this once: ${l.url}\n\n  ${p.dim("It ends when you close the page, or with Ctrl-C.")}`); if (!process.env.ROUTES_PAGE) { const b = spawn(process.platform === "darwin" ? "open" : "xdg-open", [l.url], { stdio: "ignore", detached: true }); b.on("error", () => {}); b.unref(); } process.once("SIGINT", l.stop); await l.over; clearInterval(again); say("  Ended."); process.exit(0); }
 } else if (word === "advice") { // What could be done better with what they have, and the way to have less of it.
   const [what = "", kind = ""] = rest, off = quiet(), all = Object.keys(KINDS) as (keyof typeof KINDS)[];
   if (what === "forget") { forgetHistory(); say("  The history of your use on this machine is gone. It starts afresh with the next look."); }
@@ -261,13 +267,19 @@ else if (word === "connect" || word === "disconnect") {
 } else if (word === "tell") {
   const t = telling(), [what = "", to] = rest;
   if (what === "off" || what === "on") { setTelling({ ...t, here: what === "on" }); say(`  On this computer: ${what}.`); }
+  else if (what === "phone" && to === "yes") {
+    if (!t.away || !ntfy(t.away)) stop("  A yes can only come back through ntfy. Set that up first: routes tell phone");
+    else if (!person) stop("  This lets work go on by a press on your phone, so it takes a person at a terminal.");
+    else { const { ask } = asking(), q = async (s: string) => /^y/i.test((await ask!(`\n  ${wrap(s, look.width - 2, "  ")} [y/n] `)).trim()); say(`\n  ${wrap("When an AI runs out, your phone then shows a button for each one that may go on. Nobody is at the computer, so it works by itself, keeps to each company's rules and never costs more. Whoever can read your ntfy topic could press it too, so keep its name to yourself.", look.width - 2, "  ")}`);
+      if (await q("May a press on your phone let the next AI go on?")) { const change = await q("May it change files then? They are copied first, so that you can go back. Without this it may only read."); setTelling({ ...t, answer: change ? "change" : "read" }); say(`\n  On. It may ${change ? "change files" : "only read"}. To stop: routes tell phone no`); } else say("  Nothing was changed."); }
+  } else if (what === "phone" && to === "no") { const { answer: _a, ...more } = t; setTelling(more); say("  Your phone is told, and not asked."); }
   else if (what === "phone") {
-    if (to === "off") { const { away: _a, ...more } = t; setTelling(more); say("  Nothing more is sent to your phone."); }
+    if (to === "off") { const { away: _a, answer: _b, ...more } = t; setTelling(more); say("  Nothing more is sent to your phone."); }
     else if (to && !soundAddress(to)) stop("  Give an https address, or none and one is made for you: routes tell phone");
-    else { const away = to ?? t.away ?? newTopic(), ntfy = away.startsWith("https://ntfy.sh/"); setTelling({ ...t, away }); say(`\n${ntfy ? `  1. Put the free app ${p.bold("ntfy")} on your phone. It needs no account.\n  2. In it, press + and give this name: ${p.bold(away.split("/").pop()!)}\n  3. Then try it: ${p.bold("routes tell test")}\n\n  ${wrap("Keep that name to yourself: whoever knows it can read what is sent. That is only which AI, the name of the folder, and what happens next. It goes through ntfy.sh, an open service that isn't ours.", look.width, "  ")}` : `  Set. Try it: ${p.bold("routes tell test")}`}\n  To stop: routes tell phone off\n`); }
+    else { const away = to ?? t.away ?? newTopic(), open_ = away.startsWith("https://ntfy.sh/"); setTelling({ ...t, away }); say(`\n${open_ ? `  1. Put the free app ${p.bold("ntfy")} on your phone. It needs no account.\n  2. In it, press + and give this name: ${p.bold(away.split("/").pop()!)}\n  3. Then try it: ${p.bold("routes tell test")}\n\n  ${wrap("Keep that name to yourself: whoever knows it can read what is sent. That is only which AI, the name of the folder, and what happens next. It goes through ntfy.sh, an open service that isn't ours.", look.width, "  ")}` : `  Set. Try it: ${p.bold("routes tell test")}`}\n${ntfy(away) && !t.answer ? `  To say yes from your phone too: ${p.bold("routes tell phone yes")}\n` : ""}  To stop: routes tell phone off\n`); }
   } else if (what === "test") { const r = await tellOwner("Routes", "This is how you are told when an AI runs out."); say(`  On this computer: ${r.here ? "shown. Didn't see it? Look in System Settings, Notifications, for Script Editor" : t.here ? "it couldn't be shown" : "off"}.\n  On your phone: ${r.away ? "sent" : t.away ? "it couldn't be sent" : "not set up. To begin: routes tell phone"}.`); if ((t.here && !r.here) || (t.away && !r.away)) process.exitCode = 1; }
   else if (what) stop("  Use: routes tell, routes tell test, routes tell on, routes tell off, or routes tell phone");
-  else say(`\n  On this computer: ${t.here ? "on" : "off"}\n  On your phone:    ${t.away ? "on" : "not set up"}\n\n  Try it: ${p.bold("routes tell test")}   Phone: ${p.bold("routes tell phone")}   Stop: ${p.bold("routes tell off")}\n`);
+  else say(`\n  On this computer: ${t.here ? "on" : "off"}\n  On your phone:    ${t.away ? t.answer ? `on, and a yes from it counts. The next AI may then ${t.answer === "change" ? "change files" : "only read"}` : "on" : "not set up"}\n\n  Try it: ${p.bold("routes tell test")}   Phone: ${p.bold("routes tell phone")}   Stop: ${p.bold("routes tell off")}\n`);
 } else if (word === "credits") {
   const live = await open(); await live.settle(); const c = live.routes.credits, m = rest.length ? live.routes.model(rest.join("-")) : undefined, s = rest[0] ? c?.sellers[rest[0].toLowerCase()] : undefined, all = flags.has("--all");
   if (!c) stop("  No prices by use are held here. routes refresh fetches them.");

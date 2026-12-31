@@ -5,18 +5,16 @@ concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
     runs-on: macos-latest
-    timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { with: ["tests"] } }
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { part: ["handover", "local", "mine now open out", "person phone", "quiet run screen", "service signals site speed story sync", "three told byuse", "rest"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
-      - env: { WITH: "${{ matrix.with }}" }
+      - env: { PART: "${{ matrix.part }}" }
         shell: bash
         run: |
-          sw_vers; uname -m
-          if [ "$WITH" = tests ]; then npm install --silent --no-save typescript @types/node; set +e +o pipefail; for f in test/*.test.ts; do t=$SECONDS; node --test --test-reporter=tap --test-timeout=60000 $f > /tmp/o.txt 2>&1 || true; echo "== $f $((SECONDS-t))s $(grep -E "^# (pass|fail|cancelled) " /tmp/o.txt | tr "\n" " ")"; grep -A28 "^not ok" /tmp/o.txt | grep -vE "duration|type:|node:internal" | cut -c1-260 | head -60 || true; done; exit 0; fi
-          brew install --quiet tmux >/dev/null 2>&1; tmux -V
-          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code $WITH
-          PATH="/tmp/tools/node_modules/.bin:$PATH" node tools/real.ts --show
+          set +e +o pipefail; npm install --silent --no-save typescript @types/node; ls test/*.test.ts | tr "\n" " "; echo
+          L="$PART"; if [ "$PART" = rest ]; then L=$(ls test/*.test.ts | sed -E 's#test/(.*)\.test\.ts#\1#' | grep -vxE "acp|advice|answers|carry|connect|handover|local|mine|now|open|out|person|phone|quiet|run|screen|service|signals|site|speed|story|sync|three|told|byuse"); fi
+          for n in $L; do f=test/$n.test.ts; [ -f $f ] || continue; t=$SECONDS; perl -e 'alarm 240; exec @ARGV' node --test --test-reporter=spec --test-timeout=50000 --test-force-exit $f > /tmp/o.txt 2>&1; echo "== $f $((SECONDS-t))s"; grep -E "^\s*(✔|✖)|AssertionError|Error:|^\s+[+-] |expected|actual|^\s+at .*test/" /tmp/o.txt | cut -c1-260 | head -70; done; true
