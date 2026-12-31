@@ -5,14 +5,17 @@ concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: node --version
-      - shell: bash
+      - shell: pwsh
+        timeout-minutes: 3
         run: |
-          node --test --test-timeout=90000 --disable-warning=ExperimentalWarning test/*.test.ts > out.txt 2>&1 || true
-          grep -E "^# (tests|pass|fail)|^not ok" out.txt || true
-          echo ======; grep -E "^  error: |^  code: |^  location: " out.txt | sort | uniq -c | sort -rn | head -80
+          $env:ROUTES_HOME = "$env:TEMP\r1"
+          foreach ($a in @("--help"), @("mine","add","Claude Max"), @("mine"), @("now","--plain"), @("advice"), @("check","glm-5.4"), @("left")) { "=== routes $a"; $p = Start-Process node -ArgumentList (@("--disable-warning=ExperimentalWarning","src/cli.ts") + ($a | % { if ($_ -match " ") { "`"$_`"" } else { $_ } })) -NoNewWindow -PassThru -RedirectStandardOutput o.txt -RedirectStandardError e.txt; if (-not $p.WaitForExit(20000)) { "TOO SLOW"; $p.Kill($true) }; Get-Content o.txt -TotalCount 9; Get-Content e.txt -TotalCount 6 }
+      - shell: pwsh
+        run: |
+          Get-ChildItem test/*.test.ts | ForEach-Object -ThrottleLimit 4 -Parallel { $n = $_.Name; $o = "$env:TEMP\$n.txt"; $p = Start-Process node -ArgumentList "--test","--test-timeout=20000","--disable-warning=ExperimentalWarning","test/$n" -NoNewWindow -PassThru -RedirectStandardOutput $o -RedirectStandardError "$o.e"; $late = -not $p.WaitForExit(75000); if ($late) { $p.Kill($true) }; $ok = (Select-String -Path $o -Pattern "^\s*(✔|ok) ").Count; $no = (Select-String -Path $o -Pattern "^\s*(✖|not ok) ").Count; "FILE $n good=$ok bad=$no late=$late" }
