@@ -5,13 +5,14 @@ concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
-    strategy: { fail-fast: false, matrix: { part: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"] } }
+    timeout-minutes: 58
+    strategy: { fail-fast: false, matrix: { include: [ {m: "qwen2.5-coder:7b", p: "1/4"}, {m: "qwen2.5-coder:7b", p: "2/4"}, {m: "qwen2.5-coder:7b", p: "3/4"}, {m: "qwen2.5-coder:7b", p: "4/4"}, {m: "qwen2.5-coder:14b", p: "1/12"}, {m: "qwen2.5-coder:14b", p: "2/12"}, {m: "qwen2.5-coder:14b", p: "3/12"}, {m: "qwen2.5-coder:14b", p: "4/12"}, {m: "qwen2.5-coder:14b", p: "5/12"}, {m: "qwen2.5-coder:14b", p: "6/12"}, {m: "qwen2.5-coder:14b", p: "7/12"}, {m: "qwen2.5-coder:14b", p: "8/12"}, {m: "qwen2.5-coder:14b", p: "9/12"}, {m: "qwen2.5-coder:14b", p: "10/12"}, {m: "qwen2.5-coder:14b", p: "11/12"}, {m: "qwen2.5-coder:14b", p: "12/12"} ] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
-      - run: curl -fsSL https://ollama.com/install.sh | sh >/dev/null 2>&1; (ollama serve >/tmp/o.txt 2>&1 &); sleep 4; ollama pull qwen2.5-coder:7b 2>&1 | tail -1
-      - env: { PART: "${{ matrix.part }}" }
-        run: timeout 3000 node --disable-warning=ExperimentalWarning tools/carry.ts --model qwen2.5-coder:7b --tries 5 --part $PART --say
+      - env: { M: "${{ matrix.m }}" }
+        run: curl -fsSL https://ollama.com/install.sh | sh >/dev/null 2>&1; (ollama serve >/tmp/o.txt 2>&1 &); sleep 4; ollama pull "$M" 2>&1 | tail -1
+      - env: { M: "${{ matrix.m }}", PART: "${{ matrix.p }}" }
+        run: timeout 3000 node --disable-warning=ExperimentalWarning tools/carry.ts --model "$M" --tries 5 --part $PART --say
