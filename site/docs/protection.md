@@ -9,7 +9,7 @@ Moving work is the easy part. The danger is in what can be lost on the way: two 
 **Codex and OpenCode 2 can work on in the background** after their window is closed, in one server that all their windows share. So:
 
 - **Where one of them goes on with your work,** Routes starts it with a server of its own (`codex --no-daemon`, `opencode --standalone`). When you leave it, it has stopped.
-- **Where one of them ran out,** Routes never closes the shared server, because that would stop your other work too. You are asked whether it has stopped, and told how to stop it. With nobody there, nothing goes on.
+- **Where one of them ran out,** Routes never closes the shared server, because that would stop your other work too. It asks that server, on your machine, which tasks are at work in this folder. In OpenCode, the task that ran out is told to stop if it is still going, and no other is touched. If something is still at work, or the server can't say, you are asked. With nobody there, nothing goes on.
 
 **Nothing else may be at work there.** Routes looks for other AI programs in the same folder, one above it, or one below it. If there is one, you are asked.
 

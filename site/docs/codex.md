@@ -32,13 +32,13 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 | It answers | You saw a Routes tool used |
 | A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
 
-**Ready:** adding Routes, seeing what is left of your plan, and handing work on when Codex runs out. **Beta:** Codex asking Routes by itself, and taking work over.
+**Ready:** adding Routes, seeing what is left of your plan, handing work on when Codex runs out, and taking work over. **Beta:** Codex asking Routes by itself.
 
 ## When it runs out
 
 Type `/hooks` in Codex once, and trust what Routes added: Codex asks that of any addition. It then tells Routes when it has run out, and the work can go on elsewhere. `routes doctor` says how much of that trust was seen. It also says if Codex is set to a model that it doesn't offer on your account: then it can't answer at all, whatever is left of the plan. Type `/model` in Codex and choose another. See [When an AI runs out](/docs/when-it-runs-out/).
 
-**Codex keeps working after you close its window,** in a server in the background that all its windows share. So when Codex runs out, Routes asks you whether it has stopped, and never goes on by itself. To have it stop with its window, start it with `codex --no-daemon`. Routes starts it that way itself. To see and stop what is still going: `codex agents`.
+**Codex keeps working after you close its window,** in a server in the background that all its windows share. So when Codex runs out, Routes asks that server whether anything is still at work in this folder. If it can't say, you are asked. Leave the old window alone until the other AI has finished. Where Codex goes on with your work, Routes starts it with a server of its own (`codex --no-daemon`), which ends with its window. To see and stop what is still going: `codex agents`.
 
 ## Take it out
 

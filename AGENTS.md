@@ -14,6 +14,7 @@ For anybody changing this repository, person or AI. How the code is laid out, an
 - The site is static: no serverless functions, no database, no cron service, no paid API. The `memory` branch stays a branch.
 - Routes isn't the authority on prices. Take them from open projects that keep them, once a week, marked second-hand. Read a page for a price only where none has it.
 - `keep.yml` runs once a day. Run it by hand only to test a change to it.
+- `real.yml` tries whole handovers between the real programs, once a day and when the code changes. It needs no account and costs nothing. To try one pair on Linux: `node tools/real.ts codex:opencode`.
 - Every workflow has `timeout-minutes` and `cancel-in-progress`.
 - An installed copy asks for news at most once in 24 hours, and downloads a file only when it has changed. Don't shorten that.
 - The program needs no other package. Keep it so.
