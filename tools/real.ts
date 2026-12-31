@@ -110,9 +110,9 @@ async function left(program: string): Promise<{ steps: Step[]; log: string }> {
   tidy(m); log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
 }
 
-const has = ALL.filter((p) => version(COMMAND[p]!)), want = process.argv.slice(2).filter((a) => a.includes(":")), pairs = want.length ? want.map((w) => w.split(":").map((x) => OF[x] ?? x) as [string, string]) : has.flatMap((a) => has.filter((b) => b !== a).map((b): [string, string] => [a, b]));
+const has = ALL.filter((p) => version(COMMAND[p]!)), want = process.argv.slice(2).filter((a) => a.includes(":")), pairs = want.length ? want.filter((w) => !w.startsWith("left:")).map((w) => w.split(":").map((x) => OF[x] ?? x) as [string, string]) : has.flatMap((a) => has.filter((b) => b !== a).map((b): [string, string] => [a, b]));
 console.log(has.map((p) => `${p} ${version(COMMAND[p]!)}`).join(", ")); let bad = 0;
 const tell = (name: string, t: number, r: { steps: Step[]; log: string }, ok: boolean) => { if (!ok) bad++; console.log(`\n${ok ? "PASSED" : "FAILED"}  ${name}, ${Math.round((Date.now() - t) / 1000)} s`); for (const s of r.steps) console.log(`  ${s.ok ? "yes" : "NO "}  ${s.step}${s.say ? ` (${s.say})` : ""}`); if (!ok || SHOW) console.log(r.log.replace(/\n{3,}/g, "\n\n")); };
-const says = want.length ? [] : has.filter((p) => p === "opencode" && !version("opencode")!.startsWith("1.")); for (const p of says) { const t = Date.now(), r = await left(p); tell(`${p} says what is left`, t, r, r.steps.every((s) => s.ok)); }
+const says = want.length && !process.argv.includes("left:opencode") ? [] : has.filter((p) => p === "opencode" && !version("opencode")!.startsWith("1.")); for (const p of says) { const t = Date.now(), r = await left(p); tell(`${p} says what is left`, t, r, r.steps.every((s) => s.ok)); }
 for (const [a, b] of pairs) { const t = Date.now(), r = await handover(a, b); tell(`${a} to ${b}`, t, r, r.steps.length > 6 && r.steps.every((s) => s.ok)); }
 console.log(`\n${pairs.length + says.length - bad} of ${pairs.length + says.length} passed`); spawnSync("tmux", ["-L", SOCKET, "kill-server"]); process.exit(bad ? 1 : 0);
