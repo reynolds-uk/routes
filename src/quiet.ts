@@ -31,7 +31,7 @@ export function overSocket(path: string, talk: (ask: (method: string, params: ob
 }
 /** Codex's tasks that are at work now. */
 const codexTasks = (): Promise<Task[] | undefined> => {
-  const f = join(process.env.CODEX_HOME ?? join(homedir(), ".codex"), "app-server-control/server.sock"); if (!existsSync(f)) return Promise.resolve(undefined);
+  const f = join(process.env.CODEX_HOME ?? join(homedir(), ".codex"), "app-server-control/app-server-control.sock"); if (!existsSync(f)) return Promise.resolve(undefined);
   return overSocket(f, async (ask, tell) => { if (!await ask("initialize", { clientInfo: { name: "routes", title: "Routes", version: "1" } })) return undefined; tell("initialized", {}); const out: Task[] = []; let cursor: string | undefined;
     for (let page = 0; page < 20; page++) { const l = await ask("thread/loaded/list", { limit: 100, ...(cursor ? { cursor } : {}) }); if (!Array.isArray(l?.data)) return undefined; const all = await Promise.all(l.data.map((threadId: string) => ask("thread/read", { threadId }))); for (const [i, a] of all.entries()) { const th = a?.thread; if (typeof th?.status?.type !== "string" || typeof th.cwd !== "string") return undefined; if (th.status.type === "active") out.push({ id: String(l.data[i]), folder: th.cwd }); } cursor = l.nextCursor ?? undefined; if (!cursor) return out; }
     return undefined; });
