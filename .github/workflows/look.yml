@@ -5,20 +5,11 @@ concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
-    strategy: { fail-fast: false, matrix: { who: [grok] } }
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
-      - run: npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code
-      - if: matrix.who == 'copilot'
-        run: npm install --silent --prefix /tmp/tools @github/copilot
-      - if: matrix.who == 'grok'
-        run: npm install --silent --prefix /tmp/tools @xai-official/grok
-      - if: matrix.who == 'hermes'
-        run: |
-          curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive --skip-browser --skip-computer-use --no-gateway-service > /tmp/i.txt 2>&1; tail -3 /tmp/i.txt; ~/.local/bin/hermes sessions export --help | head -30; head -20 ~/.local/bin/hermes
-      - shell: bash
-        run: |
-          export PATH="/tmp/tools/node_modules/.bin:$HOME/.local/bin:$PATH"; H=${{ matrix.who }}; node tools/real.ts $H:claude claude:$H --show
+      - run: |
+          npx -y add-mcp "npx -y routes.sh mcp" --name routes -g -y -a zed -a amp -a openclaw -a factory-droid -a kiro-cli -a kimi-code -a goose 2>&1 | tail -30
+          cd; for f in .config/zed/settings.json .config/amp/settings.json .openclaw/openclaw.json .factory/mcp.json .kiro/settings/mcp.json .kimi-code/mcp.json .config/goose/config.yaml; do echo "== $f"; cat $f; done
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | timeout 60 npx -y routes.sh mcp | cut -c1-300
