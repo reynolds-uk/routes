@@ -1,7 +1,7 @@
 {
  "source": "https://models.dev",
  "licence": "MIT",
- "read": "2026-12-30",
+ "read": "2026-12-31",
  "providers": {
   "alibaba-token-plan": {
    "minimax/MiniMax-M2.5": "MiniMax-M2.5",
@@ -726,7 +726,7 @@
   "moonshotai/kimi-k2.5": 35,
   "moonshotai/kimi-k2.6": 67,
   "moonshotai/kimi-k2.7-code": 54,
-  "moonshotai/kimi-k2.7-code-highspeed": 17,
+  "moonshotai/kimi-k2.7-code-highspeed": 16,
   "moonshotai/kimi-k2.8-preview": 9,
   "moonshotai/kimi-k3": 105,
   "moonshotai/kimi-k3.1-pro": 100,
