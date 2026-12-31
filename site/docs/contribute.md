@@ -14,7 +14,7 @@ You needn't know how Routes works inside. **Never paste a key, or anything priva
 
 ## Ask for a plan
 
-[Ask for it here](https://github.com/reynolds-uk/routes/issues/new?template=plan.yml). A plan fits if it gives AI models for a fixed price, and its price and rules are on a page anybody can read. Prices by the token come from [models.dev](https://models.dev): put those right there, and they reach us within a day.
+[Ask for it here](https://github.com/reynolds-uk/routes/issues/new?template=plan.yml). A plan fits if it gives AI models for a fixed price, and its price and rules are on a page anybody can read. Prices by the token come from [models.dev](https://models.dev): put those right there, and they reach us within a week.
 
 ## Say what worked
 

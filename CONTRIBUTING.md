@@ -24,7 +24,7 @@ You need Node.js 22.18 or later. Nothing else is installed. Read [AGENTS.md](AGE
 | `src/carry.ts`, `run.ts`, `programs.ts`, `signals.ts`, `ledger.ts` | Carrying a job on: where it may go, the commands, how each AI program is started, what an error means, what is remembered |
 | `src/heard.ts`, `rules.ts`, `handover.ts`, `resume.ts`, `tell.ts` | When an AI runs out: what its program tells us, the owner's rules, the page for the next one, going on, and telling the owner |
 | `src/now.ts` | Who can take work now. Its answer is [fixed](schema/now.schema.json): add to it, and never take away or change what a field means |
-| `src/writer.ts`, `safe.ts`, `work.ts` | One AI at a time in a folder, the copy of the files and the way back, and the record of each handover |
+| `src/writer.ts`, `safe.ts`, `work.ts` | One AI at a time in a folder, programs that work on in the background, the copy of the files and the way back, and the record of each handover |
 | `src/plugs.ts`, `show.ts` | How any AI tool joins, ours in the same form, and the commands that test, rehearse and look |
 | `data/tools.json` | What has been seen to work with each tool, and how. The site, the README and the guides all take it from here |
 | `src/credits.ts`, `v2/credits.json` | Prices by use, made from models.dev by `tools/import-prices.mjs`, never by typing |
@@ -54,7 +54,7 @@ What you send in goes out under the same terms as the rest: [Apache 2.0](LICENSE
 - Answers come only from the registry. No network, no key, no question sent anywhere, and no AI inside.
 - `heard.ts` runs inside other people's work, often. It stays small, never fails loudly, never answers for the program that called it, and keeps no words of the work.
 - What speaks against a use (a plan that has run out, a condition that isn't met) is never dropped because it wasn't recognised. It holds everything back until it is settled.
-- Only `run`, `do` and `resume` start another program, and only one the owner has. A key that would be billed is never passed on, and what a program said is shown, never kept.
+- Only `run`, `do`, `resume` and `rehearse` give another program work, and only one the owner has. Others may be asked about their own account, which uses no model. A key that would be billed is never passed on, and what a program said is shown, never kept.
 - An error nobody has seen before gets one go elsewhere, then the job stops. When you learn what a company really sends, put it in `src/signals.ts` with a test.
 - What isn't known is never a yes.
 - Within `/v2/`, fields may be added but never removed, renamed or given a new meaning.

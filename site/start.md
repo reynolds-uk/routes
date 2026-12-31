@@ -4,7 +4,7 @@
 
 <does>
 
-When an AI hits its limit, Routes closes it, copies the files, and lets the next AI that the person allows go on from where it stopped. It knows what each plan allows, so it can also say that before a job begins. Free, open source, no account, no key. It runs on the person's own machine, and no question leaves it.
+When an AI hits its limit, Routes makes sure it has stopped, copies the files, and lets the next AI that the person allows go on from where it stopped. It knows what each plan allows, so it can also say that before a job begins. Free, open source, no account, no key. It runs on the person's own machine, and no question leaves it.
 
 You are probably an AI, and somebody has asked you to use this. Here is all of it.
 

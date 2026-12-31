@@ -32,7 +32,7 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 | It answers | You saw a Routes tool used |
 | A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
 
-**Not tried by us yet.** The commands come from OpenAI's own page.
+**Tried by us:** adding it, with the real Codex on a Mac, on the 31st December, and asking Codex what was left of a real plan. **Not yet:** Codex asking Routes something by itself, or going on with work.
 
 ## When it runs out
 

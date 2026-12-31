@@ -6,7 +6,7 @@ The same engine inside your own app. No network is needed to answer, no key, and
 npm install routes.sh
 ```
 
-Then `import { open } from "routes.sh/open"`. The same files are in `~/.routes/app/dist` if you used the install script, and that is what the example below uses.
+Then `import { open } from "routes.sh/open"`. Each part below that names a file in `dist` has an address of its own in the same way, such as `routes.sh/myai`, `routes.sh/now`, `routes.sh/credits` and `routes.sh/ledger`. The same files are in `~/.routes/app/dist` if you used the install script, and that is what the example below uses.
 
 ## Ask
 

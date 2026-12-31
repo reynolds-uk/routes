@@ -59,6 +59,7 @@ Under the line it says what the program itself said. Run that program by itself 
 | It says | Do |
 |---|---|
 | Whether the first has stopped can't be seen | Close it yourself, then `routes resume`, and say yes when asked. `routes connect` once more lets it say which process it is |
+| It keeps its work in the background | That is Codex or OpenCode. Type `codex agents` to see what is still going, and press `x` to stop it. In OpenCode, press Esc in its window. Then `routes resume`, and say yes when asked |
 | Another AI is open in this folder | Close that one, or say that it isn't changing files |
 | Another job is at work in this folder | Wait for it. One at a time |
 | The files couldn't be copied | Read why. Say yes only if you have a copy of your own |
@@ -71,7 +72,7 @@ Under the line it says what the program itself said. Run that program by itself 
 ## I wasn't told that my AI ran out
 
 1. `routes connect` again: it puts the listener in, and shows each change.
-2. Start the AI program again. In Codex, type `/hooks` and trust what Routes added.
+2. Start the AI program again. In Codex, type `/hooks` and trust what Routes added: there are three. `routes doctor` says how many it can see.
 3. `routes tell test`. Nothing on a Mac? Look in System Settings, Notifications, for Script Editor.
 4. `routes resume` shows what was noted, even if no notice came.
 

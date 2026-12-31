@@ -32,11 +32,11 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 | It answers | You saw a Routes tool used |
 | A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
 
-**Not tried by us yet.** The commands come from OpenCode's own page.
+**Tried by us:** adding it, with the real OpenCode on a Mac, on the 31st December. **Not yet:** OpenCode asking Routes something by itself, or going on with work.
 
 ## When it runs out
 
-A small plugin, `~/.config/opencode/plugins/routes.js`, tells Routes when a session has failed, and the work can go on elsewhere. It works with version 1 and version 2 by their documents, and hasn't been tried by us in either. Version 2 keeps working in the background after you close its window, so Routes starts it with a server of its own (`--standalone`), and asks you to stop it where it was yours. See [When an AI runs out](/docs/when-it-runs-out/).
+A small plugin, `~/.config/opencode/plugins/routes.js`, tells Routes when a session has failed, and the work can go on elsewhere. It is written for version 1 and version 2 by their own documents. It has been put in, and hasn't yet been seen to tell of a real limit. Version 2 keeps working in the background after you close its window, so Routes starts it with a server of its own (`--standalone`), and asks you to stop it where it was yours. See [When an AI runs out](/docs/when-it-runs-out/).
 
 ## Take it out
 

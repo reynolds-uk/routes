@@ -76,15 +76,15 @@ credits: openrouter up to $5 a month
 
 ## Let it go on by itself
 
-With `when it runs out: go on`, nobody is asked. It follows the same rules as [any job](/docs/carry-on/): only what you named, no way that is refused, your limit on spending, and your check at the end. The first AI is closed and the files are copied, as before. If it can't be shown that the first has stopped, or that no other AI is at work there, nothing goes on, and you are told why. Where nothing settles which AI goes on, you are asked. What happened is in `.routes/answer.md`, and you are told. After three times in an hour in one folder, it asks you again.
+With `when it runs out: go on`, nobody is asked. It follows the same rules as [any job](/docs/carry-on/): only what you named, no way that is refused, your limit on spending, and your check at the end. The first AI is closed and the files are copied, as before. **This is for Claude Code running out.** Codex and OpenCode can work on in the background after their window is closed, so you are always asked first, unless Codex was started with `codex --no-daemon`. If it can't be shown that the first has stopped, or that no other AI is at work there, nothing goes on, and you are told why. Where nothing settles which AI goes on, you are asked. What happened is in `.routes/answer.md`, and you are told. After three times in an hour in one folder, it asks you again.
 
 ## What it can't do
 
 - **Move a conversation.** The next AI begins afresh, with the page and the files.
 - **Hear every program.** Claude Code, Codex and OpenCode say when they run out. Gemini CLI, Grok Build and the chat apps don't tell Routes.
-- **Close OpenCode for you.** One OpenCode server may serve several windows, so you are asked to stop it yourself.
+- **Close what is shared.** Codex and OpenCode keep one server in the background for all their windows, so you are asked to stop the task yourself.
 
-**Tried by us:** the real Claude Code, with a server of ours in place of Anthropic's. It told Routes that it had run out, it was closed, and a stand-in for Codex went on. The other way round, it took a half-done job over from a note and finished it. The real Codex and OpenCode, a real plan at its real limit, and the question on a Mac's screen haven't been seen yet. [All of it, part by part](/works-with/).
+**Tried by us:** the real Claude Code, with a server of ours in place of Anthropic's. It told Routes that it had run out, it was closed, and a stand-in for Codex went on. The other way round, it took a half-done job over from a note and finished it. Codex and OpenCode have been connected for real on a Mac, and haven't yet been seen in a handover. Nor have a real plan at its real limit, and the question on a Mac's screen. [All of it, part by part](/works-with/).
 
 ## What is kept
 

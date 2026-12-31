@@ -96,7 +96,7 @@ A `routes.json` can run commands, as a `package.json` can. Read one that somebod
 | Program | How | Tried by us |
 |---|---|---|
 | Claude Code | `claude -p`, on the plan it's signed in to | It starts, and says when it isn't signed in. A whole job, only with a stand-in |
-| Codex | `codex exec`, on the ChatGPT plan it's signed in to | With a stand-in, not yet for real |
+| Codex | `codex exec`, on the ChatGPT plan it's signed in to | Asked what is left, for real. A whole job, only with a stand-in |
 | OpenCode | `opencode run`, on OpenCode Go | With a stand-in, not yet for real |
 
 A model can also be named with where it runs: `program:codex` is Codex with its own usual model, `program:opencode:glm-5.4` is that model in OpenCode alone, `openrouter/z-ai/glm-5.4` is one seller alone, and `local/qwen3.6:35b` is a model on your own machine, run with Ollama.
@@ -123,13 +123,13 @@ In one line, `--programs`, `--credits`, `--accept`, `--kind` and `--met` (for `c
 
 ## What is left
 
-`routes left` shows how much is left of each plan. It asks Codex by itself, and remembers limits that jobs ran into. For the others, send in what the company answers. Your key stays in your own shell:
+`routes left` shows how much is left of each plan. It asks Claude Code and Codex by itself, and remembers limits that jobs ran into. For the others, send in what the company answers. Your key stays in your own shell:
 
 ```sh by-hand
 curl -s https://opencode.ai/inference/go/v1/usage -H "Authorization: Bearer $OPENCODE_KEY" | routes left opencode-go
 ```
 
-Once Claude Code is connected, what it says at its foot is read too, so jobs know what is left there.
+Once Claude Code is connected, what it says at its foot is read too, so what is known stays fresh while you work.
 
 ## In your own app
 

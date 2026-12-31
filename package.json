@@ -1,6 +1,6 @@
 {
   "name": "routes.sh",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "type": "module",
   "description": "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.",
   "homepage": "https://routes.sh",
@@ -55,6 +55,18 @@
     "./now": {
       "types": "./dist/now.d.ts",
       "default": "./dist/now.js"
+    },
+    "./myai": {
+      "types": "./dist/myai.d.ts",
+      "default": "./dist/myai.js"
+    },
+    "./credits": {
+      "types": "./dist/credits.d.ts",
+      "default": "./dist/credits.js"
+    },
+    "./ledger": {
+      "types": "./dist/ledger.d.ts",
+      "default": "./dist/ledger.js"
     },
     "./tools": {
       "types": "./dist/tools.d.ts",

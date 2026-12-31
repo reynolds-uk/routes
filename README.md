@@ -175,6 +175,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 
 - Every answer carries its source, the day it was read, how far to trust it, and what to do next. What nobody has said, checked or read lately is never a yes.
 - It never forces an AI to close, never starts one while another is at work in the same folder, and with nobody there it stops when it can't be sure.
+- Codex and OpenCode can work on in the background after their window is closed. When one of those runs out, you are asked whether it has stopped: [What is protected](https://routes.sh/docs/protection/).
 - Asked a question, it never picks for you and never ranks. Given a job, it keeps to the models you named, in your order, on plans you allow.
 - It doesn't get round a limit. It moves work between AIs you signed in to yourself, each used under its own company's rules.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
