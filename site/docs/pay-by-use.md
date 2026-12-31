@@ -12,7 +12,7 @@ An AI asks the same with [`pay_by_use`](/docs/pay_by_use/), and can have a cost 
 
 ## Where the prices come from
 
-They come from [models.dev](https://models.dev), an open project, and are fetched once a day. **They are second-hand, and we haven't checked the sellers.** Look at the seller's own page before you pay. Be careful where a price is far below the rest: it may be for less than you expect. Plans are different: we read those on the company's own page.
+They come from [models.dev](https://models.dev), an open project that keeps them, and are fetched once a week. **Routes isn't the authority on them, and hasn't checked the sellers.** Every answer says the day they were fetched. Look at the seller's own page before you pay. Be careful where a price is far below the rest: it may be for less than you expect. Plans are different: we read those on the company's own page.
 
 ## Let a job spend, up to your limit
 

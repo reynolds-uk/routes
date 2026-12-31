@@ -37,7 +37,7 @@ If no line about money, terms or access has changed on a page since we read it, 
 |---|---|
 | Looks at every page a fact came from | Says "the same" or "in doubt". It never changes a price, a rule or an address |
 | Reads the tables of end dates that Anthropic, OpenAI and Google publish | Puts the dates in, with their source. A page that has lost most of its rows isn't believed |
-| Fetches the prices by use from [models.dev](https://models.dev) | Puts them out, marked second-hand, with the day |
+| Fetches the prices by use from [models.dev](https://models.dev) | Puts them out once a week, marked second-hand, with the day |
 | Looks in [models.dev](https://models.dev) for models that came or went, and for plans we don't hold | Lists them for somebody to read |
 
 What it does alone can make an answer more careful, or add a company's own date. **Anything else takes somebody reading the page:** a change comes with the address and words that are on the page now, and every change is kept in the open history.
