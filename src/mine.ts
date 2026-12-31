@@ -26,7 +26,7 @@ export function readMine(file = mineFile()): Mine { try { const m = JSON.parse(r
 export function writeMine(m: Mine, file = mineFile()): void { if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); const part = `${file}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify({ tiers: [...new Set(m.tiers)], met: [...new Set(m.met)], ...(m.accounts?.length ? { accounts: [...new Set(m.accounts)] } : {}), ...(m.connected ? { connected: [...new Set(m.connected)] } : {}) }, null, 2)}\n`, { mode: 0o600 }); renameSync(part, file); }
 
 /** The setting that keeps each plan from going on for money, where its own program says how it stands. */
-export const TELLS: Record<string, string> = { "anthropic-claude": "set:claude-usage-credits-off", "openai-chatgpt": "no-credits-held" };
+export const TELLS: Record<string, string> = { "anthropic-claude": "set:claude-usage-credits-off", "openai-chatgpt": "no-credits-held", "github-copilot": "set:copilot-extra-budget-zero" };
 /** What a program said of its account in the last hour, by plan. */
 export const toldNow = (s: State | undefined, now = Date.now()) => Object.fromEntries(Object.entries(s?.told ?? {}).filter(([, t]) => now - Date.parse(t.at) < 36e5));
 /** What the owner said, with what the programs here say themselves put in. A program's own word wins over an older yes. */

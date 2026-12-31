@@ -14,7 +14,7 @@ import { session } from "./mcp.ts";
 import { adviceHere, known, askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
 import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, PROMISE, WHAT, type Job } from "./say.ts";
-import { clock, demo, isRun, jobRows, left, leftLines, leftRows, askPrograms, noteCodex, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
+import { clock, demo, isRun, jobRows, left, leftLines, leftRows, askPrograms, noteCodex, noteSaid, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
 import { plugsLeft } from "./programs.ts";
@@ -232,6 +232,7 @@ else if (word === "connect" || word === "disconnect") {
 } else if (word === "heard") { // Called by the listener, with nobody there.
   if (rest[0] === "say" && rest[1]) await tellOwner(rest[1], rest[2] ?? "");
   else if (rest[0] === "codex-left") await noteCodex(fileLedger());
+  else if (rest[0] === "left" && rest[1]) await noteSaid(fileLedger(), rest[1]);
   else if (rest[0]) { const live = await open(); await act(rest[0], { routes: () => live.routes, mine: await withFound(live.routes), look: { ...look, colour: false }, json: false, say, note: () => {}, file: "", dry: false, again: false }); }
 } else if (word === "open") {
   const ctx = { look, json, say, note: (s: string) => console.error(s), file: "", dry: false, again: false, ...asking() }; process.exitCode = await openAgent(process.argv.slice(3).filter((a) => !["--json", "--plain"].includes(a)), ctx as unknown as Ctx, async (id) => { const live = await open(); await live.settle(); return resume([id], { ...ctx, routes: () => live.routes, mine: await withLeft(live.routes) } as Ctx, false); });

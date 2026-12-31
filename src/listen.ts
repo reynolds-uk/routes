@@ -12,7 +12,7 @@ import { fileLedger } from "./ledger.ts";
 import { plug } from "./plugs.ts";
 import { nameOf, rulesFor } from "./rules.ts";
 import { tooWide } from "./safe.ts";
-import { left, meters, paceOf, signal, type Signal } from "./signals.ts";
+import { left, meters, paceOf, signal, type Meter, type Signal } from "./signals.ts";
 import { atWork, seen } from "./work.ts";
 import { caller, processes, type Proc } from "./writer.ts";
 
@@ -26,6 +26,7 @@ export const later = (args: string[]) => spawn(process.execPath, [beside("cli"),
 const HOUR = 36e5, clock = (t: string) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 /** A forecast, to the half hour, with the day if it isn't today. */
 const soon = (t: number) => { const d = new Date(Math.round(t / 18e5) * 18e5); return `${d.toDateString() === new Date().toDateString() ? "" : `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]} `}${clock(d.toISOString())}`; };
+const foot = (m: Meter[], l: NonNullable<ReturnType<typeof left>>) => `${Math.round(l.left * 100)}% left of the ${l.window}${l.resets ? `, starts again ${clock(l.resets)}` : ""}${((f) => f ? `. At this pace the ${f.m.window === l.window ? "last of it goes" : `${f.m.window} ends`} at about ${soon(f.out_at)}` : "")(paceOf(m))}\n`;
 /** Once for each thing: the first to ask is the only one told yes. */
 const first = (key: string) => { const d = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "handovers"); mkdirSync(d, { recursive: true, mode: 0o700 }); try { mkdirSync(join(d, `.${key.replace(/[^\w-]/g, "_").slice(-120)}`)); return true; } catch { return false; } };
 
@@ -74,7 +75,11 @@ export async function main(program = "", ...more: string[]): Promise<void> {
   if (program === "line") { // The line at the foot of Claude Code: what is left is kept, and the owner's own line, if they had one, is shown as before.
     let o: any = {}; try { o = JSON.parse(text); } catch { /* their line may still know what to do with it */ } const m = meters(o); if (m.length) try { fileLedger().change((s) => { s.left["anthropic-claude"] = { meters: m, at: new Date().toISOString() }; }); } catch { /* the line matters more */ }
     const old = more[0] === "--before" && more[1] ? Buffer.from(more[1], "base64url").toString() : ""; if (old) { const r = spawnSync("/bin/sh", ["-c", old], { input: text, encoding: "utf8", timeout: 10_000 }); process.stdout.write(r.stdout ?? ""); return; }
-    const l = left(m); if (l) process.stdout.write(`${Math.round(l.left * 100)}% left of the ${l.window}${l.resets ? `, starts again ${clock(l.resets)}` : ""}${((f) => f ? `. At this pace the ${f.m.window === l.window ? "last of it goes" : `${f.m.window} ends`} at about ${soon(f.out_at)}` : "")(paceOf(m))}\n`); return;
+    const l = left(m); if (l) process.stdout.write(foot(m, l)); return;
+  }
+  if (program === "foot") { // The same for a program that isn't told what is left, and so can't pass it on: what it last said when it was asked.
+    const old = more[1] === "--before" && more[2] ? Buffer.from(more[2], "base64url").toString() : ""; if (old) { const r = spawnSync("/bin/sh", ["-c", old], { input: text, encoding: "utf8", timeout: 10_000 }); process.stdout.write(r.stdout ?? ""); return; }
+    const m = fileLedger().read().left[planOf(more[0] ?? "") ?? ""], l = m && Date.now() - Date.parse(m.at) < 6 * HOUR ? left(m.meters) : undefined; if (l) process.stdout.write(foot(m!.meters, l)); return;
   }
   // A job that Routes itself runs already moves on by itself. Nobody needs to hear of it twice.
   // Grok Build runs what is in Claude Code's own settings too. It isn't Claude Code, and what is left of Claude's plan is nothing to it.
@@ -85,6 +90,8 @@ export async function main(program = "", ...more: string[]): Promise<void> {
   if (bad) { if (["codex", "copilot", "hermes"].includes(program) && bad.kind !== "limit" && bad.kind !== "pay") return; const id = ended(program, bad, about); if (id) later(["heard", id]); return; }
   if (/^PostTool/.test(name) || name === "PostModelRequest") try { seen(cwd, program); atWork(cwd, program); } catch { /* the work matters more than its record */ }
   if (name === "PostModelRequest") { const at = fileLedger().read().left["openai-chatgpt"]?.at; if (!at || Date.now() - Date.parse(at) > 5 * 6e4) later(["heard", "codex-left"]); return; }
+  // The three that are asked by a command of their own: at most every ten minutes, and after this has ended, so that nobody waits for it.
+  if (/^PostTool/.test(name) && (program === "copilot" || program === "grok-build")) { const at = fileLedger().read().left[planOf(program)!]?.at; if ((!at || Date.now() - Date.parse(at) > 6e5) && first(`asked-${program}-${Math.floor(Date.now() / 6e5)}`)) later(["heard", "left", program]); }
   if (e.agent_id) return; const c = context(program, cwd, session, Date.now(), /^PostTool/.test(name)); if (c.tell) later(["heard", "say", ...c.tell]);
   if (c.say) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: name, additionalContext: c.say } }));
 }

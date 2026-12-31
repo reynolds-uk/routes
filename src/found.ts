@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import type { Routes } from "./index.ts";
 import { has, openCodeIs } from "./plugs.ts";
-import { openCodeSays } from "./programs.ts";
+import { openCodeSays, says, SAYS_LEFT } from "./programs.ts";
 import { background } from "./writer.ts";
 
 /** `tier` as it goes into owned_tiers: a tier's id, or "plan:<id>" where the program doesn't say which size. */
@@ -37,7 +37,9 @@ export async function look(r: Routes, path = process.env.PATH ?? "", ms = 5000):
     // A sign-in to OpenCode's Console may have Go with it. Only its own report of what is left says so.
     if (s.by === "OpenCode" && !tiers.includes("plan:opencode-go") && /^\s*opencode\b.*\bstored\b/im.test(said) && (await openCodeSays(path)).meters.length) tiers.push("plan:opencode-go");
     return tiers.map((tier) => ({ tier, by: s.by })); }));
-  return all.flat().filter((f, i, l) => l.findIndex((x) => x.tier === f.tier) === i);
+  // These three have no command that names a plan. Their own answer on what is left does, and is asked for once.
+  const more = await Promise.all(Object.entries(SAYS_LEFT).filter(([, x]) => has(x.command, path)).map(async ([id, x]) => ((await says(id, path)).plans ?? []).map((tier) => ({ tier, by: x.by }))));
+  return [...all.flat(), ...more.flat()].filter((f, i, l) => l.findIndex((x) => x.tier === f.tier && x.by === f.by) === i);
 }
 /** What was found, less anything the owner has already told us about the same plan. */
 export function add(r: Routes, said: string[], found: Found[]): Found[] {
