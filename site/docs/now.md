@@ -25,9 +25,11 @@ That is an example, shortened, with a made-up amount left. It starts nothing, as
 
 | Asked | Says |
 |---|---|
-| Claude Code | The size of your plan, what is left, and [whether usage credits are on](https://code.claude.com/docs/en/agent-sdk/typescript#sdkusagereport) |
+| Claude Code | The size of your plan when you signed in to it, what is left, and [whether usage credits are on](https://code.claude.com/docs/en/agent-sdk/typescript#sdkusagereport) |
 | Codex | The size of your plan, what is left, whether it may be used now, and whether you hold bought credits |
 | OpenCode | Which plans it is signed in to. Not what is left, or whether paying for more is on |
+
+Claude Code doesn't take down a change of plan until you sign in to it again, so Routes says when the size comes from there (`size_from` for software). Your own word always wins: `routes mine`.
 
 Where a program doesn't say, you are told so, and where to look. If you know the answer, `routes now --ask` takes it once and keeps it on your machine. No key and no name is read.
 

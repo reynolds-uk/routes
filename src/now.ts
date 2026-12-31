@@ -1,5 +1,6 @@
 // Who can take work now: one small answer that other software can lean on. For each AI program on this machine it says yes, likely, not known or no,
 // and why. Version 1 of the answer is fixed: fields may be added, and none is taken away, renamed or given another meaning (schema/now.schema.json).
+import { fromSignIn } from "./myai.ts";
 import type { Routes } from "./index.ts";
 import { accountName } from "./credits.ts";
 import type { State } from "./ledger.ts";
@@ -18,7 +19,7 @@ export interface NowJob { unattended: boolean; business: boolean; no_extra_spend
  *  no: the rules, a limit, or the company says no. */
 export type CanNow = "yes" | "likely" | "check" | "unknown" | "no";
 export interface Worker {
-  program: string; name: string; plan?: string; plan_name?: string; can: CanNow; why: string;
+  program: string; name: string; plan?: string; plan_name?: string; /** The size in `plan_name` is what the program took down when its owner signed in, so it may be old. Left out: it is the owner's own word, or the program's word now. */ size_from?: "sign_in"; can: CanNow; why: string;
   allowed: "yes" | "once_settled" | "unknown" | "no"; signed_in: "yes" | "not_seen"; /** The company's own word on ordinary use at this moment, where its program gives one. */ company_says: "yes" | "no" | "not_said";
   left?: number; window?: string; resets?: string; as_of?: string; until?: string; may_spend_more?: "no" | "yes" | "unless_set" | "unknown"; /** Whether the account can go on past the plan for money, as its own program says. Left out: it doesn't say. */ goes_on?: "yes" | "no";
   /** Set on a way that is paid by use and not by a plan, and the account it is charged to. */ pays?: "by_use"; account?: string;
@@ -54,7 +55,7 @@ export function whoCan(r: Routes, mine: Mine, job: NowJob, o: { rules?: Rules; h
       : todo.length ? ["check", [...(share ? [`${cap(share)}.`] : []), ...new Set(todo.map((t) => !money.has(t.code) ? t.ask : on ? `Past its limit it goes on, and costs extra: ${GOES[h.plan] ?? "paying for more is on"}.` : `It stops at its limit, unless you have turned on paying for more. ${p.name} doesn't say.${where(t.code) ? ` To look: ${where(t.code)}.` : ""}`))].join(" ")]
       : company_says === "yes" ? ["yes", `${plan.company} says it may be used now${share ? `, and ${share}` : ""}.`]
       : m.left !== undefined ? ["likely", `${cap(share)}. Nothing says it is blocked.`] : ["unknown", `Allowed and signed in, but nothing has said how much is left.`];
-    return { ...base, plan: h.plan, plan_name: h.name, can, why, allowed, signed_in: signed, company_says, ...(m.left !== undefined ? { left: m.left, window: m.window!, ...(m.resets ? { resets: m.resets } : {}), as_of: m.as_of! } : {}), ...(can === "no" && out && allowed !== "no" && !out.guessed ? { until: out.until } : {}), may_spend_more: c.a.may_spend_more, ...(on === undefined ? {} : { goes_on: on ? "yes" as const : "no" as const }),
+    return { ...base, plan: h.plan, plan_name: h.name, ...(h.tiers && !said.has(h.plan) && found.some((f) => planOf(f.tier) === h.plan && fromSignIn(f)) ? { size_from: "sign_in" as const } : {}), can, why, allowed, signed_in: signed, company_says, ...(m.left !== undefined ? { left: m.left, window: m.window!, ...(m.resets ? { resets: m.resets } : {}), as_of: m.as_of! } : {}), ...(can === "no" && out && allowed !== "no" && !out.guessed ? { until: out.until } : {}), may_spend_more: c.a.may_spend_more, ...(on === undefined ? {} : { goes_on: on ? "yes" as const : "no" as const }),
       ...(todo.length ? { settle: todo.map((t) => ({ code: t.code, ask: on && money.has(t.code) ? `Past its limit it costs extra, because ${GOES[h.plan] ?? "paying for more is on"}. Is that to be turned off?` : t.ask, who: t.who, ...(t.setting ? { where: `${t.setting.where}: set ${t.setting.setting} to ${t.setting.value}` } : {}) })) } : {}), ...(fact?.source ? { source: fact.source, ...(fact.read ? { read: fact.read } : {}) } : {}) };
   };
   /** An account paid by use, in the maker's own program where there is one, or else in OpenCode, which can sign in to any of them. Its price is money on top, so it never comes before a plan, and is never picked here. */
@@ -83,7 +84,7 @@ export function nowLines(x: Now, o: Look): string {
   const c = pen(o), w = Math.max(10, ...x.workers.map((y) => y.name.length)), MONEY = /^(?:set:|no-)/, cost = (y: Worker) => y.can === "check" && y.settle!.every((s) => MONEY.test(s.code)), SAY = (y: Worker) => ({ yes: "yes", likely: "likely", check: cost(y) ? "may cost" : "check first", unknown: "not known", no: "no" })[y.can], costs = x.workers.filter(cost), job = `${x.job.unattended ? "With nobody there" : "With you there"}, for ${x.job.business ? "work" : "yourself"}, ${x.job.no_extra_spend ? "never costing more than the plan" : "even if it may cost more than the plan"}`;
   if (!x.workers.length) return `  ${x.answer}`;
   return [`  ${c.bold("Who can take work now")}`, `  ${c.dim(job)}`, "", ...x.workers.map((y) => `  ${y.name.padEnd(w)}  ${(open(y) ? c.bold : (s: string) => s)(SAY(y).padEnd(11))}  ${wrap(`${y.plan_name ? `${y.plan_name}. ` : ""}${y.why}`, o.width - 2, " ".repeat(w + 17)).trimStart()}${y.until ? c.dim(` Opens ${clock(y.until)}`) : ""}`),
-    ...(x.pick ? ["", `  ${c.bold(nameOf(x.pick.program))}: ${x.pick.why.charAt(0).toLowerCase()}${x.pick.why.slice(1)}`] : []), ...(costs.length ? ["", `  ${c.bold("routes now --may-spend")}  if it may cost extra`, ...(costs.some((y) => y.goes_on !== "yes") ? [`  ${c.bold("routes now --ask")}        if you know that it can't`] : [])] : []), "", `  ${c.dim(wrap(x.note, o.width - 2, "  ").trimStart())}`].join("\n");
+    ...(x.pick ? ["", `  ${c.bold(nameOf(x.pick.program))}: ${x.pick.why.charAt(0).toLowerCase()}${x.pick.why.slice(1)}`] : []), ...(costs.length ? ["", `  ${c.bold("routes now --may-spend")}  if it may cost extra`, ...(costs.some((y) => y.goes_on !== "yes") ? [`  ${c.bold("routes now --ask")}        if you know that it can't`] : [])] : []), ...x.workers.filter((y) => y.size_from).slice(0, 1).flatMap((y) => ["", `  ${wrap(`${y.plan_name} is what ${y.name} took down when you signed in to it. If you have changed plan since, say so: routes mine`, o.width - 2, "  ")}`]), "", `  ${c.dim(wrap(x.note, o.width - 2, "  ").trimStart())}`].join("\n");
 }
 /** What was typed after `routes now`. */
 export function nowJob(words: string[], flags: Set<string>, business = false): { job: NowJob; only?: string; odd?: string } {

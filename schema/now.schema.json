@@ -32,6 +32,7 @@
         "name": { "type": "string", "maxLength": 40 },
         "plan": { "type": "string", "maxLength": 60, "description": "The plan's id at routes.sh/plans/." },
         "plan_name": { "type": "string", "maxLength": 120 },
+        "size_from": { "enum": ["sign_in"], "description": "The size in plan_name is what the program took down when its owner signed in, so it can be old after a change of plan. Left out when it is the owner's own word, or the program's word now." },
         "can": { "enum": ["yes", "likely", "check", "unknown", "no"], "description": "yes: allowed, signed in, and the company itself says it may be used now. likely: the same, but only a meter with some left on it says so. check: allowed, once what is in settle has been checked or set. unknown: something isn't known, and saying yes to it settles nothing. no: the rules, a limit or the company says no." },
         "why": { "type": "string", "maxLength": 1200 },
         "allowed": { "enum": ["yes", "once_settled", "unknown", "no"], "description": "By the company's own published words, for this job." },

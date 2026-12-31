@@ -150,7 +150,7 @@ A job here must be on a plan you gave to `routes mine`. The same file can hold j
 
 When you ask what your plans can do, Routes asks the AI programs on this machine which plan they are signed in to, with their own status commands: `claude auth status`, `codex login status` and `opencode auth list`. Claude Code and Codex are also asked what is left, and whether they can go on past the plan for money: with Claude Code's own `/usage` report, and the way Codex's own editor add-on asks. That uses no model and none of your plan. It takes those facts and the name of the plan. It reads no key and no email address, and sends nothing. What is left is kept in `~/.routes/state.json`. `ROUTES_LOOK=off` stops it.
 
-A program doesn't always say the size of a plan, and being signed in isn't proof that a plan is paid up. So this is used to answer you, and never to call a job ready. `routes mine` is where you say it for certain.
+A program doesn't always say the size of a plan, and being signed in isn't proof that a plan is paid up. Claude Code takes the size down when you sign in to it, so after a change of plan it can be old. So this is used to answer you, and never to call a job ready. Your own word always wins. `routes mine` is where you say it for certain.
 
 ## Read a company's own file
 

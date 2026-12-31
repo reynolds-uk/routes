@@ -303,7 +303,8 @@ else if (word === "connect" || word === "disconnect") {
     else {
       const x = askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result as any;
       if (!x.plans.length && !x.by_use.length) say('  No plans saved yet.\n  Add what you pay for: routes mine add "OpenCode Go Plus", or routes mine add "Anthropic API"');
-      else say(`\n${myLines(x, look)}\n\n  Kept only on this machine, in ${mineFile().replace(homedir(), "~")}. Change it: ${p.bold('routes mine add "Claude Max"')}, or ${p.bold("remove")}. Ask about a model: ${p.bold("routes glm-5.4")}`);
+      else if (verb) say(`\n${myLines(x, look, true)}\n\n  What each lets you do: ${p.bold("routes mine")}`);
+      else say(`\n${myLines(x, look)}\n\n  Kept only on this machine, in ${mineFile().replace(homedir(), "~")}.\n  To change it: ${p.bold("routes mine add")} or ${p.bold("routes mine remove")}, and the name of a plan.\n  Ask about a model: ${p.bold("routes glm-5.4")}`);
     }
   } else if (word === "ending") { const x = q("whats_ending", rest.length ? { model: rest.join("-") } : {}); if (json) show(x); else say(`\n${ending(x, look)}`); }
   else if (word === "plans" && !rest.length) { if (json) show(q("list_plans", {})); else say(`\n${[...live.routes.registry.plans].sort((a, b) => planName(a).localeCompare(planName(b))).map((x) => planLine(x, look)).join("\n")}\n\n  In order of name, not of merit, and not the whole market. One of them: ${p.bold('routes "OpenCode Go"')}`); }

@@ -18,7 +18,7 @@ It needs Node.js 22.18 or later, on macOS or Linux. It uses no sudo, and puts ev
 routes mine
 ```
 
-Tick what you pay for with the space bar. Plans that Claude Code, Codex or OpenCode say you're signed in to are marked, and Claude's size is ticked for you. Then you see [what each lets you do](/docs/my-ai/), what is left, and what you pay for twice. It stays in one file on your machine, and your AI needn't ask you.
+Tick what you pay for with the space bar. Plans that Claude Code, Codex or OpenCode say you're signed in to are marked, and the first time, Claude's size is ticked for you. Check it: Claude Code takes the size down when you sign in, so it can be old if you have changed plan since. Then you see [what each lets you do](/docs/my-ai/), what is left, and what you pay for twice. It stays in one file on your machine, and your AI needn't ask you.
 
 ## 3. Connect your AIs
 

@@ -12,6 +12,8 @@ export interface Account { id: string; name: string; key_here?: boolean; jobs_ma
 /** What this machine has seen. In a web page there is none of it, and the answer says so. */
 export interface Seen { met?: string[]; accounts?: Account[]; found?: Found[]; left?: { plan: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string; may?: boolean }[]; /** By plan: whether the account can go on past it for money, as its own program said just now. */ goes_on?: Record<string, boolean>; seen?: Record<string, { answered: number }> }
 export interface Settle { say: string; code?: string; who: "app" | "person"; where?: string }
+/** Claude Code takes the size of the plan down when somebody signs in, and makers of other tools report that it stays as it was after a change of plan (https://github.com/get-bb/bb/issues/7644). So it is used, said to be from then, and gives way to the owner's word. */
+export const fromSignIn = (f: Found): boolean => f.by === "Claude Code" && !f.tier.startsWith("plan:");
 export type Says = "yes" | "once_set" | "not_known" | "no";
 export interface Way { plan: string; name: string; /** The programs it may be used in. */ in?: string; route?: string; answer: Says; say?: string; settle?: Settle[]; /** Whether it could start this minute, and what that still wants. yes: the company itself says so now. likely: only a meter with something left on it does. */ ready?: { is: "yes" | "likely" | "not_yet" | "no"; missing: string[] }; source?: string; read?: string }
 export interface Can { id: "agent" | "overnight" | "own_program" | "no_extra" | "work" | "private" | "share"; ask: string; answer: Says; say: string; ways: Way[] }
@@ -38,7 +40,7 @@ export function myAi(r: Routes, tiers: string[], seen: Seen = {}): MyAi {
   const planOf = (id: string) => r.registry.plans.find((p) => p.id === id)!, plan = (t: string) => t.startsWith("plan:") ? t.slice(5) : r.registry.plans.find((p) => p.tiers.some((x) => x.id === t))?.id, said = new Set(tiers.map(plan));
   const held = heldPlans(r, [...tiers, ...(seen.found ?? []).filter((f) => !said.has(plan(f.tier))).map((f) => f.tier)]);
   /** The owner said one size, and the program that is signed in says another. */
-  const differ = (seen.found ?? []).flatMap((f) => { const h = held.find((x) => x.plan === plan(f.tier)); return h?.tiers && !f.tier.startsWith("plan:") && !h.tiers.includes(f.tier) ? [`Which size is right: you said ${h.name}, and ${f.by} says ${heldPlans(r, [f.tier])[0]!.name}.`] : []; });
+  const differ = (seen.found ?? []).flatMap((f) => { const h = held.find((x) => x.plan === plan(f.tier)); return h?.tiers && !f.tier.startsWith("plan:") && !h.tiers.includes(f.tier) ? [fromSignIn(f) ? `Why ${f.by} says ${heldPlans(r, [f.tier])[0]!.name}, where you said ${h.name}. Yours is used. It took its own down when you signed in to it, so it may be old.` : `Which size is right: you said ${h.name}, and ${f.by} says ${heldPlans(r, [f.tier])[0]!.name}.`] : h?.tiers && fromSignIn(f) && !said.has(h.plan) ? [`Whether it is still ${h.name}. ${f.by} took that down when you signed in to it. If you have changed plan since, say so: routes mine.`] : []; });
   const signed = (id: string) => (seen.found ?? []).find((f) => plan(f.tier) === id)?.by ?? (Object.entries(seen.seen ?? {}).some(([k, v]) => k.startsWith(`${id}/`) && v.answered > 0) ? "a job Routes ran" : undefined);
   const row = (id: string) => seen.left?.find((x) => x.plan === id);
   /** The ways into a plan that come with the size that is held. */

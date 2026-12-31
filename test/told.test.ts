@@ -54,3 +54,10 @@ test("where paying for more is on, that is said as it is, and it isn't called op
 test("a Claude Code too old to say is told as that, with where to look, and nothing is made up for it", () => {
   const b = box(undefined, false), x = b.run("now", "claude"); assert.equal(x.status, 3); assert.match(x.stdout.replace(/\s+/g, " "), /unless you have turned on paying for more\. Claude Code doesn't say\. To look: https:\/\/claude\.ai\/settings\/usage/); assert.match(x.stdout, /routes now --ask/); assert.equal(JSON.parse(b.run("now", "--json").stdout).workers.find((w: any) => w.program === "claude-code").goes_on, undefined);
 });
+test("Claude Code's size is from when its owner signed in: that is said, and the owner's own word wins", () => {
+  const b = box(fresh(false), false), flat = (s: string) => s.replace(/\s+/g, " "), one = () => JSON.parse(b.run("now", "--json").stdout).workers as any[], is = (id: string) => one().find((w) => w.program === id);
+  assert.match(flat(b.run("now").stdout), /Claude Ultra is what Claude Code took down when you signed in to it\. If you have changed plan since, say so: routes mine/); assert.equal(is("claude-code").size_from, "sign_in"); assert.equal(is("codex").size_from, undefined, "Codex says its size each time");
+  assert.match(flat(b.run("mine").stdout), /Whether it is still Claude Ultra\. Claude Code took that down/);
+  const said = b.run("mine", "add", "Claude Max"); assert.equal(said.status, 0); assert.match(said.stdout, /Claude Max +\$100 a month/); assert.ok(said.stdout.split("\n").length < 12, "a small change gets a short answer"); assert.doesNotMatch(b.run("mine").stdout, /mine add "Claude/, "no plan is put forward as an example"); const c = is("claude-code"); assert.equal(c.plan_name, "Claude Max"); assert.equal(c.size_from, undefined); assert.doesNotMatch(b.run("now").stdout, /took down/);
+  const m = flat(b.run("mine").stdout); assert.match(m, /Why Claude Code says Claude Ultra, where you said Claude Max\. Yours is used\./); assert.doesNotMatch(m, /Which size is right/);
+});

@@ -27,7 +27,7 @@ test("allowed, signed in, what is left and ready are four things: none is ever t
   assert.equal(way(x, "agent", "openai-chatgpt").ready!.is, "likely", "a percentage isn't permission"); assert.match(myLines(x, { colour: false, width: 90 }), /Looks ready/); assert.doesNotMatch(myLines(x, { colour: false, width: 90 }), /  Ready now/); assert.equal(x.plans[0]!.left.left, 0.4);
   assert.equal(way(myAi(R, ["openai-chatgpt-plus"], { found, left: [{ ...left[0]!, may: true }] }), "agent", "openai-chatgpt").ready!.is, "yes"); assert.equal(way(myAi(R, ["openai-chatgpt-plus"], { found, left: [{ ...left[0]!, may: false }] }), "agent", "openai-chatgpt").ready!.is, "no"); x = myAi(R, ["openai-chatgpt-plus"], { found, left: [{ plan: "openai-chatgpt", out_until: "2026-12-30T18:00:00Z" }] });
   assert.equal(way(x, "agent", "openai-chatgpt").ready!.is, "no"); assert.equal(way(x, "agent", "openai-chatgpt").answer, "yes", "used up isn't forbidden"); assert.ok(!way(x, "own_program", "anthropic-claude"));
-  assert.ok(myAi(R, ["anthropic-claude-max"], { found: [{ tier: "anthropic-claude-ultra", by: "Claude Code" }] }).not_known.some((n) => /you said Claude Max, and Claude Code says Claude Ultra/.test(n)));
+  assert.ok(myAi(R, ["anthropic-claude-max"], { found: [{ tier: "anthropic-claude-ultra", by: "Claude Code" }] }).not_known.some((n) => /Claude Code says Claude Ultra, where you said Claude Max\. Yours is used\./.test(n)));
   assert.ok(myAi(R, ["openai-chatgpt-plus"]).not_known.some((n) => /only to you, inside the app/.test(n)), "the chat apps' own limits are never claimed");
 });
 test("a plan whose size isn't known is told as that, and its price is never made up", () => {
