@@ -35,13 +35,15 @@ export const masked = (t: string) => t.replace(/\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{
 const words = (c: unknown): string => typeof c === "string" ? c : Array.isArray(c) ? c.filter((p) => p && typeof p === "object" && ["text", "input_text", "output_text"].includes(p.type) && typeof p.text === "string").map((p) => p.text).join("\n") : "";
 /** Only the end of a long file is read. A first line cut in half is dropped. */
 function tail(f: string, most = 8_000_000): string { const fd = openSync(f, "r"); try { const size = fstatSync(fd).size, from = Math.max(0, size - most), b = Buffer.alloc(size - from); readSync(fd, b, 0, b.length, from); const t = b.toString("utf8"); return from ? t.slice(t.indexOf("\n") + 1) : t; } finally { closeSync(fd); } }
+/** Grok Build keeps what the person typed between two marks, with its own notes round it. */
+const asked_ = (t: string) => /<user_query>\s*([\s\S]*?)\s*<\/user_query>/.exec(t)?.[1] ?? t;
 /** What was asked and the last answer, from the conversation as the program itself keeps it: Claude Code's and Codex's lines, or OpenCode's export. Nothing recognised is nothing found. */
 export function talk(text: string): { asked: string[]; last?: string } {
   const asked: string[] = []; let last: string | undefined; const add = (role: unknown, t: string) => { t = t.trim(); if (!t) return; if (role === "user") { if (!/^<(?:command-|local-command|system-reminder|environment_context|user_instructions|permissions|turn_aborted|task-notification)|^Caveat: The messages below|^# AGENTS\.md instructions|^\[Request interrupted/.test(t) && asked.at(-1) !== t) asked.push(t); } else if (role === "assistant") last = t; };
   let whole: any; try { whole = JSON.parse(text); } catch { /* lines, then */ }
   if (whole && Array.isArray(whole.messages)) { for (const m of whole.messages) add(m?.info?.role ?? m?.role ?? m?.type, words(m?.parts ?? m?.content) || words(m?.text)); return { asked, ...(last ? { last } : {}) }; }
   for (const l of text.split("\n")) { let e: any; try { e = JSON.parse(l); } catch { continue; } if (!e || typeof e !== "object") continue;
-    if ((e.type === "user" || e.type === "assistant") && !e.isMeta && !e.isSidechain && !e.isCompactSummary && !e.isApiErrorMessage) add(e.type, words(e.message?.content));
+    if ((e.type === "user" || e.type === "assistant") && !e.isMeta && !e.isSidechain && !e.isCompactSummary && !e.isApiErrorMessage && !e.synthetic_reason) add(e.type, asked_(words(e.message?.content ?? e.content)));
     else if ((e.type === "user.message" || e.type === "assistant.message") && !e.agentId) add(e.type.split(".")[0], words(e.data?.content));
     else if (e.type === "response_item" && e.payload?.type === "message") add(e.payload.role, words(e.payload.content)); }
   return { asked, ...(last ? { last } : {}) };
