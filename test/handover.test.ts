@@ -50,8 +50,8 @@ test("what can't be shown is asked, and with nobody there it stops", async () =>
   const e = project(), l = hold(e, "opencode", "z"); r = await go(rec(e, gone), ["y", "y"]); assert.equal(r.ran, false); assert.match(r.said, /OpenCode is at work in .* already/); (l as any).free();
   // No copy could be made.
   const f = project(); writeFileSync(join(f, ".git/index"), "nonsense"); r = await go(rec(f, gone)); assert.equal(r.ran, false); assert.match(r.said, /couldn't be copied first/); r = await go(rec(f, gone), ["y"]); assert.equal(r.ran, true); assert.ok(r.w.events.some((y) => y.what === "not_copied"));
-  // A program that can't be closed from here is never closed.
-  const o = project(), p = spawn(process.execPath, ["-e", "setInterval(()=>{},1e3)"], { cwd: o, stdio: "ignore" }); await nap(300); const row = processes()!.find((y) => y.pid === p.pid)!; r = await go(rec(o, { pid: row.pid, started: row.started, command: "opencode" }, "opencode")); assert.equal(r.ran, false); assert.match(r.said, /Routes doesn't close it/); assert.ok(processes()!.some((y) => y.pid === p.pid)); p.kill("SIGKILL");
+  // One that serves others too is never closed. One with a window of its own is, whichever it is.
+  const o = project(), p = spawn(process.execPath, ["-e", "setInterval(()=>{},1e3)"], { cwd: o, stdio: "ignore" }); await nap(300); const row = processes()!.find((y) => y.pid === p.pid)!; r = await go(rec(o, { pid: row.pid, started: row.started, command: "opencode" }, "opencode")); assert.equal(r.ran, true, r.said); assert.ok(r.w.events.some((e) => e.what === "closed")); assert.ok(!processes()!.some((y) => y.pid === p.pid)); p.kill("SIGKILL");
 });
 test("none is preferred: rules first, then the owner's own results, and until there is enough to go by the person picks", async () => {
   const h = { id: "a", at: "", program: "claude-code", cwd: D, why: "limit", state: "waiting" } as Left, s = memoryLedger().read(), c = (r: Rules) => choice(R, h, r, mine, s); let x = c(rules({ next: [] }));
@@ -88,11 +88,13 @@ test("Codex and OpenCode are started with a server of their own where they have 
   assert.deepEqual(ownServer("codex", ["codex", "--model", "m", "do it"], P), ["codex", "--no-daemon", "--model", "m", "do it"]); assert.deepEqual(ownServer("opencode", ["opencode", "run", "x"], P), ["opencode", "run", "--standalone", "x"]); assert.deepEqual(ownServer("opencode", ["opencode", "--prompt", "x"], P), ["opencode", "--standalone", "--prompt", "x"]);
   assert.deepEqual(ownServer("codex", ["codex", "x"], O), ["codex", "x"], "an older one isn't given a word it doesn't know"); assert.deepEqual(ownServer("claude-code", ["claude", "x"], P), ["claude", "x"]);
 });
-test("where the first works in the background, only its owner can say that it has stopped. With nobody there, nothing goes on", async () => {
+test("where the first works in the background and its server doesn't answer, only its owner can say that it has stopped. With nobody there, nothing goes on", async () => {
+  const b = mkdtempSync(join(tmpdir(), "routes-bin-")), f = join(b, "codex"); writeFileSync(f, "setInterval(()=>{},1e3)\n"); const serves = spawn(process.execPath, [f, "app-server", "--listen", "unix://", "--managed-daemon"], { stdio: "ignore" }); await nap(400); try {
   const d = project(), left = () => recordLeft({ program: "codex", cwd: d, why: "limit", proc: { pid: 999_999, started: "x", command: "codex", shared: true } })!, to = rules({ next: [{ program: "claude-code" }] }); put("claude", "#!/bin/sh\nexit 0\n");
   const no = ctx(["n"]); let h = left(); assert.equal(await goOn(h, to, no.x, { yes: true }), 1); assert.match(no.said.join("\n"), /keeps its work in the background[\s\S]*codex agents[\s\S]*Has it stopped working in this folder\?/); assert.ok(!work(h.id)!.events.some((e) => e.what === "started"));
   const nobody = ctx(undefined); assert.equal(await goOn(h, to, nobody.x, { yes: true }), 1); assert.match(nobody.said.join("\n"), /nothing went on/);
   const yes = ctx(["y"]); assert.equal(await goOn(h, to, yes.x, { yes: true }), 0); assert.ok(work(h.id)!.events.some((e) => e.what === "said_stopped")); assert.ok(!work(h.id)!.events.some((e) => e.what === "closed"));
+  } finally { serves.kill("SIGKILL"); } await nap(100); const none = ctx(undefined), h2 = recordLeft({ program: "codex", cwd: project(), why: "limit", proc: { pid: 999_999, started: "x", command: "codex", shared: true } })!; assert.equal(await goOn(h2, rules({ next: [{ program: "claude-code" }] }), none.x, { yes: true }), 0, none.said.join("\n")); assert.ok(work(h2.id)!.events.some((e) => e.what === "found_stopped"), "with no server running, nothing of it can be at work");
 });
 test("which program was at work in a folder is known for a few minutes, above it and below it, and then forgotten", () => {
   const d = project(), sub = join(d, "sub"); mkdirSync(sub); const t = Date.now(); atWork(sub, "codex", t); assert.deepEqual(lately(d, t + 1000), ["codex"]); assert.deepEqual(lately(project(), t + 1000), []); assert.deepEqual(lately(d, t + 6 * 6e4), []);
