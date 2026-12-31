@@ -59,7 +59,7 @@ const share = (v: unknown): number | undefined => { const n = typeof v === "stri
 const moment = (v: unknown, now: number): string | undefined => { const n = typeof v === "string" && /^\d+(\.\d+)?$/.test(v) ? Number(v) : v, t = typeof n === "number" ? (n > 1e12 ? n : n > 1e9 ? n * 1000 : now + n * 1000) : typeof n === "string" ? Date.parse(n) : NaN; return Number.isNaN(t) ? undefined : iso(t); };
 const minutes = (m: unknown) => m === 300 ? "5 hours" : m === 10080 ? "week" : typeof m === "number" ? m % 1440 === 0 ? `${m / 1440} days` : m % 60 === 0 ? `${m / 60} hours` : `${m} minutes` : undefined;
 /** What is left, from what a company or its program said. It knows these shapes; anything else gives nothing, never a guess:
- *  Claude Code's `rate_limits` and its /usage report, Codex's `account/rateLimits/read`, OpenCode Go's `usage`, and answer headers. */
+ *  Claude Code's `rate_limits` and its /usage report, Codex's `account/rateLimits/read`, OpenCode Go's `usage`, as its server and OpenCode 2 give it, and answer headers. */
 export function meters(said: unknown, now = Date.now()): Meter[] {
   const out: Meter[] = [], put = (window: string, used: number | undefined, resets?: string) => { if (used !== undefined) out.push({ window, used, ...(resets ? { resets } : {}) }); };
   if (obj(said)) {
@@ -67,7 +67,7 @@ export function meters(said: unknown, now = Date.now()): Meter[] {
     // Claude Code's own /usage report. A row for one model only is left out: it says nothing of the plan as a whole.
     if (obj(c) && Array.isArray(c.limits)) for (const [k, w] of [["session", "5 hours"], ["weekly_all", "week"]] as const) { const l = c.limits.find((y: unknown) => obj(y) && y.kind === k); if (l) put(w, share(l.percent), moment(l.resets_at, now)); }
     const x = said.rateLimitsByLimitId?.codex ?? said.rateLimits; if (obj(x)) for (const k of ["primary", "secondary"]) if (obj(x[k])) put(minutes(x[k].windowDurationMins) ?? k, share(x[k].usedPercent), moment(x[k].resetsAt, now));
-    const o = said.usage; if (obj(o)) for (const [k, w] of [["rolling", "5 hours"], ["weekly", "week"], ["monthly", "month"]] as const) if (obj(o[k])) put(w, o[k].status === "rate-limited" ? 1 : share(o[k].percent), moment(o[k].resetsAt, now));
+    const o = said.usage ?? said.go; if (obj(o)) for (const [k, w] of [["rolling", "5 hours"], ["weekly", "week"], ["monthly", "month"]] as const) if (obj(o[k])) put(w, o[k].status === "rate-limited" || o[k].limited === true ? 1 : share(o[k].percent), moment(o[k].resetsAt, now));
   }
   const h = obj(said) && said.headers !== undefined ? said.headers : said;
   if (!out.length) for (const [k, w] of [["5h", "5 hours"], ["7d", "week"]] as const) { const u = Number(header(h, `anthropic-ratelimit-unified-${k}-utilization`) ?? NaN); if (Number.isFinite(u)) put(w, Math.min(1, Math.max(0, u)), moment(header(h, `anthropic-ratelimit-unified-${k}-reset`), now)); }

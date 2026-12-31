@@ -54,6 +54,8 @@ async function main(program = "", ...more: string[]): Promise<void> {
     const l = left(m); if (l) process.stdout.write(`${Math.round(l.left * 100)}% left of the ${l.window}${l.resets ? `, starts again ${clock(l.resets)}` : ""}\n`); return;
   }
   // A job that Routes itself runs already moves on by itself. Nobody needs to hear of it twice.
+  // Grok Build runs what is in Claude Code's own settings too. It isn't Claude Code, and what is left of Claude's plan is nothing to it.
+  if (process.env.GROK_HOOK_EVENT) return;
   if (process.env.ROUTES_RUN || process.env.ROUTES_LISTEN === "off") return; let e: any; try { e = JSON.parse(text); } catch { return; } if (!e || typeof e !== "object") return;
   const cwd = typeof e.cwd === "string" && existsSync(e.cwd) ? e.cwd : process.cwd(), session = typeof e.session_id === "string" ? e.session_id : undefined, pid = Number(process.env.ROUTES_PARENT ?? e.pid ?? process.ppid), about = { cwd, ...(pid > 1 ? { pid } : {}), ...(session ? { session } : {}), ...(typeof e.transcript_path === "string" ? { transcript: e.transcript_path } : {}), ...(typeof e.provider === "string" ? { provider: e.provider } : {}) }, name = e.hook_event_name;
   const bad = name === "StopFailure" ? signal({ code: e.error, message: `${e.last_assistant_message ?? ""} ${e.error_details ?? ""}` }) : name === "PostModelRequest" && e.status === "failed" ? signal({ message: String(e.error ?? "") }) : name === "SessionError" ? signal(e.error) : undefined;

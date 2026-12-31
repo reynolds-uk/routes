@@ -24,7 +24,7 @@ To be told on your phone too, type `routes tell phone`. It makes a private addre
 ## What happens then
 
 1. A question comes up on your screen: which AI ran out, in which folder, until when, and what could go on. Where your rules don't say which, you pick.
-2. Press **Go on**. The first AI is closed, and [your files are copied](/docs/protection/), before anything else happens. If it is Codex, which can work on in the background, you are asked whether it has stopped instead. Its conversation is kept, and you are shown the command that opens it again.
+2. Press **Go on**. The first AI is closed, and [your files are copied](/docs/protection/), before anything else happens. Codex and OpenCode 2 can work on in the background, so there Routes makes sure with the program itself, and leaves its window open. Its conversation is kept, and you are shown the command that opens it again.
 3. The next AI opens in a terminal window, in the same folder. It first reads a page called `.routes/handover.md`: what you asked for, the last thing the first AI said, its own note, and the state of the files.
 4. When you leave it, your own check runs, if your rules name one, and you are told what is different.
 5. If the first AI comes back later, it is told that another went on, so the work isn't done twice.
@@ -76,7 +76,7 @@ credits: openrouter up to $5 a month
 
 ## Let it go on by itself
 
-With `when it runs out: go on`, nobody is asked. It follows the same rules as [any job](/docs/carry-on/): only what you named, no way that is refused, your limit on spending, and your check at the end. The first AI is closed and the files are copied, as before. **This is for Claude Code running out.** Codex and OpenCode can work on in the background after their window is closed, so you are always asked first, unless Codex was started with `codex --no-daemon`. If it can't be shown that the first has stopped, or that no other AI is at work there, nothing goes on, and you are told why. Where nothing settles which AI goes on, you are asked. What happened is in `.routes/answer.md`, and you are told. After three times in an hour in one folder, it asks you again.
+With `when it runs out: go on`, nobody is asked. It follows the same rules as [any job](/docs/carry-on/): only what you named, no way that is refused, your limit on spending, and your check at the end. The first AI is closed and the files are copied, as before. If it can't be shown that the first has stopped, or that no other AI is at work there, nothing goes on, and you are told why. Where nothing settles which AI goes on, you are asked. What happened is in `.routes/answer.md`, and you are told. After three times in an hour in one folder, it asks you again.
 
 ## Not in your home folder
 
@@ -86,7 +86,7 @@ An AI opened in your home folder, and not in a project, has everything you own a
 
 - **Move a conversation.** The next AI begins afresh, with the page and the files.
 - **Hear every program.** Claude Code, Codex and OpenCode say when they run out. Gemini CLI, Grok Build and the chat apps don't tell Routes.
-- **Close what is shared.** Codex and OpenCode keep one server in the background for all their windows, so you are asked to stop the task yourself.
+- **Close what is shared.** Codex and OpenCode keep one server in the background for all their windows, so only the task that ran out is ever stopped.
 
 [Works with](/works-with/) says which of this is ready with each tool, and which is in beta.
 

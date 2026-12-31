@@ -4,7 +4,7 @@ import type { Plan, Routes } from "../src/index.ts";
 import { runTool } from "../src/tools.ts";
 import { DOES, PROMISE, WHAT } from "../src/say.ts";
 import { day, esc } from "../site/view.js";
-import { toolTable } from "./works.ts";
+import { meaning, toolTable } from "./works.ts";
 
 interface Stop { at: string; on: "first" | "over" | "next"; name: string; say: string }
 /** The times are made up, and the page says so. The steps are what the program does. */
@@ -67,6 +67,6 @@ ${journey()}
 <section class="part"><div class="head"><h2>How it keeps work going</h2><p>Five things, on the machine where the work is. <a href="/docs/how-it-works/">Step by step</a></p></div><dl class="does">${FIVE.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></section>
 <section class="part"><div class="head"><h2>It works from both sides</h2><p>For a tool, a harness you built, or a script. On a laptop, on a machine that is always on, or in a cloud workspace.</p></div><ul class="use">${([["Ask who can work", "Which AI on this machine can take work this minute, and why. One small answer, in a shape that stays.", "routes now --json", "/docs/now/"], ["Let your AI ask", "What somebody has, what they can do with it, what is left, and what could go on.", "routes mcp", "/docs/mcp/"], ["Plug into Routes", "Any AI tool joins by doing four things: start from a note, stop cleanly, say what is left, say when it has run out.", "routes plug add mytool.json", "/docs/plug/"], ["Let a job carry itself on", "It starts small, steps up if your check fails, and moves on at a limit.", 'routes do "Tidy the tests"', "/docs/carry-on/"], ["Build it in", "The same engine as a library, with no network and no AI.", 'import { open } from "routes.sh/open"', "/docs/library/"]] as const).map(([a, b, c, u]) => `<li><a href="${u}">${a}</a><p>${b}</p><code>${esc(c)}</code></li>`).join("")}</ul></section>
 <section class="part"><div class="head"><h2>No tool is preferred</h2><p>None of them is ours. This is the whole of how the next one is chosen, and anybody can read the code.</p></div><ol class="order">${ORDER.map((x) => `<li>${x}</li>`).join("")}</ol></section>
-<section class="part"><div class="head"><h2>Works with the AI you use</h2><p>Beta means that it works in our tests, and is still being proven in everyday use. <a href="/works-with/">Every tool, part by part</a></p></div><div>${toolTable()}</div></section>
+<section class="part"><div class="head"><h2>Works with the AI you use</h2><p>${meaning()} <a href="/works-with/">Every tool, part by part</a></p></div><div>${toolTable()}</div></section>
 <section class="part"><div class="head"><h2>What never reaches us</h2></div><div class="plain"><p>Your work, your questions and your sign-ins. There is no server of ours in between, no account, and nothing for sale. A note about the work goes from your machine to the AI that you let go on, and to nobody else. Each AI is signed in by you, with its own program, and used under its own company's rules.</p><p>It doesn't get round limits, and it can't move the conversation itself: the next AI reads what was asked and what is done, and looks at the files.</p><p>To keep to the rules it has to know them. So it holds what the plans allow, read on the companies' own pages. <a href="/look-up/">Look something up</a></p></div></section></div>`;
 }

@@ -83,12 +83,12 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 | Tool | Says it has run out | Says what is left | Goes on from a note | Stops cleanly |
 |---|---|---|---|---|
 | Claude Code | Ready | Ready | Ready | Ready |
-| Codex | Ready | Ready | Beta | Beta |
-| OpenCode | Beta | Not yet | Beta | You confirm |
+| Codex | Ready | Ready | Ready | Ready |
+| OpenCode | Ready | Ready | Ready | Ready |
 | Your own | Any tool that does these four things can join |  |  |  |
 <!-- /tools -->
 
-Beta means that it works in our tests, and is still being proven in everyday use. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
+Ready means that it works with the real tool. All of them are tested together, every day. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
 
 ## No tool is preferred
 
@@ -175,7 +175,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 
 - Every answer carries its source, the day it was read, how far to trust it, and what to do next. What nobody has said, checked or read lately is never a yes.
 - It never forces an AI to close, never starts one while another is at work in the same folder, and with nobody there it stops when it can't be sure.
-- Codex and OpenCode can work on in the background after their window is closed. When one of those runs out, you are asked whether it has stopped: [What is protected](https://routes.sh/docs/protection/).
+- Codex and OpenCode can work on in the background after their window is closed. When one of those runs out, Routes asks the program itself whether it has stopped, and you only if it can't say: [What is protected](https://routes.sh/docs/protection/).
 - Asked a question, it never picks for you and never ranks. Given a job, it keeps to the models you named, in your order, on plans you allow.
 - It doesn't get round a limit. It moves work between AIs you signed in to yourself, each used under its own company's rules.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.

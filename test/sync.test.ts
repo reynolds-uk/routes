@@ -10,7 +10,7 @@ import { OURS } from "../src/plugs.ts";
 import { DOES, PROMISE, WHAT } from "../src/say.ts";
 import { TOOLS } from "../src/tools.ts";
 import { Routes } from "../src/index.ts";
-import { KNOWN, readmeTable, STATUS, testing, WORD } from "../tools/works.ts";
+import { KNOWN, meaning, readmeTable, STATUS, testing, WORD } from "../tools/works.ts";
 import { build } from "../tools/site.ts";
 
 const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), flat = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/[*_`#>]/g, "").replace(/\s+/g, " "), pkg = JSON.parse(read("package.json"));
@@ -50,7 +50,7 @@ test("what works with each tool is said once, fits what the program can do, and 
   assert.ok(read("README.md").includes(readmeTable()), "node tools/build.ts --ours writes it");
   // A visitor is told ready, beta or not yet. What stands behind each word is in TESTING.md, and nowhere else is our own testing the subject.
   assert.equal(read("TESTING.md"), testing(), "node tools/build.ts --ours writes it"); for (const [l, w] of Object.entries(STATUS)) assert.equal(w === "ready", l === "real" || l === "program", l);
-  for (const t of [page("works-with/index.html"), page("index.html")]) for (const x of KNOWN.tools) for (const [k, w] of KNOWN.parts) assert.ok(t.includes(`<td data-l="${w}" class="${STATUS[x[k] as keyof typeof STATUS]}">${WORD[STATUS[x[k] as keyof typeof STATUS]]}</td>`), `${x.id} ${k}`); assert.match(page("index.html"), /Beta means that it works in our tests, and is still being proven/);
+  for (const t of [page("works-with/index.html"), page("index.html")]) for (const x of KNOWN.tools) for (const [k, w] of KNOWN.parts) assert.ok(t.includes(`<td data-l="${w}" class="${STATUS[x[k] as keyof typeof STATUS]}">${WORD[STATUS[x[k] as keyof typeof STATUS]]}</td>`), `${x.id} ${k}`); for (const t of [page("index.html"), read("README.md")]) assert.ok(t.includes(meaning()), "what the words in the table mean");
   for (const [where, t] of [["README", read("README.md")], ...[...site].filter(([f]) => /\.(html|md|txt)$/.test(f)).map(([f, x]) => [f, String(x)])] as [string, string][]) assert.ok(!/Stand-in only|Seen for real|Tried by us|has been seen to work|between two real accounts/i.test(t), where);
 });
 test("who can take work now is one answer, under one name, in every place, and its maker is named", () => {

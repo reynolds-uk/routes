@@ -2,7 +2,7 @@
 // has run out. The three that come with Routes are written in the same form as anybody else's, and pass the same tests. None is preferred.
 // A plug runs commands, so only its owner can add one, at a terminal. A project or an AI can't.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { check } from "./schema.ts";
@@ -23,17 +23,19 @@ export const OURS: Plug[] = [
     stop: "close", come_back: ["codex", "resume", "{session}"], tells: ["ran_out", "left", "working"], not_passed_on: ["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL"] },
   { routes_plug: "0.1", id: "opencode", name: "OpenCode", site: "https://opencode.ai", command: "opencode",
     start: { open: ["opencode", ["--model", "{model}"], "--prompt", "{task}"], alone: ["opencode", "run", "--format", "json", ["--model", "{model}"], "{task}"], read: ["--agent", "plan"] },
-    // One OpenCode server may serve several windows, so closing it could stop other work.
-    stop: "person", come_back: ["opencode", "--session", "{session}"], tells: ["ran_out"] },
+    stop: "close", come_back: ["opencode", "--session", "{session}"], tells: ["ran_out", "left"] },
 ];
 /** Codex and OpenCode 2 can keep their work in a server in the background, shared by all their windows. It goes on when a window is closed, so a closed window doesn't show that the
  *  work has stopped, and closing the server would stop other work too. `flag` gives one window a server of its own, which ends with it.
  *  Read in their own code: https://github.com/openai/codex (0.172.0, codex-rs/app-server-daemon) and https://github.com/anomalyco/opencode (2.7.0, packages/cli/src/services). */
 export const SHARED: Record<string, { flag: string; is: RegExp; stop: string }> = {
   codex: { flag: "--no-daemon", is: /\sapp-server\s.*(?:\s--managed-daemon\b|--listen unix:)/, stop: "type codex agents, pick the task and press x" },
-  opencode: { flag: "--standalone", is: /\sserve\b.*\s--service\b/, stop: "press Esc in its window, or type opencode service stop, which stops all it is doing" },
+  opencode: { flag: "--standalone", is: /\s(?:serve|web|acp)\b(?!.*\s--stdio\b)/, stop: "press Esc in its window" },
 };
 export const isShared = (program: string, command: string) => !!SHARED[program]?.is.test(command);
+const majors = new Map<string, number>();
+/** The first number of OpenCode's version. 1 and 2 are both in wide use, under two names on npm, and take different words. 0: it doesn't say. */
+export function openCodeIs(path = process.env.PATH ?? "", home?: string): number { if (!majors.has(path)) { const at = path.split(delimiter).map((d) => join(d || ".", "opencode")).find((f) => existsSync(f)); let real = at ?? ""; try { real = realpathSync(real); } catch { /* it says so itself, then */ } if (/[\\/](?:@opencode[\\/]cli|opencode-ai)[\\/]/.test(real)) return majors.set(path, /opencode-ai/.test(real) ? 1 : 2).get(path)!; const r = spawnSync("opencode", ["--version"], { cwd: tmpdir(), encoding: "utf8", timeout: home ? 20_000 : 3000, killSignal: "SIGKILL", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, PATH: path, ...(home ? { HOME: home } : {}) } }); majors.set(path, Number(/(\d+)\.\d+\.\d+/.exec(r.stdout ?? "")?.[1] ?? 0)); } return majors.get(path)!; }
 const offers = new Map<string, boolean>();
 /** The same command with a server of its own, where the program here has that. It is asked once, by its own help. An older one has no such server, and is left as it is. */
 export function ownServer(program: string, cmd: string[], path = process.env.PATH ?? ""): string[] {

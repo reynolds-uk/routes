@@ -4,6 +4,9 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import type { Routes } from "./index.ts";
+import { has, openCodeIs } from "./plugs.ts";
+import { openCodeSays } from "./programs.ts";
+import { background } from "./writer.ts";
 
 /** `tier` as it goes into owned_tiers: a tier's id, or "plan:<id>" where the program doesn't say which size. */
 export interface Found { tier: string; by: string }
@@ -27,7 +30,13 @@ const run = (cmd: string[], path: string, ms: number) => new Promise<string>((do
 /** Asks every program that is here, all at once. ROUTES_LOOK=off: asks none. */
 export async function look(r: Routes, path = process.env.PATH ?? "", ms = 5000): Promise<Found[]> {
   if (process.env.ROUTES_LOOK === "off") return [];
-  const here = SAYS.filter((s) => path.split(delimiter).some((d) => d && existsSync(join(d, s.cmd[0]!)))), all = await Promise.all(here.map(async (s) => s.read(await run(s.cmd, path, ms), r).map((tier) => ({ tier, by: s.by }))));
+  // OpenCode 2 would start its server in the background to answer, and leave it running. Where it isn't running already, it answers from one of its own that ends with the question.
+  const alone = has("opencode", path) && openCodeIs(path) >= 2 && !background(["opencode"]).length;
+  const here = SAYS.filter((s) => path.split(delimiter).some((d) => d && existsSync(join(d, s.cmd[0]!)))), all = await Promise.all(here.map(async (s) => {
+    const said = await run(alone && s.by === "OpenCode" ? [s.cmd[0]!, s.cmd[1]!, "--standalone", ...s.cmd.slice(2)] : s.cmd, path, ms), tiers = s.read(said, r);
+    // A sign-in to OpenCode's Console may have Go with it. Only its own report of what is left says so.
+    if (s.by === "OpenCode" && !tiers.includes("plan:opencode-go") && /^\s*opencode\b.*\bstored\b/im.test(said) && (await openCodeSays(path)).meters.length) tiers.push("plan:opencode-go");
+    return tiers.map((tier) => ({ tier, by: s.by })); }));
   return all.flat().filter((f, i, l) => l.findIndex((x) => x.tier === f.tier) === i);
 }
 /** What was found, less anything the owner has already told us about the same plan. */

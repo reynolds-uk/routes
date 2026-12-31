@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import { openCodeIs } from "./plugs.ts";
 import { nameOf } from "./rules.ts";
 import type { Proc } from "./writer.ts";
 import type { Kind } from "./signals.ts";
@@ -48,7 +49,7 @@ const cut = (t: string, n: number) => t.length > n ? `${t.slice(0, n).trimEnd()}
 const git = (cwd: string, ...a: string[]) => { const r = spawnSync("git", ["-c", "core.fsmonitor=false", "-c", "core.pager=cat", "-c", "diff.external=", ...a], { cwd, encoding: "utf8", timeout: 10_000, maxBuffer: 2_000_000, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } }); return r.status === 0 ? r.stdout.trimEnd() : ""; };
 export function transcript(h: Left): string {
   try { if (h.transcript && existsSync(h.transcript)) return tail(h.transcript); } catch { return ""; }
-  if (h.program === "opencode" && h.session && /^[\w-]+$/.test(h.session)) { const r = spawnSync("opencode", ["export", h.session], { cwd: h.cwd, encoding: "utf8", timeout: 20_000, maxBuffer: 50_000_000 }); if (r.status === 0) return r.stdout.slice(Math.max(0, r.stdout.indexOf("{"))); }
+  if (h.program === "opencode" && h.session && /^[\w-]+$/.test(h.session)) { const r = spawnSync("opencode", openCodeIs() >= 2 ? ["session", "export", h.session] : ["export", h.session], { cwd: h.cwd, encoding: "utf8", timeout: 20_000, maxBuffer: 50_000_000, stdio: ["ignore", "pipe", "ignore"] }); if (r.status === 0) return r.stdout.slice(Math.max(0, r.stdout.indexOf("{"))); }
   return "";
 }
 /** The folder in the project where the note and the page live. It keeps itself out of version control. */

@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { join, sep } from "node:path";
 import type { Copy, Since } from "./safe.ts";
 
-export type What = "ran_out" | "asked" | "yes" | "no" | "refused" | "closed" | "found_stopped" | "said_stopped" | "copied" | "not_copied" | "started" | "working" | "ended" | "checked" | "put_back";
+export type What = "ran_out" | "asked" | "yes" | "no" | "refused" | "closed" | "found_stopped" | "told_to_stop" | "said_stopped" | "copied" | "not_copied" | "started" | "working" | "ended" | "checked" | "put_back";
 export interface Event { at: string; what: What; /** Which program. */ who?: string; say?: string; ok?: boolean }
 export interface Work { version: "0.1"; id: string; folder: string; from: string; to?: string; model?: string; alone: boolean; rehearsal?: true; events: Event[]; copy?: Copy; since?: { changed: number; added: number; gone: string[] }; check?: { command: string; passed: boolean } }
 const home = () => process.env.ROUTES_HOME ?? join(homedir(), ".routes"), dir = () => join(home(), "work"), real = (d: string) => { try { return realpathSync(d); } catch { return d; } };

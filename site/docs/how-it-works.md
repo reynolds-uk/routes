@@ -11,7 +11,7 @@ The first two are [My AI](/docs/my-ai/). The rest of this page is the third. An 
 1. **It hears.** Claude Code, Codex or OpenCode tells Routes that it has run out, in which folder, and until when.
 2. **It looks.** What else do you pay for? What is left there? What do your rules say, and what does that company allow?
 3. **It asks.** "Claude Code has run out. Go on with Codex?" With `when it runs out: go on` in your rules, it doesn't ask.
-4. **It closes the first.** The program that ran out is closed the ordinary way, and Routes looks until it is gone. Codex and OpenCode can [work on in the background](/docs/protection/), so for them you are asked whether they have stopped. The same goes wherever a stop can't be shown. With nobody there, nothing goes on.
+4. **It closes the first.** The program that ran out is closed the ordinary way, and Routes looks until it is gone. Codex and OpenCode can [work on in the background](/docs/protection/), so they are asked themselves whether anything is still going here. Wherever a stop can't be shown, you are asked. With nobody there, nothing goes on.
 5. **It copies the files.** So that whatever comes next can be undone.
 6. **The next one starts,** in the same folder, with a page that says what was asked, what is done and what is left.
 7. **Your own check runs,** such as `npm test`, if your rules name one.
