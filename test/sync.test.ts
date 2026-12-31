@@ -10,7 +10,7 @@ import { OURS } from "../src/plugs.ts";
 import { DOES, PROMISE, WHAT } from "../src/say.ts";
 import { TOOLS } from "../src/tools.ts";
 import { Routes } from "../src/index.ts";
-import { HANDED, KNOWN, readmeTable } from "../tools/works.ts";
+import { KNOWN, readmeTable, STATUS, testing, WORD } from "../tools/works.ts";
 import { build } from "../tools/site.ts";
 
 const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), flat = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/[*_`#>]/g, "").replace(/\s+/g, " "), pkg = JSON.parse(read("package.json"));
@@ -45,11 +45,13 @@ test("what it does, and how the next one is chosen, are the same on the first pa
   for (const five of ["Watches", "Carries on", "Protects", "Obeys", "Proves"]) { assert.ok(read("README.md").includes(`| **${five}** |`), five); assert.ok(read("site/docs/how-it-works.md").includes(`| **${five}** |`), five); assert.ok(page("index.html").includes(`<dt>${five}</dt>`), five); }
   for (const re of [/Your rules first/, /your own results/i, /you pick/, /says why/, /Nobody can pay to be placed higher/i, /passes the same tests/]) for (const t of [read("README.md"), read("site/docs/how-it-works.md"), page("index.html")]) assert.match(flat(t), re);
 });
-test("what has been seen to work is said once, and fits what the program can do", () => {
+test("what works with each tool is said once, fits what the program can do, and is never called ready without the real program", () => {
   assert.deepEqual(KNOWN.tools.map((t) => t.id), OURS.map((p) => p.id)); for (const t of KNOWN.tools) { const p = OURS.find((x) => x.id === t.id)!; assert.equal(t.name, p.name); assert.equal(t.stops === "person", p.stop === "person", t.id); assert.equal(t.left === "no", !p.tells?.includes("left") && !p.left, t.id); assert.equal(t.ran_out === "no", !p.tells?.includes("ran_out"), t.id); assert.ok(t.tried! <= reg.built.slice(0, 10)); for (const [k] of KNOWN.parts) assert.ok(t[k]! in KNOWN.levels, `${t.id} ${k}`); }
   assert.ok(read("README.md").includes(readmeTable()), "node tools/build.ts --ours writes it");
-  // The first handover between two real accounts, in the same words wherever it is spoken of, and nowhere said to be still to come.
-  for (const t of [read("README.md"), page("works-with/index.html"), page("works-with.md"), page("index.html"), page("docs/index.html"), page("docs/about/index.html")]) { assert.ok(flat(t).includes(HANDED), HANDED); assert.ok(!/No handover between two real accounts/i.test(flat(t))); }
+  // A visitor is told ready, beta or not yet. What stands behind each word is in TESTING.md, and nowhere else is our own testing the subject.
+  assert.equal(read("TESTING.md"), testing(), "node tools/build.ts --ours writes it"); for (const [l, w] of Object.entries(STATUS)) assert.equal(w === "ready", l === "real" || l === "program", l);
+  for (const t of [page("works-with/index.html"), page("index.html")]) for (const x of KNOWN.tools) for (const [k, w] of KNOWN.parts) assert.ok(t.includes(`<td data-l="${w}" class="${STATUS[x[k] as keyof typeof STATUS]}">${WORD[STATUS[x[k] as keyof typeof STATUS]]}</td>`), `${x.id} ${k}`); assert.match(page("index.html"), /Beta means that it works in our tests, and is still being proven/);
+  for (const [where, t] of [["README", read("README.md")], ...[...site].filter(([f]) => /\.(html|md|txt)$/.test(f)).map(([f, x]) => [f, String(x)])] as [string, string][]) assert.ok(!/Stand-in only|Seen for real|Tried by us|has been seen to work|between two real accounts/i.test(t), where);
 });
 test("who can take work now is one answer, under one name, in every place, and its maker is named", () => {
   const eg = JSON.parse(/```json\n([\s\S]*?)```/.exec(read("site/docs/now.md"))![1]!), schema = JSON.parse(read("schema/now.schema.json")), cans = schema.$defs.worker.properties.can.enum as string[]; assert.deepEqual(JSON.parse(page("schema/now.json")), schema);

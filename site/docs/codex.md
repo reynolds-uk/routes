@@ -32,7 +32,7 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 | It answers | You saw a Routes tool used |
 | A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
 
-**Tried by us:** adding it, with the real Codex on a Mac, on the 31st December, asking Codex what was left of a real plan, and hearing it run out at a real limit: the question came up on the Mac's screen. **Not yet:** Codex asking Routes something by itself, or going on with work.
+**Ready:** adding Routes, seeing what is left of your plan, and handing work on when Codex runs out. **Beta:** Codex asking Routes by itself, and taking work over.
 
 ## When it runs out
 

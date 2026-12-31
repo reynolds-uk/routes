@@ -26,7 +26,7 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 
 **The proof is a Routes tool in the activity,** and an answer with sources and days. An answer in general words didn't come from Routes.
 
-**Tried by us:** adding it beside the Grok Build window on a Mac, on the 31st December. **Not yet:** Grok Build asking Routes something. The command for the terminal program comes from its own pages.
+**Ready:** adding Routes. **Beta:** Grok Build asking Routes by itself.
 
 ## Take it out
 

@@ -32,7 +32,7 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 | It answers | You saw a Routes tool used |
 | A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
 
-**Tried by us:** adding it, taking it out, and asking it, with the real program on a Mac, on the 30th December. The answer came in 13 seconds, with its sources. On the 31st it did a small job that Codex had to leave at a real limit. If it asks whether you trust the folder, that is your choice.
+**Ready:** Claude Code asks Routes by itself, hands work on, and takes work over. If it asks whether you trust the folder, that is your choice.
 
 ## When a plan runs out
 

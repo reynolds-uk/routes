@@ -66,4 +66,4 @@ There is no service of ours in between. We can't see your work, your questions o
 - **Take a yes from your phone.** Your phone can be told. The yes is given at the computer.
 - **Get round a limit.** It moves work between things you already pay for, each signed in by you. It holds no sign-in, and never makes a second account look like a first.
 
-What has been seen to work with the real programs, and what has only been tested with stand-ins, is in [Works with](/works-with/).
+Which parts are ready with each tool, and which are in beta, is in [Works with](/works-with/).

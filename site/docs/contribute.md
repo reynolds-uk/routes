@@ -18,7 +18,7 @@ You needn't know how Routes works inside. **Never paste a key, or anything priva
 
 ## Say what worked
 
-No route has a recorded test with a real account yet, so this is worth more than anything we can read. If you have run jobs with Routes, it has counted, on your machine only, which ways really answered:
+What works on a real account is worth more than anything we can read. If you have run jobs with Routes, it has counted, on your machine only, which ways really answered:
 
 ```sh by-hand
 routes proof --share

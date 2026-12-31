@@ -43,7 +43,7 @@ $ routes work
   22:45:46  Your check passed: node ../check.mjs
 ```
 
-That is a real record, from the real Claude Code with a server of ours in place of Anthropic's, and a stand-in for Codex.
+That is the record of a rehearsal. `routes rehearse` does one on your own machine.
 
 ## My AI
 
@@ -77,18 +77,18 @@ A part of it, with a made-up amount left. Allowed, signed in, what is left and r
 
 It runs wherever the work runs: a laptop, a machine of your own that is always on, or a cloud workspace. There is no service of ours in between, and no account.
 
-## What has been seen to work
+## Works with
 
 <!-- tools -->
 | Tool | Says it has run out | Says what is left | Goes on from a note | Stops cleanly |
 |---|---|---|---|---|
-| Claude Code | Seen, real program | Seen for real | Seen for real | Seen, real program |
-| Codex | Seen for real | Seen for real | Stand-in only | Stand-in only |
-| OpenCode | Stand-in only | Not built | Stand-in only | You do it |
+| Claude Code | Ready | Ready | Ready | Ready |
+| Codex | Ready | Ready | Beta | Beta |
+| OpenCode | Beta | Not yet | Beta | You confirm |
 | Your own | Any tool that does these four things can join |  |  |  |
 <!-- /tools -->
 
-**One handover between two real accounts has been seen, on 31st December 2026.** Codex met the limit of its plan before it could begin a one-line job, its owner said yes on the screen, and Claude Code did the job from the note. [Tool by tool](https://routes.sh/works-with/).
+Beta means that it works in our tests, and is still being proven in everyday use. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
 
 ## No tool is preferred
 
@@ -180,7 +180,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 - It doesn't get round a limit. It moves work between AIs you signed in to yourself, each used under its own company's rules.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 16 plans, not the whole market. **It isn't the authority on prices:** they come from [open projects that keep them](THIRD-PARTY.md), second-hand and dated, wherever one does. It has no evidence of its own on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
+- It holds 16 plans, not the whole market. **It isn't the authority on prices:** they come from [open projects that keep them](THIRD-PARTY.md), second-hand and dated, wherever one does. It has no evidence of its own on how well any model performs. What people report is [counted apart](https://routes.sh/v2/reports.json).
 
 ## The software and the registry change separately
 

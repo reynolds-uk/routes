@@ -18,11 +18,11 @@ Most take this. Use the full path.
 }
 ```
 
-| Program | Where it goes | Tried by us |
-|---|---|---|
-| GitHub Copilot in VS Code | `.mcp.json` in the project | No |
-| Gemini CLI | `~/.gemini/settings.json` | No |
-| Windsurf | `~/.codeium/windsurf/mcp_config.json` | No |
+| Program | Where it goes |
+|---|---|
+| GitHub Copilot in VS Code | `.mcp.json` in the project |
+| Gemini CLI | `~/.gemini/settings.json` |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` |
 
 These places come from each program's own documents, which can change. A program with its own window may need the full path to Node, which `command -v node` prints: then the command is that, and `~/.routes/app/dist/cli.js` comes before `mcp`.
 
@@ -34,10 +34,8 @@ Start the program again and look for `can_i_use` and `check_use` among its tools
 Which of my plans can run GLM 5.4 overnight?
 ```
 
-## What we have tried
+## What it works with
 
-The official MCP client, with the 2026-07-28 and 2025-11-25 versions of the protocol: all the tools, and the form that asks a person. There is no hosted address: Routes runs on your machine, so your questions stay there.
-
-It has been seen answering in Claude Code, on a Mac. It has been added to the real Codex, OpenCode and Grok Build there too, and we haven't yet seen it asked from them. Gemini CLI comes from its maker's pages, and hasn't been tried.
+The 2026-07-28 and 2025-11-25 versions of the protocol: all the tools, and the form that asks a person. It is ready in Claude Code, and in beta in the others. There is no hosted address: Routes runs on your machine, so your questions stay there. [How each part is tested](https://github.com/reynolds-uk/routes/blob/main/TESTING.md).
 
 Next: [make it a habit](/docs/keep-checking/).

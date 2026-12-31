@@ -26,7 +26,7 @@ You need Node.js 22.18 or later. Nothing else is installed. Read [AGENTS.md](AGE
 | `src/now.ts` | Who can take work now. Its answer is [fixed](schema/now.schema.json): add to it, and never take away or change what a field means |
 | `src/writer.ts`, `safe.ts`, `work.ts` | One AI at a time in a folder, programs that work on in the background, the copy of the files and the way back, and the record of each handover |
 | `src/plugs.ts`, `show.ts` | How any AI tool joins, ours in the same form, and the commands that test, rehearse and look |
-| `data/tools.json` | What has been seen to work with each tool, and how. The site, the README and the guides all take it from here |
+| `data/tools.json` | What works with each tool, and how it was tested. The site and the README say ready, beta or not yet from it, and `TESTING.md` holds the evidence |
 | `src/credits.ts`, `v2/credits.json` | Prices by use, made from models.dev by `tools/import-prices.mjs`, never by typing |
 | `schema/` | The shape of a plan, of [the file a company can put out](https://routes.sh/docs/plan-file/), and of [a plug](https://routes.sh/docs/plug/) |
 | `tools/plan-prices.mjs` | Takes what a plan costs a month from two open projects, once a week. Don't type over a price marked `secondhand`: put it right in that project |

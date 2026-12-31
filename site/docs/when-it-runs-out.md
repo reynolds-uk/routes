@@ -88,7 +88,7 @@ An AI opened in your home folder, and not in a project, has everything you own a
 - **Hear every program.** Claude Code, Codex and OpenCode say when they run out. Gemini CLI, Grok Build and the chat apps don't tell Routes.
 - **Close what is shared.** Codex and OpenCode keep one server in the background for all their windows, so you are asked to stop the task yourself.
 
-**Tried by us:** the real Claude Code, with a server of ours in place of Anthropic's. It told Routes that it had run out, it was closed, and a stand-in for Codex went on. The other way round, it took a half-done job over from a note and finished it. The real Codex, at the real limit of a real plan, told Routes, and the question came up on a Mac's screen, and Claude Code went on and did the job. Codex and OpenCode haven't yet been seen going on from another. [All of it, part by part](/works-with/).
+[Works with](/works-with/) says which of this is ready with each tool, and which is in beta.
 
 ## What is kept
 

@@ -44,7 +44,7 @@ This page runs the real engine in your browser. What you choose stays on this pa
 
 ## What Routes doesn't do
 
-It never sees a key, no question comes to us, and it doesn't sell or pass on anybody's AI. It doesn't get round limits: it moves work between AIs that you signed in to yourself. It prefers no tool, and says why each time. It doesn't hold the whole market, and it has no evidence on how well any model performs. **One handover between two real accounts has been seen, on 31st December 2026. No route has a recorded test with a real account yet.** [What has been seen to work](/works-with/) is said part by part.
+It never sees a key, no question comes to us, and it doesn't sell or pass on anybody's AI. It doesn't get round limits: it moves work between AIs that you signed in to yourself. It prefers no tool, and says why each time. It doesn't hold the whole market, and it has no evidence on how well any model performs. [Works with](/works-with/) says what is ready for each tool, and what is still in beta.
 
 ## Who is behind it
 
