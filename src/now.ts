@@ -1,9 +1,11 @@
 // Who can take work now: one small answer that other software can lean on. For each AI program on this machine it says yes, likely, not known or no,
 // and why. Version 1 of the answer is fixed: fields may be added, and none is taken away, renamed or given another meaning (schema/now.schema.json).
 import type { Routes } from "./index.ts";
+import { accountName } from "./credits.ts";
 import type { State } from "./ledger.ts";
 import type { Mine } from "./mine.ts";
 import { has, plugs } from "./plugs.ts";
+import { KEY } from "./programs.ts";
 import { DEFAULT, nameOf, type Rules } from "./rules.ts";
 import { best, first, gaps, heldPlans, steps } from "./short.ts";
 import { clock } from "./run.ts";
@@ -19,6 +21,7 @@ export interface Worker {
   program: string; name: string; plan?: string; plan_name?: string; can: CanNow; why: string;
   allowed: "yes" | "once_settled" | "unknown" | "no"; signed_in: "yes" | "not_seen"; /** The company's own word on ordinary use at this moment, where its program gives one. */ company_says: "yes" | "no" | "not_said";
   left?: number; window?: string; resets?: string; as_of?: string; until?: string; may_spend_more?: "no" | "yes" | "unless_set" | "unknown";
+  /** Set on a way that is paid by use and not by a plan, and the account it is charged to. */ pays?: "by_use"; account?: string;
   settle?: { code: string; ask: string; who: "app" | "person"; where?: string }[]; source?: string; read?: string;
 }
 export interface Now { routes_now: 1; at: string; answer: string; job: NowJob; anyone: boolean; pick?: { program: string; plan?: string; why: string }; workers: Worker[]; note: string }
@@ -37,7 +40,9 @@ export function whoCan(r: Routes, mine: Mine, job: NowJob, o: { rules?: Rules; h
   const one = (p: ReturnType<typeof plugs>[number], h: (typeof held)[number] | undefined): Worker => {
     const base = { program: p.id, name: p.name }; if (!h) return { ...base, can: "unknown", allowed: "unknown", signed_in: "not_seen", company_says: "not_said", why: p.draws_on || p.id === "opencode" ? `No plan of yours is known for ${p.name}. Sign in to it, or say what you pay for.` : `${p.name} doesn't say which plan it uses.` };
     const plan = r.registry.plans.find((x) => x.id === h.plan)!, have = [...mine.met, ...(job.unattended ? [] : ["person:present"]), ...(job.business ? [] : ["use:personal"])];
-    const c = best(r, plan, { unattended: job.unattended, business: job.business, noExtraSpend: job.no_extra_spend, have, ...(h.tiers ? { mine: h.tiers.map((tier) => ({ tier })) } : {}) }, [p.id]), todo = c.can === "yes" ? steps(c.a) : [], allowed = c.can === "yes" ? todo.length ? "once_settled" : "yes" : c.can === "not_known" ? "unknown" : "no";
+    const c = best(r, plan, { unattended: job.unattended, business: job.business, noExtraSpend: job.no_extra_spend, have, ...(h.tiers ? { mine: h.tiers.map((tier) => ({ tier })) } : {}) }, [p.id]);
+    // A key in the environment wins over the plan in Claude Code, always when it runs by itself, and is charged for each use: https://code.claude.com/docs/en/authentication
+    const diverted = p.id === "claude-code" && h.plan === "anthropic-claude" && !!process.env.ANTHROPIC_API_KEY, todo: { code: string; ask: string; who: "app" | "person"; setting?: { where: string; setting: string; value: string } }[] = c.can === "yes" ? [...(diverted ? [{ code: "unset:ANTHROPIC_API_KEY", ask: "ANTHROPIC_API_KEY is set here, and Claude Code can charge that key in place of the plan. Is it unset where Claude Code is started?", who: "app" as const }] : []), ...steps(c.a)] : [], allowed = c.can === "yes" ? todo.length ? "once_settled" : "yes" : c.can === "not_known" ? "unknown" : "no";
     const signed = found.some((f) => f.by === p.name && planOf(f.tier) === h.plan) ? "yes" as const : "not_seen" as const, m = meter(mine.state, h.plan, now), out = Object.entries(mine.state?.out ?? {}).find(([k, v]) => (k === h.plan || k.startsWith(`${h.plan}/`)) && Date.parse(v.until) > now)?.[1];
     const company_says = m.may === undefined ? "not_said" as const : m.may ? "yes" as const : "no" as const, share = m.left === undefined ? "" : `${Math.round(m.left * 100)}% of the ${m.window} is left`, fact = c.a.no[0] ?? (allowed === "unknown" ? c.a.unsure[0] : undefined) ?? c.a.evidence.find((e) => e.about === (job.unattended ? "unattended" : "tool")) ?? c.a.evidence[0];
     const [can, why]: [CanNow, string] = allowed === "no" ? ["no", first(c.a.no[0]!.say)]
@@ -51,9 +56,18 @@ export function whoCan(r: Routes, mine: Mine, job: NowJob, o: { rules?: Rules; h
     return { ...base, plan: h.plan, plan_name: h.name, can, why, allowed, signed_in: signed, company_says, ...(m.left !== undefined ? { left: m.left, window: m.window!, ...(m.resets ? { resets: m.resets } : {}), as_of: m.as_of! } : {}), ...(can === "no" && out && allowed !== "no" && !out.guessed ? { until: out.until } : {}), may_spend_more: c.a.may_spend_more,
       ...(todo.length ? { settle: todo.map((t) => ({ code: t.code, ask: t.ask, who: t.who, ...(t.setting ? { where: `${t.setting.where}: set ${t.setting.setting} to ${t.setting.value}` } : {}) })) } : {}), ...(fact?.source ? { source: fact.source, ...(fact.read ? { read: fact.read } : {}) } : {}) };
   };
+  /** An account paid by use, in the maker's own program where there is one, or else in OpenCode, which can sign in to any of them. Its price is money on top, so it never comes before a plan, and is never picked here. */
+  const paid = (mine.accounts ?? []).flatMap((id): Worker[] => {
+    if (!r.credits?.sellers[id]) return []; const own = ({ anthropic: "claude-code", openai: "codex" } as Record<string, string>)[id], p = [own, "opencode"].flatMap((x) => x ? plugs().filter((y) => y.id === x) : []).find((y) => here(y.command) && (!o.only || y.id === o.only)); if (!p) return [];
+    const name = accountName(r.credits, id), need = KEY[`${p.id} credits/${id}`], set = need ? !!process.env[need] : false, out = mine.state?.out[`credits/${id}`], base = { program: p.id, name: p.name, plan_name: name, pays: "by_use" as const, account: id, allowed: "unknown" as const, signed_in: set ? "yes" as const : "not_seen" as const, company_says: "not_said" as const, may_spend_more: "yes" as const };
+    if (job.no_extra_spend) return [{ ...base, can: "no", why: "It is charged for each use, and this job may not cost extra." }];
+    if (out && Date.parse(out.until) > now) return [{ ...base, can: "no", why: out.why === "pay" ? "It asks for payment." : "It is out for now.", ...(out.guessed ? {} : { until: out.until }) }];
+    if (need && !set) return [{ ...base, can: "check", why: `It needs your key, as ${need}, where ${p.name} is started.`, settle: [{ code: `key:${id}`, ask: `Is ${need} set where ${p.name} is started?`, who: "app" }] }];
+    return [{ ...base, can: "unknown", why: "It is charged for each use. Nothing says how much credit is left on it." }];
+  });
   // A program that draws on one company's plan has one line. OpenCode can be signed in to several, so it has one for each it is signed in to.
-  const workers = plugs().filter((p) => here(p.command) && (!o.only || p.id === o.only)).flatMap((p) => { if (p.draws_on) return [one(p, held.find((h) => h.plan === p.draws_on))]; if (p.id !== "opencode") return [one(p, undefined)]; const l = held.filter((h) => found.some((f) => f.by === p.name && planOf(f.tier) === h.plan)); return l.length ? l.map((h) => one(p, h)) : [one(p, undefined)]; })
-    .sort((a, b) => RANK[a.can] - RANK[b.can] || a.name.localeCompare(b.name) || (a.plan ?? "").localeCompare(b.plan ?? ""));
+  const workers = plugs().filter((p) => here(p.command) && (!o.only || p.id === o.only)).flatMap((p) => { if (p.draws_on) return [one(p, held.find((h) => h.plan === p.draws_on))]; if (p.id !== "opencode") return [one(p, undefined)]; const l = held.filter((h) => found.some((f) => f.by === p.name && planOf(f.tier) === h.plan)); return l.length ? l.map((h) => one(p, h)) : [one(p, undefined)]; }).concat(paid)
+    .sort((a, b) => RANK[a.can] - RANK[b.can] || Number(!!a.pays) - Number(!!b.pays) || a.name.localeCompare(b.name) || (a.plan ?? "").localeCompare(b.plan ?? ""));
   const free = workers.filter(open), ids = [...new Set(free.map((w) => w.program))], to = (program: string, why: string) => { const w = free.find((x) => x.program === program)!; return { program, ...(w.plan ? { plan: w.plan } : {}), why }; };
   // The same order as everywhere in Routes: the owner's rules, then the only one there is, then their own results. Otherwise nobody is put first.
   // A rule that names only a model can't be settled here, so nothing after it is called the first.

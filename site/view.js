@@ -20,7 +20,7 @@ import { COLOURS } from "../src/colours.ts";
 export { COLOURS };
 export const colour = (plan) => COLOURS[plan] ?? "#687888";
 
-import { reach, ruledOut, standing_, WHAT_CHANGED as WHAT } from "../src/labels.ts";
+import { reach, ruledOut, standing_, WHAT_CHANGED as WHAT, BY_USE } from "../src/labels.ts";
 /** One line on the map for each way in, always in the same order, so a change moves the line and not the page. */
 export function ways(x) {
   const [name, sub] = [(n) => n.split(": ")[0], (n) => n.split(": ").slice(1).join(": ")], plan = (r) => r.route.split("/")[0];
@@ -104,11 +104,12 @@ export function endingHtml(all, planOf) {
 const SAYS = { yes: ["ready", "Yes"], once_set: ["settle", "Yes, after a check"], not_known: ["unsure", "Not clear"], no: ["no", "No"] };
 /** My AI: what is paid for, what can be done with it, what is paid for twice and what is ending. The same answer as `routes mine`. */
 export function myAiHtml(x) {
-  if (!x.plans?.length) return `<p class="answer" role="status">${esc(x.answer)}</p>`;
+  const paid = x.by_use?.length ? `<h2>Paid by use</h2><p class="on-top">${esc(BY_USE)}</p><ul class="twice">${x.by_use.map((a) => `<li><b>${esc(a.name)}</b><p>${a.say.map(esc).join(" ") || "Its prices are the seller's own."}${a.page ? ` <a href="${esc(a.page)}" rel="noopener noreferrer">Their page</a>` : ""}</p></li>`).join("")}</ul>` : "";
+  if (!x.plans?.length) return paid || `<p class="answer" role="status">${esc(x.answer)}</p>`;
   const q = (id) => x.can.find((c) => c.id === id), why = (w) => `<li><b>${esc(w.name)}</b> ${w.in ? `In ${esc(w.in)}. ` : ""}${w.answer !== "yes" || !w.in ? w.say ? `${esc(w.say)} ` : "" : ""}${w.answer === "once_set" && w.settle ? w.settle.map((s) => `${esc(s.say)}${s.where ? ` <small>${esc(s.where)}.</small>` : ""}`).join(" ") : ""}${cite(w)}</li>`;
   const ask = (c) => `<section class="can"><h3>${esc(c.ask)}</h3><div><ul class="ways">${c.ways.map((w) => `<li class="${SAYS[w.answer][0]}"><span>${esc(w.name)}</span><i aria-hidden="true"></i><em>${c.id === "private" && w.answer === "once_set" ? "Only if you opt out" : SAYS[w.answer][1]}</em></li>`).join("")}</ul><details><summary>Why${c.ways.some((w) => w.answer === "once_set") ? ", and what to check" : ""}</summary><ul class="whys">${c.ways.map(why).join("")}</ul></details></div></section>`;
   const names = (l, n) => `${l.slice(0, n).map((m) => esc(modelName(m.split("/").pop()))).join(", ")}${l.length > n ? "" : ""}`;
-  return `<div class="sum" role="status"><p><b>${x.cost.month ? `${x.cost.at_least && !x.cost.not_counted.length ? "From " : ""}$${esc(x.cost.month)}` : "Not known"}</b> a month at list price, before tax${x.cost.not_counted.length ? `, not counting ${esc(x.cost.not_counted.join(" and "))}` : ""}</p><p><b>${x.models.count}</b> model${x.models.count === 1 ? "" : "s"} held for ${x.plans.length === 1 ? "it" : "them"}, from ${x.models.makers.length} maker${x.models.makers.length === 1 ? "" : "s"}</p></div>${x.warning ? '<p class="warn">A company has changed a page that some of this rests on. Those answers are held back until it is read again.</p>' : ""}
+  return `<div class="sum" role="status"><p><b>${x.cost.month ? `${x.cost.at_least && !x.cost.not_counted.length ? "From " : ""}$${esc(x.cost.month)}` : "Not known"}</b> a month at list price, before tax${x.cost.not_counted.length ? `, not counting ${esc(x.cost.not_counted.join(" and "))}` : ""}</p><p><b>${x.models.count}</b> model${x.models.count === 1 ? "" : "s"} held for ${x.plans.length === 1 ? "it" : "them"}, from ${x.models.makers.length} maker${x.models.makers.length === 1 ? "" : "s"}</p></div>${paid}${x.warning ? '<p class="warn">A company has changed a page that some of this rests on. Those answers are held back until it is read again.</p>' : ""}
 <h2>In everyday use</h2>${["private", "work", "share", "no_extra"].map((id) => ask(q(id))).join("")}
 <h2>With an agent, or a program of your own</h2>${["agent", "overnight", "own_program"].map((id) => ask(q(id))).join("")}
 ${x.twice.length ? `<h2>Paid for more than once</h2><ul class="twice">${x.twice.slice(0, 6).map((t) => `<li><b>${esc(t.names[0])} and ${esc(t.names[1])}</b><p>${esc(t.say)} ${t.shared > Math.min(5, t.models.length) ? "They include" : "They are"} ${names(t.models, 5)}.</p></li>`).join("")}</ul>` : ""}

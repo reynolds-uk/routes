@@ -61,7 +61,7 @@ $ routes mine
     ┫ Claude Max    Other makers' apps may not offer Claude sign-in or send requests on a person's plan.
 ```
 
-A part of it, with a made-up amount left. Allowed, signed in, what is left and ready to run are four different things, and are told apart. What nobody has said is never a yes. An AI asks the same with `my_ai`, and a program with `routes mine --json`: [My AI](https://routes.sh/docs/my-ai/).
+A part of it, with a made-up amount left. Allowed, signed in, what is left and ready to run are four different things, and are told apart. What nobody has said is never a yes. Pay by use too? `routes mine add "Anthropic API"` puts it beside your plans, with no key asked for. An AI asks the same with `my_ai`, and a program with `routes mine --json`: [My AI](https://routes.sh/docs/my-ai/).
 
 ## How it keeps work going
 
@@ -177,7 +177,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 - It doesn't get round a limit. It moves work between AIs you signed in to yourself, each used under its own company's rules.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 16 plans, not the whole market, and prices by use from [models.dev](https://models.dev), second-hand and dated. It has no evidence of its own on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
+- It holds 16 plans, not the whole market. **It isn't the authority on prices:** they come from [open projects that keep them](THIRD-PARTY.md), second-hand and dated, wherever one does. It has no evidence of its own on how well any model performs. **No route has a recorded test with a real account yet.** What people report is [counted apart](https://routes.sh/v2/reports.json).
 
 ## The software and the registry change separately
 
@@ -189,7 +189,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 
 ## How it stays true
 
-Every page a fact came from is looked at once a day, [in the open](https://github.com/reynolds-uk/routes/actions/workflows/keep.yml). If its lines about money, terms or access have changed, the facts resting on it turn `uncertain` until somebody reads it again. A price, a rule or an address is never changed by itself. [How it runs](ops/README.md), and [how it's kept](https://routes.sh/docs/about/).
+Every page a fact came from is looked at once a day, [in the open](https://github.com/reynolds-uk/routes/actions/workflows/keep.yml). If its lines about money, terms or access have changed, the facts resting on it turn `uncertain` until somebody reads it again. A rule or an address is never changed by itself, and a price only from an open project, marked as theirs. [How it runs](ops/README.md), and [how it's kept](https://routes.sh/docs/about/).
 
 **What waits to be read is [listed here](https://github.com/reynolds-uk/routes/issues?q=is%3Aopen+label%3Ato-read).** Reading one page and saying what it says now is the most useful thing anybody can do. [How to put something right](CONTRIBUTING.md).
 

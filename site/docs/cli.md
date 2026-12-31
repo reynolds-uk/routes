@@ -22,6 +22,7 @@ routes mine
 
 ```sh
 routes mine add "OpenCode Go Plus"
+routes mine add "Anthropic API"
 routes mine remove "OpenCode Go Plus"
 ```
 

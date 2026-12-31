@@ -15,7 +15,7 @@ export const MONEY: Record<string, string[]> = Object.fromEntries(OURS.map((p) =
 /** Ways in Routes can drive by itself. Any other needs a command in `with`. */
 const OWN: Record<string, RegExp> = { "claude-code": /^(?:anthropic-claude\/claude-code|credits\/anthropic)$/, codex: /^(?:openai-chatgpt\/codex|credits\/openai)$/, opencode: /^(?:opencode-go\/opencode|credits\/.+)$/ };
 /** Without the key in the settings these two would use the plan they are signed in to, and call it credit. */
-const KEY: Record<string, string> = { "claude-code credits/anthropic": "ANTHROPIC_API_KEY", "codex credits/openai": "CODEX_API_KEY" };
+export const KEY: Record<string, string> = { "claude-code credits/anthropic": "ANTHROPIC_API_KEY", "codex credits/openai": "CODEX_API_KEY" };
 const onPath = (cmd: string) => (process.env.PATH ?? "").split(delimiter).some((d) => d && existsSync(join(d, cmd)));
 export const drives = (w: Pick<Way, "route" | "program">, o: Runner = {}) => (w.program === "local" && onPath("ollama")) || !!(o.with?.[w.route] ?? o.with?.[w.program]) || (!!OWN[w.program]?.test(w.route) && (!KEY[`${w.program} ${w.route}`] || !!process.env[KEY[`${w.program} ${w.route}`]!]));
 

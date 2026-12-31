@@ -10,7 +10,7 @@ Nobody. There are no adverts, no referral links and no sponsors, and no company 
 
 - It is read on the company's own page, and kept with the address and the day.
 - When the page doesn't say, that is what is kept: **not said**. When nobody has looked, **not checked**. Neither counts as a yes.
-- What came from somebody else's list is marked **second-hand**. A rule known only that way never counts as a yes. Every price by use is second-hand, from models.dev.
+- What came from somebody else's list is marked **second-hand**. A rule known only that way never counts as a yes. Every price by use is second-hand, from models.dev, and so are most monthly prices, from [two other open projects](/docs/registry/).
 - Words of praise are refused. So is anything that looks like a key.
 
 ## How it stays true

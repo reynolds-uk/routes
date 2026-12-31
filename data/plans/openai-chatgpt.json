@@ -9,7 +9,7 @@
   ],
   "price": {
     "is": "stated",
-    "text": "Pro is sold at $100, $200 and $500. Business costs less when billed by the year.",
+    "text": "Pro comes in more than one size, and this is where it starts. Business costs less when billed by the year.",
     "source": "https://learn.chatgpt.com/docs/pricing",
     "read": "2026-12-30"
   },
@@ -21,7 +21,12 @@
         "amount": 8,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       }
     },
     {
@@ -31,7 +36,12 @@
         "amount": 20,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "messages",
@@ -58,7 +68,12 @@
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "from; also $200 and $500"
+        "note": "from",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "messages",

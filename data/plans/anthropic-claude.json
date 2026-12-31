@@ -8,7 +8,7 @@
   ],
   "price": {
     "is": "stated",
-    "text": "Pro is $200 when paid by the year. Tax is extra.",
+    "text": "Paid by the month. Pro can be paid by the year for less. Tax is extra.",
     "source": "https://claude.com/pricing",
     "read": "2026-12-31"
   },
@@ -20,7 +20,12 @@
         "amount": 20,
         "currency": "USD",
         "per": "month",
-        "tax": "extra"
+        "tax": "extra",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -45,7 +50,12 @@
         "amount": 100,
         "currency": "USD",
         "per": "month",
-        "tax": "extra"
+        "tax": "extra",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -70,7 +80,12 @@
         "amount": 200,
         "currency": "USD",
         "per": "month",
-        "tax": "extra"
+        "tax": "extra",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "relative",

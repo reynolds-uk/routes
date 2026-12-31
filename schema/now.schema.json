@@ -43,6 +43,8 @@
         "as_of": { "type": "string", "maxLength": 40, "description": "When what is left was read." },
         "until": { "type": "string", "maxLength": 40, "description": "With no: when it opens again, if that was said." },
         "may_spend_more": { "enum": ["no", "yes", "unless_set", "unknown"], "description": "Whether it can cost more than the plan." },
+        "pays": { "enum": ["by_use"], "description": "Set when this way is charged for each use, on top of any plan. Left out: it is on a plan." },
+        "account": { "type": "string", "maxLength": 60, "description": "With pays: the account it is charged to, by its short name, such as anthropic." },
         "settle": {
           "type": "array", "description": "What stands between check and an answer.",
           "items": { "type": "object", "required": ["code", "ask", "who"], "properties": { "code": { "type": "string", "maxLength": 80 }, "ask": { "type": "string", "maxLength": 600 }, "who": { "enum": ["app", "person"], "description": "app: a program can find it out. person: only the owner can say." }, "where": { "type": "string", "maxLength": 400 } } }

@@ -8,7 +8,7 @@
   ],
   "price": {
     "is": "stated",
-    "text": "Lite starts at $18 a month. The pages read do not give Pro or Max; those two prices are from the open dataset named beside them.",
+    "text": "Paid by the month.",
     "source": "https://docs.z.ai/devpack/overview",
     "read": "2026-12-30"
   },
@@ -21,7 +21,12 @@
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "starting at"
+        "note": "starting at",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "credits",
@@ -52,7 +57,8 @@
         "tax": "not_said",
         "secondhand": {
           "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-30"
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
         }
       },
       "allowance": {
@@ -84,7 +90,8 @@
         "tax": "not_said",
         "secondhand": {
           "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-30"
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
         }
       },
       "allowance": {

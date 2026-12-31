@@ -1,5 +1,5 @@
 # The daily turn: looks at every page our facts came from, reads the makers' end dates, and looks for plans we don't hold.
-# It changes no price, rule or address. It puts a new registry on main only when a reader would see a difference, or a week has gone by.
+# It changes no rule or address. Prices come from open projects that keep them, once a week. It puts a new registry on main only when a reader would see a difference, or a week has gone by.
 # The site and the installed copies follow by themselves. What waits for somebody to read is in one open issue, "to-read".
 # What it remembers (marks of each page, not its words) is on the branch "memory", one commit deep.
 name: keep
@@ -20,6 +20,13 @@ jobs:
         run: |
           mkdir -p /tmp/memory
           if git fetch -q --depth 1 origin memory; then git show FETCH_HEAD:memory.json > /tmp/memory/memory.json; fi
+      - name: Plan prices, from two open projects, once a week
+        continue-on-error: true
+        run: |
+          rm -f /tmp/plan-prices.md
+          git clone --depth 1 --quiet https://github.com/aetw-labs/coding-plans /tmp/plans-a
+          git clone --depth 1 --quiet https://github.com/asecond001/ai-subscription-catalog /tmp/plans-b
+          node tools/plan-prices.mjs /tmp/plans-a /tmp/plans-b "$(date -u +%F)" --weekly --notes /tmp/plan-prices.md
       - name: One turn
         id: turn
         shell: bash
@@ -64,6 +71,7 @@ jobs:
         run: |
           gh label create to-read --color 0aa574 --description "Pages that somebody should read again" 2>/dev/null || true
           tail -n +2 /tmp/memory/report.md | head -c 60000 > /tmp/body.md
+          if [ -s /tmp/plan-prices.md ]; then cat /tmp/plan-prices.md >> /tmp/body.md; ACT=true; fi
           TITLE=$(head -1 /tmp/memory/report.md)
           N=$(gh issue list --label to-read --state open --json number --jq '.[0].number // empty')
           if [ "$ACT" = true ]; then

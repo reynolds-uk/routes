@@ -8,7 +8,7 @@
   ],
   "price": {
     "is": "stated",
-    "text": "The regular monthly prices of Go, Explore and Build. Scale isn't on this page, so its price is from the open dataset named beside it.",
+    "text": "Paid by the month.",
     "source": "https://platform.minimax.io/docs/m-plan/monthly-offer",
     "read": "2026-12-30"
   },
@@ -20,7 +20,12 @@
         "amount": 22,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-31",
+          "checked": "2026-12-18"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -48,7 +53,12 @@
         "amount": 55,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-31",
+          "checked": "2026-12-18"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -76,7 +86,12 @@
         "amount": 132,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-31",
+          "checked": "2026-12-18"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -107,7 +122,8 @@
         "tax": "not_said",
         "secondhand": {
           "source": "https://github.com/asecond001/ai-subscription-catalog",
-          "read": "2026-12-30"
+          "read": "2026-12-31",
+          "checked": "2026-12-18"
         }
       },
       "allowance": {

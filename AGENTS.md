@@ -12,7 +12,7 @@ For anybody changing this repository, person or AI. How the code is laid out, an
 ## Keep it small
 
 - The site is static: no serverless functions, no database, no cron service, no paid API. The `memory` branch stays a branch.
-- Prices by use go out once a week, not each time one moves. They are models.dev's, and Routes isn't the authority on them.
+- Routes isn't the authority on prices. Take them from open projects that keep them, once a week, marked second-hand. Read a page for a price only where none has it.
 - `keep.yml` runs once a day. Run it by hand only to test a change to it.
 - Every workflow has `timeout-minutes` and `cancel-in-progress`.
 - An installed copy asks for news at most once in 24 hours, and downloads a file only when it has changed. Don't shorten that.

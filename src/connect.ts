@@ -22,7 +22,7 @@ ${WHAT} It runs on this machine, and answers from company pages, each with the d
 
 **Somebody asks which of their plans can do something?** Call \`can_i_use\` at once with only what they said, and pass on its answer. Ask them nothing first: no form, no list of plans. It sees which plans this machine is signed in to, works through whatever they left out, and says if it matters.
 
-**What can they do with what they pay for, with no model named?** \`my_ai\`: what they have, what each plan allows, what is left where it is known, and what they pay for twice. Allowed, signed in, left and ready are four things: never say one for another.
+**What can they do with what they pay for, with no model named?** \`my_ai\`: what they have, what each plan allows, what is left where it is known, and what they pay for twice. An API account is a second bill, in \`by_use\`: never offer it in place of a plan they already pay for. Allowed, signed in, left and ready are four things: never say one for another.
 
 Ask it without being told to:
 

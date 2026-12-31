@@ -18,3 +18,5 @@ const STOP: Record<string, number> = { route: 0, model: 0, plan: 0, tool: 1, own
 export const reach = (state: State, why: { about: string }[]) => state === "ready" ? 6 : state === "if" || state === "stopped" ? 5 : Math.min(...why.map((w) => STOP[w.about] ?? 0));
 /** What a change was to. */
 export const WHAT_CHANGED: Record<string, string> = { price: "The price", allowance: "How much you get", models: "The models", rules: "What is allowed", connect: "How to connect", spending: "What happens at the limit", offers: "An offer", dates: "The day it starts or stops", words: "The wording", added: "Added", removed: "Gone" };
+/** What holds of every account paid by use. */
+export const BY_USE = "Charged for each use, on top of your plans. It works in any program that takes its key. Routes never sees the key, and spends nothing until you set a limit.";

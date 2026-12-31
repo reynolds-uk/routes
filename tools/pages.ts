@@ -42,7 +42,8 @@ export function cited(plans: any[]): { pages: Map<string, Cited[]>; marks: Map<s
     for (const [k, x] of Object.entries(v)) walk(plan, x, [...path, Array.isArray(v) ? (x as any)?.id ?? k : k]);
   };
   for (const p of plans) {
-    walk(p.id, p, []);
+    // A plan whose amounts all come from somebody else's list isn't watched for its price: nothing of ours rests on that page.
+    const { price, ...rest } = p, theirs = p.tiers.every((t: any) => t.price.amount === null || t.price.secondhand); walk(p.id, theirs ? rest : p, []);
     // An amount we hold should be on the page it came from. If it was there and has gone, that is a strong sign.
     for (const t of p.tiers) if (t.price.amount !== null && !t.price.secondhand && p.price.source) marks.set(p.price.source, [...new Set([...(marks.get(p.price.source) ?? []), `$${t.price.amount}`])]);
   }

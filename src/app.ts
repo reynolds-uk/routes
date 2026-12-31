@@ -7,6 +7,7 @@ import { add, type Found } from "./found.ts";
 import type { Plan, Routes } from "./index.ts";
 import { askWith, writeMine, type Mine } from "./mine.ts";
 import { explain, type Next, type Rules } from "./rules.ts";
+import { accountName, common } from "./credits.ts";
 import { alike, APPS, card, day, HOME, jobWords, modelsNamed, planName, plansNamed, PROMISE, waysIn, WHAT, wrap, type Job, type Way } from "./say.ts";
 import { myLines } from "./mylines.ts";
 import { clip, mark, pad, rgb, shade, until, view, wide, wordmark, type Key, type Screen } from "./screen.ts";
@@ -125,7 +126,7 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
 
   /** My AI: what is paid for, and what can be done with it. The first time, and on "c", the plans are picked. */
   async function my(): Promise<void> {
-    if (!w.mine.tiers.length && !w.signedIn?.length && !await pays()) return;
+    if (!w.mine.tiers.length && !w.mine.accounts?.length && !w.signedIn?.length && !await pays()) return;
     for (;;) {
       const width = Math.min(s.cols, 110) - 2, x = { ...w.mine, ...(w.signedIn ? { found: w.signedIn } : {}) }, l = w.extra?.my ? await w.extra.my(width) : myLines(askWith(w.routes, "my_ai", {}, x).result as any, look(width)).split("\n");
       const k = await read(s, "My AI", () => l, [["c", "change what you pay for", "change"]]);
@@ -138,8 +139,10 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
     const c = ink(s), all = tiers().filter((t) => !only || t.plan === only), plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
     const inHere = new Map((w.signedIn ?? []).map((f) => [w.routes.registry.plans.find((p) => f.tier === `plan:${p.id}` || p.tiers.some((t) => t.id === f.tier))?.id, f.by])), here = new Set(only ? [] : [...found(w.place).map((f) => OWN[f.id]), ...inHere.keys()]), order = (p: Plan) => (p.tiers.some((t) => w.mine.tiers.includes(t.id)) ? 0 : here.has(p.id) ? 1 : 2);
     const items = (typed: string): Item<string>[] => { const hit = all.filter((t) => plain(`${t.plan.company} ${t.plan.name} ${t.tier.name} ${t.name}`).includes(plain(typed))), out: Item<string>[] = []; let last: Plan | undefined; for (const t of [...hit].sort((a, b) => order(a.plan) - order(b.plan) || planName(a.plan).localeCompare(planName(b.plan)))) { if (t.plan !== last && !only) out.push({ label: `${c.of(t.plan.id, "━━")} ${c.bold(planName(last = t.plan))}${inHere.has(t.plan.id) ? c.quiet(`  you're signed in to it, in ${inHere.get(t.plan.id)}`) : here.has(t.plan.id) ? c.quiet("  its program is on this machine") : ""}`, value: "", head: true }); out.push({ label: t.tier.name, side: t.tier.price.amount === null ? "" : `$${t.tier.price.amount} a ${t.tier.price.per}`, value: t.tier.id }); } return out; };
-    const r = await ticks(s, { where: first ? `Set up${c.quiet(", 1 of 2")}` : only ? planName(only) : "What you pay for", say: [c.bold(only ? `Which ${only.name} do you pay for?` : "Which AI plans do you pay for?"), c.quiet(only ? "Your own plans come first in every answer." : w.trying ? "Your own plans come first in every answer. They're forgotten when you leave, unless you keep Routes." : "Your own plans come first in every answer. This is kept on this machine and goes nowhere else.")], items, on: new Set([...w.mine.tiers, ...(first ? add(w.routes, w.mine.tiers, w.signedIn ?? []).map((f) => f.tier).filter((t) => !t.startsWith("plan:")) : [])]), ...(only ? {} : { typing: "Type a name, such as claude" }), enter: first ? "next" : "save" });
-    if (!r) return false; w.mine.tiers = [...r]; keep(); return true;
+    // Accounts paid by use stand after the plans. Typing finds any of them; otherwise only the common ones are shown.
+    const cr = w.routes.credits, by = "by:", few = common(cr, w.routes.registry.plans.map((p) => p.routes.flatMap((x) => Object.keys(x.models)))).filter((x) => x.first), plans = items; const every = (typed: string): Item<string>[] => { const l = plans(typed); if (only || !cr) return l; const own = w.mine.accounts ?? [], t = plain(typed).replace(/api$/, ""), show = t ? Object.keys(cr.sellers).map((id) => ({ id, name: accountName(cr, id) })).filter((x) => plain(x.name).includes(t) || x.id.includes(t)).slice(0, 12) : [...own.filter((id) => !few.some((f) => f.id === id)).map((id) => ({ id, name: accountName(cr, id) })), ...few]; return show.length ? [...l, { label: `${c.bold("Paid by use")}${c.quiet("  an API or credits, charged on top of any plan. No key is asked for")}`, value: "", head: true }, ...show.map((x) => ({ label: x.name, side: "", value: `${by}${x.id}` }))] : l; };
+    const r = await ticks(s, { where: first ? `Set up${c.quiet(", 1 of 2")}` : only ? planName(only) : "What you pay for", say: [c.bold(only ? `Which ${only.name} do you pay for?` : "Which AI do you pay for?"), c.quiet(only ? "Your own plans come first in every answer." : w.trying ? "Your own plans come first in every answer. They're forgotten when you leave, unless you keep Routes." : "Your own plans come first in every answer. This is kept on this machine and goes nowhere else.")], items: every, on: new Set([...w.mine.tiers, ...(only ? [] : (w.mine.accounts ?? []).map((a) => `${by}${a}`)), ...(first ? add(w.routes, w.mine.tiers, w.signedIn ?? []).map((f) => f.tier).filter((t) => !t.startsWith("plan:")) : [])]), ...(only ? {} : { typing: "Type a name, such as claude" }), enter: first ? "next" : "save" });
+    if (!r) return false; w.mine.tiers = [...r].filter((x) => !x.startsWith(by)); if (!only) { const a = [...r].filter((x) => x.startsWith(by)).map((x) => x.slice(by.length)); if (a.length) w.mine.accounts = a; else delete w.mine.accounts; } keep(); return true;
   }
 
   /** Puts Routes into the AI programs on this machine, after showing every change. */

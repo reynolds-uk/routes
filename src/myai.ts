@@ -6,8 +6,11 @@ import { WHAT_CHANGED } from "./labels.ts";
 import { and, APPS, best, first, gaps, heldPlans, steps, type Case } from "./short.ts";
 import type { Fact, Need, Plan, Route, Routes, ToConfirm } from "./index.ts";
 
+export { BY_USE } from "./labels.ts";
+/** An account paid by use, such as the Anthropic API. Routes holds no key and hasn't read its terms. */
+export interface Account { id: string; name: string; key_here?: boolean; jobs_may_spend?: number; jobs_spent?: number; page?: string }
 /** What this machine has seen. In a web page there is none of it, and the answer says so. */
-export interface Seen { met?: string[]; found?: Found[]; left?: { plan: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string; may?: boolean }[]; seen?: Record<string, { answered: number }> }
+export interface Seen { met?: string[]; accounts?: Account[]; found?: Found[]; left?: { plan: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string; may?: boolean }[]; seen?: Record<string, { answered: number }> }
 export interface Settle { say: string; code?: string; who: "app" | "person"; where?: string }
 export type Says = "yes" | "once_set" | "not_known" | "no";
 export interface Way { plan: string; name: string; /** The programs it may be used in. */ in?: string; route?: string; answer: Says; say?: string; settle?: Settle[]; /** Whether it could start this minute, and what that still wants. yes: the company itself says so now. likely: only a meter with something left on it does. */ ready?: { is: "yes" | "likely" | "not_yet" | "no"; missing: string[] }; source?: string; read?: string }
@@ -16,6 +19,7 @@ export interface MyPlan { plan: string; name: string; size_known: boolean; price
 export interface MyAi {
   answer: string; plans: MyPlan[];
   cost: { currency: "USD"; month: number; at_least: boolean; not_counted: string[]; say: string };
+  /** Accounts paid by use. They are kept apart from the plans, because each use costs. */ by_use: (Account & { say: string[]; careful?: { say: string; source: string; read: string } })[];
   can: Can[]; models: { count: number; makers: string[] };
   twice: { plans: [string, string]; names: [string, string]; shared: number; of: [number, number]; models: string[]; say: string }[];
   changed: { day: string; name: string; say: string }[]; settle: (Settle & { for: string[] })[]; not_known: string[];
@@ -107,11 +111,17 @@ export function myAi(r: Routes, tiers: string[], seen: Seen = {}): MyAi {
 
   const priced = plans.filter((p) => p.price), month = Math.round(priced.reduce((n, p) => n + p.price!.amount, 0) * 100) / 100, least = priced.some((p) => p.price!.at_least), out = plans.filter((p) => !p.price).map((p) => p.name);
   const cost = { currency: "USD" as const, month, at_least: least || out.length > 0, not_counted: out, say: !priced.length ? "What they cost can't be added up until their sizes are known." : `${least ? "At least $" : "$"}${month} a month at list price, before tax${out.length ? `, not counting ${and(out)}, whose size isn't known` : ""}.` };
+  // Paid by use: what it is, what a plan of theirs already puts in, and what could charge it without their meaning it.
+  const by_use: MyAi["by_use"] = (seen.accounts ?? []).map((a) => {
+    const gives = held.flatMap((h) => { const p = planOf(h.plan), t = p.tiers.find((x) => h.tiers?.includes(x.id)), g = (p as Plan & { models_dev?: string[] }).models_dev?.includes(a.id) && /\$[\d,]+ of API credit a month/.exec(t?.allowance?.note ?? "")?.[0]; return g ? [`${h.name} comes with ${g}.`] : []; });
+    return { ...a, say: [...gives, ...(a.jobs_may_spend ? [`Jobs that Routes runs may spend up to $${a.jobs_may_spend} of it a month${a.jobs_spent ? `, and have spent $${a.jobs_spent}` : ""}.`] : [])],
+      ...(a.key_here && a.id === "anthropic" && held.some((h) => h.plan === "anthropic-claude") ? { careful: { say: "Its key is set on this machine. Claude Code uses that key, and charges it, in place of your Claude plan: always when it runs by itself, and otherwise once you have said yes to it. To stay on the plan: unset ANTHROPIC_API_KEY.", source: "https://code.claude.com/docs/en/authentication", read: "2026-12-31" } } : {}) };
+  });
   const todo = new Map<string, Settle & { for: string[] }>(); for (const c of can) for (const w of c.ways) for (const s of w.settle ?? []) { const k = s.code ?? s.say, had = todo.get(k); if (had) { if (!had.for.includes(w.name)) had.for.push(w.name); } else todo.set(k, { ...s, for: [w.name] }); }
   const quiet = plans.filter((p) => p.left.is === "not_reported").map((p) => p.name), brief = (id: Can["id"], w: string) => { const c = can.find((x) => x.id === id)!, l = c.ways.filter((x) => x.answer === "yes" || x.answer === "once_set"); const yes = l.filter((x) => x.answer === "yes").map((x) => x.name), after = l.filter((x) => x.answer === "once_set").map((x) => x.name); return l.length ? `${w}: ${yes.length ? and(yes) : and(after)}${!after.length ? "" : yes.length ? `, and once something is checked ${and(after)}` : ", once something is checked"}.` : c.answer === "no" ? `${w}: none of them.` : `${w}: not clear.`; };
   return {
-    answer: held.length ? [`${count(held.length, "plan")}. ${cost.say}`, brief("agent", "A coding agent with you there"), brief("overnight", "With nobody there"), brief("own_program", "Your own program"), ...(twice[0] ? [twice[0].say] : [])].join(" ") : "Say which AI plans you pay for, and this says what you can do with them.",
-    plans, cost, can, models: { count: all.size, makers: [...new Set([...all].map((m) => m.split("/")[0]!))].sort() }, twice, changed, settle: [...todo.values()],
+    answer: held.length || by_use.length ? [...(held.length ? [`${count(held.length, "plan")}. ${cost.say}`] : []), ...(by_use.length ? [`Also paid by use, on top: ${and(by_use.map((a) => a.name))}.`, ...by_use.flatMap((a) => a.careful ? [`Careful: ${a.careful.say}`] : [])] : []), ...(!held.length ? [] : [ brief("agent", "A coding agent with you there"), brief("overnight", "With nobody there"), brief("own_program", "Your own program"), ...(twice[0] ? [twice[0].say] : [])])].join(" ") : "Say which AI plans you pay for, and this says what you can do with them.",
+    plans, cost, by_use, can, models: { count: all.size, makers: [...new Set([...all].map((m) => m.split("/")[0]!))].sort() }, twice, changed, settle: [...todo.values()],
     not_known: held.length ? [...differ, ...(quiet.length ? [`What is left of ${and(quiet)}: nothing here has reported it.`] : []), "What is left in the chat apps, such as ChatGPT, Claude and Gemini. They show it only to you, inside the app.", ...plans.filter((p) => !p.size_known && planOf(p.plan).tiers.length > 1).map((p) => `Which size of ${p.name} it is.`), ...plans.filter((p) => !p.list_complete).map((p) => `The whole list of ${p.name}'s models.`)] : [],
   };
 }

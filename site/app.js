@@ -67,19 +67,19 @@ async function like(el) {
 }
 /** My AI: plans are ticked, and the engine answers here. What is ticked is kept in this browser and sent nowhere. */
 async function mine(el) {
-  const out = $(".out", el), form = $("form", el), bar = $(".mybar", el), example = out.innerHTML, KEY = "routes-my-ai", boxes = $$("[name=plan]", form); let E;
-  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value), draw = async (focus) => {
+  const out = $(".out", el), form = $("form", el), bar = $(".mybar", el), example = out.innerHTML, KEY = "routes-my-ai", boxes = $$("[name=plan],[name=account]", form); let E;
+  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value), split = (l) => ({ tiers: l.filter((v) => !v.startsWith("by:")), accounts: l.filter((v) => v.startsWith("by:")).map((v) => v.slice(3)) }), draw = async (focus) => {
     const ids = chosen(); try { if (ids.length) localStorage.setItem(KEY, JSON.stringify(ids)); else localStorage.removeItem(KEY); } catch { /* then only for this visit */ }
     el.classList.toggle("own", ids.length > 0); $(".clear", el).hidden = !ids.length; if (!ids.length) { bar.hidden = true; out.innerHTML = example; return; }
-    E ??= await load(); if (ids.join() !== chosen().join()) return; const open = new Set($$(".can details[open]", out).map((d) => d.closest(".can").firstChild.textContent)), args = { owned_tiers: ids }, x = E.ask("my_ai", args).result;
-    out.innerHTML = myAiHtml(x) + data("my_ai", args, x); $$(".can", out).forEach((c) => { if (open.has(c.firstChild.textContent)) $("details", c).open = true; }); bar.hidden = false; $("span", bar).textContent = `${x.plans.length} plan${x.plans.length === 1 ? "" : "s"}, $${x.cost.month} a month`; which();
+    E ??= await load(); if (ids.join() !== chosen().join()) return; const open = new Set($$(".can details[open]", out).map((d) => d.closest(".can").firstChild.textContent)), of = split(ids), args = { owned_tiers: of.tiers, ...(of.accounts.length ? { accounts: of.accounts } : {}) }, x = E.ask("my_ai", args).result;
+    out.innerHTML = myAiHtml(x) + data("my_ai", args, x); $$(".can", out).forEach((c) => { if (open.has(c.firstChild.textContent)) $("details", c).open = true; }); bar.hidden = false; $("span", bar).textContent = of.accounts.length ? x.plans.length ? `$${x.cost.month} a month, plus use` : "Paid by use" : `${x.plans.length} plan${x.plans.length === 1 ? "" : "s"}, $${x.cost.month} a month`; which();
   };
   // One size of a plan at a time: another takes its place, and the same one again takes it off.
-  form.addEventListener("change", (e) => { const b = e.target; if (b.name !== "plan") return; if (b.checked) boxes.forEach((o) => { if (o !== b && o.dataset.of === b.dataset.of) o.checked = false; }); draw(); });
+  form.addEventListener("change", (e) => { const b = e.target; if (b.name !== "plan" && b.name !== "account") return; if (b.checked && b.name === "plan") boxes.forEach((o) => { if (o !== b && o.dataset.of === b.dataset.of) o.checked = false; }); draw(); });
   form.addEventListener("submit", (e) => e.preventDefault()); $(".clear", el).onclick = () => { boxes.forEach((b) => { b.checked = false; }); draw(); boxes[0].focus(); };
-  const pickOne = $("[name=has]", el), told = $(".has", el), which = async () => { const m = pickOne.value.trim(); if (m.length < 3) { told.textContent = ""; return; } E ??= await load(); const ids = chosen(), x = E.ask("can_i_use", { model: m, business: false, ...(ids.length ? { owned_tiers: ids } : {}) }).result; told.textContent = x.answer; };
+  const pickOne = $("[name=has]", el), told = $(".has", el), which = async () => { const m = pickOne.value.trim(); if (m.length < 3) { told.textContent = ""; return; } E ??= await load(); const ids = split(chosen()).tiers, x = E.ask("can_i_use", { model: m, business: false, ...(ids.length ? { owned_tiers: ids } : {}) }).result; told.textContent = x.answer; };
   pickOne.oninput = () => { clearTimeout(which.t); which.t = setTimeout(which, 250); };
-  try { const had = JSON.parse(localStorage.getItem(KEY) ?? "[]"); if (Array.isArray(had)) boxes.forEach((b) => { b.checked = had.includes(b.value); }); } catch { /* nothing kept */ }
+  try { const had = JSON.parse(localStorage.getItem(KEY) ?? "[]"); if (Array.isArray(had)) boxes.forEach((b) => { b.checked = had.includes(b.value); }); const more = $(".by-use details", el); if (more && $("input:checked", more)) more.open = true; } catch { /* nothing kept */ }
   if (chosen().length) await draw(); else boxes.forEach((b) => { b.checked = false; });
 }
 async function side(el) {

@@ -3,9 +3,15 @@
 // and what isn't known, each with its source.
 
 export interface Fact { is: string; text?: string; source?: string; read?: string; conflict?: boolean; needs?: string[]; via?: string; names?: string[]; names_complete?: boolean }
+/** What a plan costs, as a fact. Where every amount is from somebody else's list, that list and its day are what it rests on, not the company's page. */
+export function priceOf(p: Plan): Fact {
+  const l = p.tiers.filter((t) => t.price.amount !== null), s = l.flatMap((t) => t.price.secondhand ?? []); if (!l.length || s.length < l.length) return p.price;
+  const from = [...new Set(s.map((x) => x.source))].sort(), checked = s.flatMap((x) => x.checked ?? []).sort()[0];
+  return { is: "secondhand", text: `The amounts are from ${from.join(" and ")}${checked ? `, last checked there on ${checked}` : ""}. The company's page has the last word.${p.price.text ? ` ${p.price.text}` : ""}`, source: from[0]!, read: s.map((x) => x.read).sort()[0]! };
+}
 export interface Setting { code: string; ask: string; by: "person" | "agent"; where: string; setting: string; value: string }
 export interface Amount { unit: string; amount: number; per: string }
-export interface Tier { id: string; name: string; price: { amount: number | null; currency: string; per: string; tax: string; note?: string; secondhand?: { source: string; read: string } }; allowance?: { unit: string; amount: number | null; amount_is: string; note?: string; windows: Record<string, unknown>[] }; by_model?: Record<string, Amount> }
+export interface Tier { id: string; name: string; price: { amount: number | null; currency: string; per: string; tax: string; note?: string; secondhand?: { source: string; read: string; /** The day its source says it last looked. */ checked?: string } }; allowance?: { unit: string; amount: number | null; amount_is: string; note?: string; windows: Record<string, unknown>[] }; by_model?: Record<string, Amount> }
 export interface Route {
   id: string; name: string; /** Only these sizes of the plan have this way in. Left out: all of them. */ tiers?: string[]; status?: string; from?: string; until?: string; models: Record<string, string | null>; leaving?: string[]; rules?: Partial<Record<RuleName, Fact>>; tools: Fact;
   connect: { sign_in: string; fact: Fact; endpoints: { style: string; base: string }[]; scopes?: string[]; headers?: { name: string; value: string }[]; must_send?: Record<string, unknown>; must_not_send?: string[]; list_models?: string; usage_url?: string };
@@ -240,7 +246,7 @@ export class Routes {
       if (!s.oldest_read || f.read < s.oldest_read) s.oldest_read = f.read;
       if (this.worn(f, kind)) s.old.push(about);
     };
-    look("price", p.price, "price"); look("allowance", p.allowance, "allowance"); look("models", p.models.is === "not_checked" ? { is: "stated", read: this.registry.upstream.read } : p.models, "models"); look("data use", p.data, "data");
+    look("price", priceOf(p), "price"); look("allowance", p.allowance, "allowance"); look("models", p.models.is === "not_checked" ? { is: "stated", read: this.registry.upstream.read } : p.models, "models"); look("data use", p.data, "data");
     if (p.tiers.some((t) => t.price.secondhand) && !s.second_hand.includes("price")) s.second_hand.push("price");
     if (r) {
       for (const k of ["own_software", "unattended", "business", "sharing"] as const) look(k.replace("_", " "), r.rules?.[k] ?? p.rules[k], "rules");
@@ -277,7 +283,7 @@ export class Routes {
       const w = this.worn(f, kind); if (w) out.push({ about, why: w, say: w === "old" ? `Last read ${f.read}.` : `The page has changed since ${f.read}.`, ...c });
     };
     const { plan: p, route: r } = x;
-    for (const k of ["price", "allowance", "resets", "models", "data"] as const) look(k, p[k], k === "resets" ? "allowance" : k);
+    for (const k of ["price", "allowance", "resets", "models", "data"] as const) look(k, k === "price" ? priceOf(p) : p[k], k === "resets" ? "allowance" : k);
     for (const k of ["own_software", "unattended", "business", "sharing"] as const) look(k, r.rules?.[k] ?? p.rules[k], "rules");
     look("tools", r.tools, "rules"); look("connect", r.connect.fact, "connect"); look("spending", r.spending.fact, "spending"); look("usage", r.usage, "connect");
     return out;

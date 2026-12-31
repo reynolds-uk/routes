@@ -1,6 +1,6 @@
 {
   "name": "routes.sh",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "type": "module",
   "description": "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.",
   "homepage": "https://routes.sh",

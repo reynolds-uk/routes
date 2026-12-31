@@ -29,5 +29,25 @@ export function priceLine(l: Offer[]): string | undefined {
   if (!l.length) return undefined; const own = l.find((o) => o.maker), paid = l.filter((o) => o.input + o.output > 0), say = (i: number, o: number) => `${usd(i)} for a million tokens in and ${usd(o)} out`;
   return own ? `${own.name}, its maker: ${say(own.input, own.output)}` : paid.length ? `The middle price of ${paid.length} seller${paid.length === 1 ? "" : "s"}: ${say(middle(paid.map((o) => o.input)), middle(paid.map((o) => o.output)))}` : "Free, for now, where it's sold";
 }
+/** A company that sells its own models by use, and not only other people's. */
+export const isMaker = (c: Credits, id: string) => Object.keys(c.sellers[id]?.models ?? {}).some((m) => offers({ ...c, sellers: { [id]: c.sellers[id]! } }, m)[0]?.maker);
+/** An account as people name it: "Anthropic API", "OpenRouter". */
+export const accountName = (c: Credits | undefined, id: string) => { const n = (c?.sellers[id]?.name ?? id).replace(/ \([^)]*\)$/, ""); return c && isMaker(c, id) && !/\bAPI$/.test(n) ? `${n} API` : n; };
+/** The account somebody means by "Anthropic API", "my openrouter key" or "Claude API". `sure`: their words can only mean an account paid by use, and not a plan. */
+export function findAccount(c: Credits | undefined, said: string): { id: string; sure: boolean } | undefined {
+  if (!c) return undefined; const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, ""), sure = /\b(api|key|credits?|by use|pay as you go|payg|console)\b/i.test(said), core = plain(said.replace(/\b(my|the|an?|api|keys?|credits?|account|paid|pay|by use|as you go|payg|console)\b/gi, "")); if (!core) return undefined;
+  const as = ({ claude: "anthropic", chatgpt: "openai", gpt: "openai", codex: "openai", gemini: "google", grok: "xai", glm: "zai", kimi: "moonshotai", qwen: "alibaba" } as Record<string, string>)[core], id = (as && c.sellers[as] ? as : undefined) ?? Object.keys(c.sellers).find((s) => [s, c.sellers[s]!.name, c.sellers[s]!.name.replace(/ \([^)]*\)$/, "")].some((n) => plain(n) === core || plain(n) === plain(said))); return id ? { id, sure } : undefined;
+}
+/** The accounts offered to somebody who pays by use, in order of name, with none preferred. `first`: makers whose models are in three or more of the plans held, and the three sellers with the most of the models. The rest are the other makers.
+ *  @param plans the models of each plan held. */
+export function common(c: Credits | undefined, plans: Iterable<string>[]): { id: string; name: string; first: boolean }[] {
+  if (!c) return []; const sets = plans.map((p) => new Set(p)), ids = Object.keys(c.sellers), size = (s: string) => Object.keys(c.sellers[s]!.models).length, by = new Map<string, { id: string; plans: number }>();
+  // One maker may sell from two places, as Zhipu does under its own name and as Z.ai: one button is enough, and any can still be named.
+  for (const id of ids) { const own = Object.keys(c.sellers[id]!.models).filter((m) => offers({ ...c, sellers: { [id]: c.sellers[id]! } }, m)[0]?.maker); if (!own.length) continue; const maker = own[0]!.split("/")[0]!, n = sets.filter((s) => own.some((m) => s.has(m))).length, had = by.get(maker); if (n && (!had || id === "zai")) by.set(maker, { id, plans: n }); }
+  const makers = [...by.values()], wide = ids.filter((s) => !isMaker(c, s)).sort((a, b) => size(b) - size(a) || a.localeCompare(b)).slice(0, 3);
+  return [...makers.map((m) => ({ id: m.id, first: m.plans >= 3 })), ...wide.map((id) => ({ id, first: true }))].map((x) => ({ ...x, name: accountName(c, x.id) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+/** Which accounts have a key set in this environment. Only the names are looked at: no key is read. */
+export const keysHere = (c: Credits | undefined, env: Record<string, string | undefined>) => Object.entries(c?.sellers ?? {}).filter(([, s]) => s.env?.length && s.env.some((k) => Object.hasOwn(env, k) && env[k] !== "")).map(([id]) => id);
 export const month = (now: number) => new Date(now).toISOString().slice(0, 7);
 export const nextMonth = (now: number) => { const d = new Date(now); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString(); };

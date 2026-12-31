@@ -1,6 +1,6 @@
 # My AI
 
-What you have, and what you can do with it: your plans and their cost, what each allows, which models you pay for twice, and what is ending. One answer, in three places, and the same in each.
+What you have, and what you can do with it: your plans and what you pay for by use, their cost, what each allows, which models you pay for twice, and what is ending. One answer, in three places, and the same in each.
 
 | Where | How |
 |---|---|
@@ -30,12 +30,25 @@ Each answer names the plan, gives the company's own words where they matter, and
 
 A plan can allow a job and have nothing left. It can have plenty left and not allow it. So they are told apart, and nothing is worked out from silence.
 
+## Paid by use as well
+
+Many people have a plan **and** an API key, and those are two bills. Tick the account in the browser, or say it once on your machine:
+
+```sh by-hand
+routes mine add "Claude Ultra, Anthropic API"
+```
+
+It is shown beside your plans and never mixed in with them. You see what a plan of yours already puts into it, and what jobs here have spent of it. **No key is asked for, and none is read.** If a key is set on your machine, only its name is noticed.
+
+**One trap it looks for.** With `ANTHROPIC_API_KEY` set, Claude Code [uses that key](https://code.claude.com/docs/en/authentication) in place of your Claude plan: always when it runs by itself, and otherwise once you have said yes to it. Then you pay for work that your plan would have covered. `routes mine` and `routes now` tell you when that could happen here.
+
 ## What each place can see
 
 | | In the browser | On your machine |
 |---|---|---|
 | What each plan allows, its cost and its models | Yes | Yes |
 | Which plans you are signed in to | No. You tick them | Yes, from Claude Code, Codex and OpenCode |
+| What you pay for by use | You tick it | You say it, or a maker's key is set here |
 | What is left | No | From Codex, from Claude Code while it is connected, and from limits a job ran into |
 
 **Nobody can see what is left in the chat apps.** ChatGPT, Claude and Gemini show it to you, inside the app, and tell it to no one else. Routes never claims to know.

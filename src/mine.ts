@@ -8,18 +8,25 @@ import { mine as myAiAnswer, runTool, TOOLS } from "./tools.ts";
 import type { Routes } from "./index.ts";
 import type { State } from "./ledger.ts";
 import { clock, leftRows } from "./run.ts";
+import { accountName, findAccount, isMaker, keysHere, month, offers, priceLine, usd } from "./credits.ts";
+import type { Account } from "./myai.ts";
 import { nowJob, whoCan } from "./now.ts";
 import { plugs } from "./plugs.ts";
 import { ranked } from "./resume.ts";
 import { rulesFor } from "./rules.ts";
-import { and, heldPlans } from "./short.ts";
+import { and, heldPlans, modelSaid } from "./short.ts";
 
-export interface Mine { tiers: string[]; met: string[]; /** The AI programs Routes was put into, by it. */ connected?: string[]; /** Plans the programs here are signed in to, as they say themselves. Never saved. */ found?: Found[]; /** What running jobs has taught this machine. */ state?: State }
+export interface Mine { tiers: string[]; met: string[]; /** Accounts paid by use, by their short names, such as "anthropic". Never a key. */ accounts?: string[]; /** The AI programs Routes was put into, by it. */ connected?: string[]; /** Plans the programs here are signed in to, as they say themselves. Never saved. */ found?: Found[]; /** What running jobs has taught this machine. */ state?: State }
 export const mineFile = (home = process.env.ROUTES_HOME ?? join(homedir(), ".routes")) => join(home, "mine.json");
 const words = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 100) : [];
-export function readMine(file = mineFile()): Mine { try { const m = JSON.parse(readFileSync(file, "utf8")); return { tiers: words(m.tiers), met: words(m.met), ...(m.connected ? { connected: words(m.connected) } : {}) }; } catch { return { tiers: [], met: [] }; } }
-export function writeMine(m: Mine, file = mineFile()): void { if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); const part = `${file}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify({ tiers: [...new Set(m.tiers)], met: [...new Set(m.met)], ...(m.connected ? { connected: [...new Set(m.connected)] } : {}) }, null, 2)}\n`, { mode: 0o600 }); renameSync(part, file); }
+export function readMine(file = mineFile()): Mine { try { const m = JSON.parse(readFileSync(file, "utf8")); return { tiers: words(m.tiers), met: words(m.met), ...(words(m.accounts).length ? { accounts: words(m.accounts) } : {}), ...(m.connected ? { connected: words(m.connected) } : {}) }; } catch { return { tiers: [], met: [] }; } }
+export function writeMine(m: Mine, file = mineFile()): void { if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); const part = `${file}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify({ tiers: [...new Set(m.tiers)], met: [...new Set(m.met)], ...(m.accounts?.length ? { accounts: [...new Set(m.accounts)] } : {}), ...(m.connected ? { connected: [...new Set(m.connected)] } : {}) }, null, 2)}\n`, { mode: 0o600 }); renameSync(part, file); }
 
+/** What is known on this machine of the accounts somebody pays by use: named by them, a key set (never read), what they let jobs spend, and what jobs have spent. */
+export function accountsHere(r: Routes, mine: Mine, args: Record<string, unknown> = {}): Account[] {
+  const c = r.credits; if (!c) return []; const set = new Set(keysHere(c, process.env)), ids = [...new Set([...(args.accounts === undefined ? [...mine.accounts ?? [], ...[...set].filter((id) => isMaker(c, id))] : (args.accounts as unknown[]).flatMap((a) => findAccount(c, String(a))?.id ?? []))])].filter((id) => c.sellers[id]), limits = rulesFor(process.cwd()).rules.credits, now = month(Date.now());
+  return ids.map((id) => ({ id, name: accountName(c, id), key_here: set.has(id), ...(limits[id] ? { jobs_may_spend: limits[id]! } : {}), ...(mine.state?.spent[id]?.[now] ? { jobs_spent: Math.round(mine.state.spent[id]![now]! * 100) / 100 } : {}), page: c.sellers[id]!.page }));
+}
 /** Asks a question, filling in the plans the owner saved here if the caller named none, and saying so. */
 export function askWith(r: Routes, name: string, args: Record<string, unknown>, mine: Mine) {
   if (name === "whats_left" && mine.state && args.owned_tiers === undefined) {
@@ -34,10 +41,12 @@ export function askWith(r: Routes, name: string, args: Record<string, unknown>, 
   }
   if (name === "my_ai" || name === "start_here") {
     const x = runTool(r, "my_ai", args); if (x.error) return x;
-    return { ...x, result: { ...myAiAnswer(r, { owned_tiers: args.owned_tiers ?? mine.tiers }, { met: mine.met, found: mine.found ?? [], ...(mine.state ? { left: leftRows(r, mine, mine.state), seen: mine.state.seen } : {}) }), ...(args.owned_tiers === undefined && mine.tiers.length ? { plans_from_this_machine: mine.tiers } : {}) } };
+    return { ...x, result: { ...myAiAnswer(r, { owned_tiers: args.owned_tiers ?? mine.tiers }, { met: mine.met, found: mine.found ?? [], ...(args.owned_tiers === undefined || args.accounts !== undefined ? { accounts: accountsHere(r, mine, args) } : {}), ...(mine.state ? { left: leftRows(r, mine, mine.state), seen: mine.state.seen } : {}) }), ...(args.owned_tiers === undefined && mine.tiers.length ? { plans_from_this_machine: mine.tiers } : {}) } };
   }
   if (name === "can_i_use" && (args.owned_tiers === undefined || Array.isArray(args.owned_tiers))) {
     const said = (args.owned_tiers as string[] | undefined) ?? mine.tiers, more = add(r, said, mine.found ?? []), all = [...said, ...more.map((f) => f.tier)], x = runTool(r, name, all.length ? { ...args, owned_tiers: all } : args);
+    // The same model, bought by use, where they have said that they have such an account. Never put in place of a plan: it is money on top.
+    const model = modelSaid(r, String(args.model))[0], by = !model || args.no_extra_spend === true ? [] : accountsHere(r, mine).flatMap((a) => { const o = offers(r.credits, model).find((y) => y.seller === a.id); return o ? [{ account: a.name, usd_a_million_in: o.input, usd_a_million_out: o.output }] : []; }); if (by.length && !x.error && x.result.found !== false) x.result = { ...x.result, answer: `${String(x.result.answer).replace(` Without a plan it can be paid by use. ${priceLine(offers(r.credits, model!))}.`, "")} Also open to them by use, charged on top of any plan: ${by.map((b) => `${b.account}, at ${usd(b.usd_a_million_in)} for a million tokens in and ${usd(b.usd_a_million_out)} out`).join("; ")}.`, also_by_use: by };
     const saved = args.owned_tiers === undefined ? heldPlans(r, mine.tiers).map((h) => h.name) : [];
     const shut = mine.state ? leftRows(r, mine, mine.state).filter((o) => o.out_until) : []; if (shut.length && !x.error && x.result.found !== false) x.result = { ...x.result, answer: `${x.result.answer} Shut for now: ${and(shut.map((o) => `${o.name}, until ${clock(o.out_until!)}`))}, by this machine's clock.` };
     if (x.error || x.result.found === false || (!more.length && !saved.length)) return x;

@@ -20,7 +20,12 @@
         "amount": 10,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "credits",
@@ -42,7 +47,12 @@
         "amount": 39,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "credits",
@@ -64,7 +74,12 @@
         "amount": 100,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "credits",

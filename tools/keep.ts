@@ -3,7 +3,7 @@
 // With --write it also puts what it found into data/ and v2/, when a reader would see a difference or a week has gone by.
 // It looks at every page our facts rest on, reads the makers' end-date tables, looks for plans we don't hold, and builds the
 // registry and the site. Nobody has to be there. What it may do alone only ever makes an answer more careful, or adds a
-// company's own dated row. A price, a rule or an address is never changed here: that takes somebody reading the page.
+// company's own dated row. Monthly prices come in through tools/plan-prices.mjs, marked second-hand. A rule or an address is never changed here: that takes somebody reading the page.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

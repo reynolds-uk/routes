@@ -15,6 +15,7 @@ In the same turn it also:
 
 - **Takes in what people chose to share.** Reports sent with `routes proof --share` are issues labelled `proof`. They are added up into `data/reports.json`, as totals, with no names.
 - **Fetches the prices by use** from models.dev, into `v2/credits.json`, and puts them out once a week. Fewer than 20 sellers isn't believed. If this step fails, the rest goes on.
+- **Takes the monthly prices of plans** from two open projects, once a week (`tools/plan-prices.mjs`). They are marked second-hand. If the two differ, or a price has more than doubled or halved, the old one stays and it waits for a reader. If this step fails, the rest goes on.
 - **Looks for companies' own files.** Each company held is asked for `/.well-known/ai-plans.json`. One that is found waits for a reader. It never changes a fact by itself.
 
 ## If nobody reads what waits

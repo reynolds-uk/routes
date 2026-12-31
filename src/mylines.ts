@@ -1,5 +1,5 @@
 // My AI as lines of text: the same for `routes mine` and for the screen. It works nothing out: that is myai.ts.
-import type { MyAi, Says, Way } from "./myai.ts";
+import { BY_USE, type MyAi, type Says, type Way } from "./myai.ts";
 import { first } from "./short.ts";
 import { day, pen, wrap, type Look } from "./say.ts";
 import { clock } from "./run.ts";
@@ -9,10 +9,12 @@ const tail = (m: string) => m.split("/").pop()!, cap = (s: string) => s.charAt(0
 /** What a way comes to, in words: where it works, what it still wants, or why not. */
 export const wayWords = (w: Way, brief = false) => [w.in ? cap(w.in) : "", ...(w.answer === "once_set" && w.settle?.length ? [`Check first: ${w.settle.map((s) => s.say).join(" ")}`] : w.say && (w.answer !== "yes" || !w.in) ? [brief ? first(w.say) : w.say] : [])].filter(Boolean).join(". ") || "Yes";
 export function myLines(x: MyAi & { ending?: any[] }, o: Look): string {
-  const c = pen(o), w = Math.min(34, Math.max(10, ...x.plans.map((p) => p.name.length))), put = (lead: string, n: number, words: string) => `${lead}${wrap(words, o.width - 2, " ".repeat(n)).trimStart()}`, head = (s: string) => `\n  ${c.bold(s)}`;
-  if (!x.plans.length) return `  ${x.answer}`;
+  const c = pen(o), w = Math.min(34, Math.max(10, ...x.plans.map((p) => p.name.length), ...x.by_use.map((a) => a.name.length))), put = (lead: string, n: number, words: string) => `${lead}${wrap(words, o.width - 2, " ".repeat(n)).trimStart()}`, head = (s: string) => `\n  ${c.bold(s)}`;
+  if (!x.plans.length && !x.by_use.length) return `  ${x.answer}`;
   const left = (p: MyAi["plans"][number]) => p.left.is === "out" ? `shut until ${clock(p.left.until!)}` : p.left.is === "reported" ? `${Math.round(p.left.left! * 100)}% left${p.left.window ? ` of the ${p.left.window}` : ""}` : "what's left: not reported";
-  const out = [`  ${c.bold("What you have")}`, ...x.plans.map((p) => `  ${c.of(p.plan, "━━━")} ${p.name.slice(0, w).padEnd(w)}  ${(p.price ? `${p.price.at_least ? "from " : ""}$${p.price.amount} a ${p.price.per}` : "size not known").padEnd(18)}  ${c.dim(`${p.signed_in.is === "yes" ? `signed in (${p.signed_in.by})` : "no sign-in seen"}, ${left(p)}`)}`), `  ${wrap(x.cost.say, o.width - 2, "  ").trimStart()}`];
+  const out = [`  ${c.bold("What you have")}`, ...x.plans.map((p) => `  ${c.of(p.plan, "━━━")} ${p.name.slice(0, w).padEnd(w)}  ${(p.price ? `${p.price.at_least ? "from " : ""}$${p.price.amount} a ${p.price.per}` : "size not known").padEnd(18)}  ${c.dim(`${p.signed_in.is === "yes" ? `signed in (${p.signed_in.by})` : "no sign-in seen"}, ${left(p)}`)}`), ...x.by_use.map((a) => `  ${"━━━"} ${a.name.slice(0, w).padEnd(w)}  ${"paid by use".padEnd(18)}  ${c.dim(a.key_here ? "its key is set here (not read)" : "you said so")}`), ...(x.plans.length ? [`  ${wrap(`${x.cost.say}${x.by_use.length ? ` What you use on ${x.by_use.map((a) => a.name).join(", ").replace(/, ([^,]*)$/, " and $1")} comes on top.` : ""}`, o.width - 2, "  ").trimStart()}`] : [])];
+  if (x.by_use.length) out.push(head("Paid by use"), `  ${put("", 2, BY_USE)}`, ...x.by_use.flatMap((a) => [...(a.say.length ? [`  ${put("", 2, `${a.name}: ${a.say.join(" ")}`)}`] : []), ...(a.careful ? [`  ${c.bold(put("", 2, `Careful, ${a.name}: ${a.careful.say}`))}`] : [])]));
+  if (!x.plans.length) return out.join("\n");
   out.push(head("What you can do"));
   for (const q of x.can) out.push(`\n  ${q.ask}`, ...q.ways.map((y) => `    ${put(`${c.of(y.plan, MARK[y.answer])} ${y.name.slice(0, w).padEnd(w)}  `, w + 8, wayWords(y, q.id !== "private"))}${y.ready?.is === "yes" ? c.bold("  Ready now") : y.ready?.is === "likely" ? c.bold("  Looks ready") : ""}`));
   out.push("", `  ${c.dim(wrap("● allowed   ○ allowed once it's checked   ┄ not clear   ┫ not allowed. Allowed is the company's word. Signed in and left are what this machine has seen. Ready now is the company's own yes at this moment; looks ready is only a meter with some left.", o.width - 2, "  ").trimStart())}`);

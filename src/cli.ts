@@ -25,7 +25,7 @@ import { act, outlook, ranked, resume, unsettled, why } from "./resume.ts";
 import { agree, explain, nameOf, parse, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
 import { folder, handover, handovers, page } from "./handover.ts";
 import { newTopic, setTelling, sound as soundAddress, tell as tellOwner, telling } from "./tell.ts";
-import { offers, some, usd, month } from "./credits.ts";
+import { accountName, findAccount, offers, some, usd, month } from "./credits.ts";
 import { fetchPlanFile, tell } from "./planfile.ts";
 import { noteLeft } from "./carry.ts";
 import { depthOf, onScreen } from "./screen.ts";
@@ -54,7 +54,7 @@ ${wrap(WHAT, 90, "")}
 
 What you have, and what you can do
   routes mine                       My AI: your plans, their cost, what each allows, what is left, what you pay for twice
-  routes mine add "Claude Max"      say what you pay for; routes mine remove takes it off
+  routes mine add "Claude Max"      say what you pay for, or "Anthropic API" for what is paid by use; remove takes it off
   routes now                        which AI here can take work this minute, and why; --json for your own software
   routes left                       only what is left of your plans
 
@@ -208,7 +208,7 @@ else if (word === "connect" || word === "disconnect") {
   if (odd) { console.error(`  "${odd}" isn't a program Routes knows. It knows: ${plugs().map((x) => x.name).join(", ")}.`); process.exitCode = 2; }
   else { const live = await open(); await live.settle(); const look_ = async () => whoCan(live.routes, await withLeft(live.routes), job, { rules, by: ranked, ...(only ? { only } : {}) }); let x = await look_(); if (json) show(x); else say(nowLines(x, look));
     // Somebody is there: what only they can say is asked once, kept on this machine, and looked at again.
-    if (!json && person) { const a = asking(), met: string[] = [], todo = new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).map((s) => [s.code, s])); if (todo.size) say(""); for (const s of todo.values()) if (/^y/i.test((await a.ask!(`  ${wrap(`${s.ask}${s.where ? ` (${s.where})` : ""} [y/n]`, look.width - 2, "  ").trimStart()} `)).trim())) met.push(s.code); if (met.length) { a.save!(met); x = await look_(); say(`\n${nowLines(x, look)}`); } }
+    if (!json && person) { const a = asking(), met: string[] = [], todo = new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).filter((s) => !/^(?:unset|key):/.test(s.code)).map((s) => [s.code, s])); if (todo.size) say(""); for (const s of todo.values()) if (/^y/i.test((await a.ask!(`  ${wrap(`${s.ask}${s.where ? ` (${s.where})` : ""} [y/n]`, look.width - 2, "  ").trimStart()} `)).trim())) met.push(s.code); if (met.length) { a.save!(met); x = await look_(); say(`\n${nowLines(x, look)}`); } }
     process.exitCode = x.anyone ? 0 : 3; }
 } else if (word === "heard") { // Called by the listener, with nobody there.
   if (rest[0] === "say" && rest[1]) await tellOwner(rest[1], rest[2] ?? "");
@@ -283,21 +283,26 @@ else if (word === "connect" || word === "disconnect") {
   if (r.error || r.result.found === false) process.exitCode = 1;
 } else {
   const live = await open(); await live.settle(); const mine = readMine(), q = (n: string, a: Record<string, unknown>) => askWith(live.routes, n, a, mine).result as any;
-  const add = (names: string[]) => names.flatMap((n) => { const id = findTier(live.routes, n)?.tier.id; if (!id) say(`  "${n}" wasn't recognised. See the names: routes list_plans`); return id ?? []; });
+  // What people pay for is a plan, or an account paid by use: "Claude Ultra", "Anthropic API". The words say which.
+  const account = (n: string) => { const a = findAccount(live.routes.credits, n); return a && (a.sure || (!findTier(live.routes, n) && !plansNamed(live.routes, n).length)) ? a.id : undefined; };
+  const add = (names: string[]) => names.flatMap((n) => { const id = findTier(live.routes, n)?.tier.id; if (!id) { const l = plansNamed(live.routes, n), a = findAccount(live.routes.credits, n); say(l.length === 1 && l[0]!.tiers.length > 1 ? `  ${wrap(`Which one? ${l[0]!.tiers.map((t) => `"${tierName(l[0]!, t)}"`).join(", ")}${a ? `. Or, if you pay by use: "${accountName(live.routes.credits, a.id)}"` : ""}`, look.width - 2, "  ")}` : `  "${n}" wasn't recognised. See the names: routes list_plans`); } return id ?? []; });
   if (word === "" || word === "mine") {
     let [verb, ...names] = word === "mine" ? rest : []; names = names.join(" ").split(",").map((s) => s.trim()).filter(Boolean);
-    if (verb === "add" || verb === "remove") { const ids = add(names); if (ids.length) {
+    if (verb === "add" || verb === "remove") {
+      const by = names.filter(account), ids = add(names.filter((n) => !account(n))), acc = by.map((n) => account(n)!);
+      if (acc.length) { const had = mine.accounts ?? []; mine.accounts = verb === "add" ? [...new Set([...had, ...acc])] : had.filter((a) => !acc.includes(a)); if (!mine.accounts.length) delete mine.accounts; writeMine(mine); if (!json && verb === "add") say(`  ${wrap(`${and(acc.map((a) => accountName(live.routes.credits, a)))}: noted as paid by use. Routes needs no key and spends nothing there until you set a limit: ${HOME}/docs/pay-by-use/`, look.width - 2, "  ")}`); }
+      if (ids.length) {
         // One size of a plan at a time: a new one takes the old one's place, and a name that is also the smallest size is told as that.
         const planOf = (t: string) => live.routes.registry.plans.find((x) => x.tiers.some((y) => y.id === t))!, taking = new Set(ids.map((t) => planOf(t).id)), out = verb === "add" ? mine.tiers.filter((t) => !ids.includes(t) && taking.has(planOf(t).id)) : [];
         mine.tiers = verb === "add" ? [...new Set([...mine.tiers.filter((t) => !out.includes(t)), ...ids])] : mine.tiers.filter((t) => !ids.includes(t)); writeMine(mine);
         const full = (t: string) => tierName(planOf(t), planOf(t).tiers.find((y) => y.id === t)!); if (!json) { if (out.length) say(`  In place of ${and(out.map(full))}.`); if (verb === "add") for (const t of ids) if (planOf(t).tiers.length > 1 && full(t) === planName(planOf(t))) say(`  Saved as the size called ${planOf(t).tiers.find((y) => y.id === t)!.name}. If it's another, say which: ${planOf(t).tiers.filter((y) => y.id !== t).map((y) => `routes mine add "${full(y.id)}"`).join(" or ")}`); }
-      } else if (!names.length) stop(`  Say which: routes mine ${verb} "OpenCode Go Plus"`); if (!ids.length) process.exitCode = 1; }
+      } else if (!names.length) stop(`  Say which: routes mine ${verb} "OpenCode Go Plus"`); if (!ids.length && !acc.length) process.exitCode = 1; }
     else if (verb) stop('  Use: routes mine, routes mine add "OpenCode Go Plus", or routes mine remove "OpenCode Go Plus"');
     if (json) show(verb ? mine : { ...mine, ...askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result });
-    else if (word === "" && !mine.tiers.length) say(HELP);
+    else if (word === "" && !mine.tiers.length && !mine.accounts?.length) say(HELP);
     else {
       const x = askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result as any;
-      if (!x.plans.length) say('  No plans saved yet.\n  Add what you pay for: routes mine add "OpenCode Go Plus"');
+      if (!x.plans.length && !x.by_use.length) say('  No plans saved yet.\n  Add what you pay for: routes mine add "OpenCode Go Plus", or routes mine add "Anthropic API"');
       else say(`\n${myLines(x, look)}\n\n  Kept only on this machine, in ${mineFile().replace(homedir(), "~")}. Change it: ${p.bold('routes mine add "Claude Max"')}, or ${p.bold("remove")}. Ask about a model: ${p.bold("routes glm-5.4")}`);
     }
   } else if (word === "ending") { const x = q("whats_ending", rest.length ? { model: rest.join("-") } : {}); if (json) show(x); else say(`\n${ending(x, look)}`); }

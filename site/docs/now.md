@@ -52,6 +52,12 @@ From an AI, the same question is [`who_can_work`](/docs/who_can_work/). In Node.
 
 **Why a meter is only "likely".** A percentage isn't permission. Codex gives a plain yes or no of its own, and its makers say not to work one out from percentages or reset times. So Routes takes that word where there is one, and says "likely" where there isn't. Even a yes can be refused a moment later, so be ready for that.
 
+## Accounts paid by use
+
+An account you added with `routes mine add "Anthropic API"` has a row of its own, after the plans, with `"pays": "by_use"` and its name in `account`. It is `no` unless you add `--may-spend`, and never more than `unknown` or `check` with it, because nothing says how much credit is left. **It is never the `pick`.**
+
+If `ANTHROPIC_API_KEY` is set where this runs, Claude Code on a Claude plan is `check` and not `yes`: the key could be charged in place of the plan.
+
 ## Which one to use
 
 `pick` names one, and says why: your rules first, then the only one there is, then your own results. When none of those settles it, there is no `pick`, and the choice is yours.

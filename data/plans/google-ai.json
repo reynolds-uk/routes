@@ -8,7 +8,7 @@
   ],
   "price": {
     "is": "stated",
-    "text": "Pro is $19.99 a month, or $199.99 a year. Ultra comes in two sizes and is billed monthly only. In the UK, Ultra is £79.99 and £189.99.",
+    "text": "Paid by the month. Pro can be paid by the year. Prices differ by country.",
     "source": "https://one.google.com/about/google-ai-plans/",
     "read": "2026-12-30"
   },
@@ -21,7 +21,11 @@
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "on Google's page of the 4th December"
+        "secondhand": {
+          "source": "https://github.com/asecond001/ai-subscription-catalog",
+          "read": "2026-12-31",
+          "checked": "2026-11-16"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -46,7 +50,11 @@
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "or $199.99 a year"
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -71,7 +79,11 @@
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "£79.99 in the UK"
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "relative",
@@ -93,7 +105,11 @@
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "on Google's page of the 4th December; £189.99 in the UK"
+        "secondhand": {
+          "source": "https://github.com/aetw-labs/coding-plans",
+          "read": "2026-12-31",
+          "checked": "2026-12-06"
+        }
       },
       "allowance": {
         "unit": "relative",
