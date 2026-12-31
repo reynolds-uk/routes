@@ -1,7 +1,7 @@
 // Runs a job in the AI programs already on this machine, each signed in by its owner, and reads from what they print whether it worked,
 // what is left, and why it stopped. The task goes from its file to the program. It isn't kept, and goes nowhere else.
 import { homedir, tmpdir } from "node:os";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "./later.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";

@@ -1,0 +1,45 @@
+{
+ "day": "2026-12-31",
+ "models": {
+  "qwen2.5-coder:14b": {
+   "units": {"nothing":"00000","words":"11111","page":"11111"},
+   "separator": {"nothing":"00000","words":"11111","page":"11111"},
+   "busy": {"nothing":"00000","words":"11111","page":"11111"},
+   "list": {"nothing":"00000","words":"00000","page":"11111"},
+   "failing": {"nothing":"00000","words":"00000","page":"00000"},
+   "dead-end": {"nothing":"00000","words":"00000","page":"00000"},
+   "shape": {"nothing":"00000","words":"11111","page":"11111"},
+   "summary": {"nothing":"00000","words":"00000","page":"11111"},
+   "said-later": {"nothing":"00000","words":"01100","page":"00010"},
+   "said-twice": {"nothing":"11111","words":"00000","page":"11111"},
+   "yes": {"nothing":"00000","words":"00000","page":"00001"},
+   "second-one": {"nothing":"00000","words":"00000","page":"11111"},
+   "changed-mind": {"nothing":"00000","words":"10001","page":"11111"},
+   "already-tried": {"nothing":"11111","words":"11111","page":"11111"},
+   "agreed-name": {"nothing":"00000","words":"11111","page":"11110"},
+   "from-the-files": {"nothing":"11111","words":"11111","page":"11111"},
+   "in-the-file": {"nothing":"11111","words":"11111","page":"11111"},
+   "all-in-the-ask": {"nothing":"11111","words":"11111","page":"11111"}
+  },
+  "qwen2.5-coder:7b": {
+   "units": {"nothing":"00000","words":"00100","page":"00100"},
+   "separator": {"nothing":"00000","words":"00000","page":"00000"},
+   "busy": {"nothing":"00000","words":"00001","page":"01110"},
+   "list": {"nothing":"00000","words":"00000","page":"10111"},
+   "failing": {"nothing":"00000","words":"00000","page":"00000"},
+   "dead-end": {"nothing":"00000","words":"00000","page":"00000"},
+   "shape": {"nothing":"00000","words":"11111","page":"11111"},
+   "summary": {"nothing":"00000","words":"00000","page":"11111"},
+   "said-later": {"nothing":"00000","words":"00000","page":"00000"},
+   "said-twice": {"nothing":"10000","words":"10000","page":"10111"},
+   "yes": {"nothing":"00000","words":"00000","page":"01000"},
+   "second-one": {"nothing":"00000","words":"00000","page":"11011"},
+   "changed-mind": {"nothing":"00000","words":"00000","page":"00000"},
+   "already-tried": {"nothing":"01101","words":"11111","page":"11111"},
+   "agreed-name": {"nothing":"00000","words":"01110","page":"01110"},
+   "from-the-files": {"nothing":"11111","words":"11111","page":"11111"},
+   "in-the-file": {"nothing":"11100","words":"01000","page":"00000"},
+   "all-in-the-ask": {"nothing":"11111","words":"11111","page":"11111"}
+  }
+ }
+}

@@ -2,10 +2,11 @@
 // The server itself knows what is running, and tells its owner's other programs. So it is asked, and its owner needn't be. Only which tasks are at work and
 // in which folder is taken from what it says. It is a local call, by the program's own door, and nothing goes over the network. Read in their code:
 // https://github.com/openai/codex (0.180.0, app-server-transport and app-server-protocol) and https://github.com/anomalyco/opencode (2.7.0, `opencode api`).
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { request } from "node:http";
+/** Looked up only when a program is asked: naming it at the top loads everything Node.js has for the web, in every run. */
+const request = (o: import("node:http").RequestOptions) => process.getBuiltinModule("node:http").request(o);
 import { homedir, tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { background, processes } from "./writer.ts";

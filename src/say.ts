@@ -1,7 +1,7 @@
 // Answers drawn for a person at a terminal. The same facts as the JSON; nothing is worked out here.
 import { COLOURS } from "./colours.ts";
 import type { Plan, Routes } from "./index.ts";
-import { reach, ruledOut, standing_, type State } from "./labels.ts";
+import { day, reach, ruledOut, standing_, type State } from "./labels.ts";
 import { rgb, shade, type Depth } from "./screen.ts";
 
 export interface Look { colour: boolean; width: number; /** How many colours; all of them unless said. */ depth?: Depth }
@@ -20,8 +20,7 @@ export const DOES: [string, string][] = [
 export const pen = (o: Look) => ({ bold: (s: string) => o.colour ? `\x1b[1m${s}\x1b[22m` : s, dim: (s: string) => o.colour ? s.split("\n").map((l) => `\x1b[2m${l}\x1b[22m`).join("\n") : s, of: (plan: string, s: string) => { const h = COLOURS[plan]; const on = o.colour && h ? shade(rgb(h), o.depth ?? 24) : ""; return on ? `${on}${s}\x1b[39m` : s; } });
 const cut = (s: string, n: number) => s.length > n ? `${s.slice(0, Math.max(1, n - 1)).trimEnd()}…` : s;
 export function wrap(s: string, width: number, indent = ""): string { const out: string[] = []; let l = ""; for (const w of s.split(/\s+/)) { if (l && `${l} ${w}`.length + indent.length > width) { out.push(l); l = w; } else l = l ? `${l} ${w}` : w; } out.push(l); return out.join(`\n${indent}`); }
-const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const day = (d: string) => { const [y, m, n] = d.slice(0, 10).split("-").map(Number) as [number, number, number], th = n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"; return `${n}${th} ${MONTH[m - 1]} ${y}`; };
+export { day } from "./labels.ts";
 const usd = (s: string) => s.replace(/USD (?=\d)/g, "$");
 const days = (s: string) => s.replace(/\b20\d\d-\d\d-\d\d\b/g, (d) => day(d));
 

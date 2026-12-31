@@ -1,7 +1,7 @@
 // One AI at a time in a folder. Before another goes on, the one that ran out must be shown to have stopped: not guessed from its silence, but looked up as a
 // process on this machine. Nothing is closed that wasn't recorded by number and by the moment it began, because numbers are used again.
-import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { createHash } from "./later.ts";
+import { spawnSync } from "./later.ts";
 import { mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, sep } from "node:path";

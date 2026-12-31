@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 
 import { join } from "node:path";
 import { test } from "node:test";
 import { page, type Left } from "../src/handover.ts";
-import { context, PACE } from "../src/heard.ts";
+import { context, PACE } from "../src/listen.ts";
 import { recall } from "../src/recall.ts";
 import { digest, search, story } from "../src/story.ts";
 
@@ -48,4 +48,7 @@ test("the note is asked for once work is well under way, kept up to date after t
   assert.equal(go(PACE.first - 1).length, 0, "a small job never brings one"); const one = go(4); assert.equal(one.length, 1); assert.match(one[0]!, /what was decided and why, what was tried and didn't work/); assert.match(one[0]!, /No keys/);
   writeFileSync(join(cwd, ".routes/note.md"), "x"); utimesSync(join(cwd, ".routes/note.md"), now / 1000, now / 1000); assert.equal(go(25).length, 0); const two = go(30); assert.equal(two.length, 1); assert.match(two[0]!, /Bring it up to date/);
   assert.equal(context("claude-code", cwd, "s9", now).say, undefined, "a question alone never brings one"); assert.equal(go(40, "s2", "/").length, 0, "nor work outside a project");
+});
+test("the figures on what the page is worth are counted from every try, and each model tried each job the same number of times", async () => {
+  const { count, JOBS, kept } = await import("../tools/carry.ts"), k = kept(); assert.ok(Object.keys(k.models).length >= 2); for (const [m, jobs] of Object.entries(k.models)) { assert.deepEqual(Object.keys(jobs).sort(), JOBS.map((j) => j.id).sort()); for (const j of Object.values(jobs)) for (const t of Object.values(j)) assert.match(t, /^[01]{5}$/); const c = count(k, m); assert.equal(c.page.of, JOBS.length * 5); assert.ok(c.page.done > c.words.done && c.words.done > c.nothing.done, m); }
 });

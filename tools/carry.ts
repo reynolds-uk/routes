@@ -7,7 +7,7 @@
 //      node tools/carry.ts --keep out1.txt out2.txt ...                        puts the lines together into data/carry.json
 //      node tools/carry.ts --check                                             counts the kept figures again from the tries
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,18 +65,21 @@ export function given(j: Job, how: How): string {
 const prompt = (j: Job, how: How) => `You take over a small job in JavaScript from another programmer. This is what you have been given:\n\n${given(j, how)}\n\n---\n\nThe file ${j.file} as it is now:\n\n\`\`\`js\n${j.start || "// empty\n"}\`\`\`\n\nFinish the job. It is an ES module, and what is asked for must be exported by name. Reply with the whole of ${j.file} in one code block, and nothing else.`;
 function passes(j: Job, reply: string): boolean { const code = /```(?:\w+)?\n([\s\S]*?)```/.exec(reply)?.[1] ?? reply, d = mkdtempSync(join(tmpdir(), "routes-carry-")); writeFileSync(join(d, j.file), code); writeFileSync(join(d, "check.mjs"), `import a from "node:assert/strict";import * as m from "./${j.file}";${j.test}`); return spawnSync(process.execPath, ["check.mjs"], { cwd: d, timeout: 10_000 }).status === 0; }
 
-export interface Try { job: string; how: How; n: number; ok: boolean }
-export interface Kept { day: string; model: string; tries: Try[] }
+/** For each model, job and thing to go by: its tries in order, 1 for a job finished and 0 for one that wasn't. */
+export interface Kept { day: string; models: Record<string, Record<string, Record<How, string>>> }
 const FILE = new URL("../data/carry.json", import.meta.url);
 export const kept = (): Kept => JSON.parse(readFileSync(FILE, "utf8"));
-/** How many of the tries passed, for each of the three, over all jobs or some. */
-export const count = (k: Kept, needs?: Job["needs"]) => Object.fromEntries(HOW.map((h) => { const l = k.tries.filter((t) => t.how === h && (!needs || JOBS.find((j) => j.id === t.job)!.needs === needs)); return [h, { passed: l.filter((t) => t.ok).length, of: l.length }]; })) as Record<How, { passed: number; of: number }>;
+/** How many tries finished the job, for each of the three, over all jobs or some. */
+export const count = (k: Kept, model: string, needs?: Job["needs"]) => Object.fromEntries(HOW.map((h) => { const l = JOBS.filter((j) => !needs || j.needs === needs).map((j) => k.models[model]![j.id]![h]).join(""); return [h, { done: l.replaceAll("0", "").length, of: l.length }]; })) as Record<How, { done: number; of: number }>;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (n: string) => { const i = process.argv.indexOf(n); return i < 0 ? undefined : process.argv[i + 1]; };
   if (process.argv.includes("--show")) for (const h of HOW) console.log(`${"=".repeat(20)} ${h}\n${given(JOBS.find((j) => j.id === arg("--show"))!, h)}`);
-  else if (process.argv.includes("--check")) { const k = kept(); for (const n of [undefined, "ai", "person", "file"] as const) console.log(n ?? "all", JSON.stringify(count(k, n))); }
-  else if (process.argv.includes("--keep")) { const l = process.argv.slice(process.argv.indexOf("--keep") + 1).flatMap((f) => readFileSync(f, "utf8").split("\n")).flatMap((x) => { try { const o = JSON.parse(x.slice(x.indexOf("{"))); return o.job && o.how ? [o] : []; } catch { return []; } }), tries: Try[] = l.map(({ job, how, n, ok }) => ({ job, how, n, ok })).sort((a, b) => a.job.localeCompare(b.job) || HOW.indexOf(a.how) - HOW.indexOf(b.how) || a.n - b.n); mkdirSync(new URL(".", FILE), { recursive: true }); writeFileSync(FILE, `{\n "day": ${JSON.stringify(new Date().toISOString().slice(0, 10))},\n "model": ${JSON.stringify(l[0]?.model)},\n "tries": [\n${tries.map((t) => `  ${JSON.stringify(t)}`).join(",\n")}\n ]\n}\n`); console.log(tries.length); }
-  else { const model = arg("--model") ?? "qwen2.5-coder:7b", tries = Number(arg("--tries") ?? 5), [k, of] = (arg("--part") ?? "1/1").split("/").map(Number) as [number, number]; let i = 0;
+  else if (process.argv.includes("--check")) { const k = kept(); for (const m of Object.keys(k.models)) for (const n of [undefined, "ai", "person", "file"] as const) console.log(m, n ?? "all", JSON.stringify(count(k, m, n))); }
+  else if (process.argv.includes("--keep")) {
+    const l = process.argv.slice(process.argv.indexOf("--keep") + 1).flatMap((f) => readFileSync(f, "utf8").split("\n")).flatMap((x) => { try { const o = JSON.parse(x.slice(x.indexOf("{"))); return o.model && o.job && o.how ? [o] : []; } catch { return []; } }).sort((a, b) => a.n - b.n), models: Kept["models"] = {};
+    for (const { model, job, how, ok } of l) { const o = (models[model] ??= {}), j = (o[job] ??= { nothing: "", words: "", page: "" }); j[how as How] += ok ? "1" : "0"; }
+    writeFileSync(FILE, `{\n "day": ${JSON.stringify(new Date().toISOString().slice(0, 10))},\n "models": {\n${Object.keys(models).sort().map((m) => `  ${JSON.stringify(m)}: {\n${JOBS.map((j) => `   ${JSON.stringify(j.id)}: ${JSON.stringify(models[m]![j.id])}`).join(",\n")}\n  }`).join(",\n")}\n }\n}\n`); console.log(l.length);
+  } else { const model = arg("--model") ?? "qwen2.5-coder:7b", tries = Number(arg("--tries") ?? 5), [k, of] = (arg("--part") ?? "1/1").split("/").map(Number) as [number, number]; let i = 0;
     for (let n = 1; n <= tries; n++) for (const j of JOBS) for (const how of HOW) { if (i++ % of !== k - 1) continue; const r = await fetch("http://127.0.0.1:11434/api/generate", { method: "POST", body: JSON.stringify({ model, prompt: prompt(j, how), stream: false, think: false, options: { seed: n, temperature: 0.4, num_ctx: 8192, num_predict: 900 } }), signal: AbortSignal.timeout(6e5) }), o: any = await r.json(); if (typeof o.response !== "string") throw new Error(JSON.stringify(o).slice(0, 300)); console.log(JSON.stringify({ model, job: j.id, how, n, ok: passes(j, o.response), ...(process.argv.includes("--say") ? { said: o.response } : {}) })); } }
 }

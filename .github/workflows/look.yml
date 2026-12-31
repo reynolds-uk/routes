@@ -5,14 +5,17 @@ concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 58
-    strategy: { fail-fast: false, matrix: { include: [ {m: "qwen2.5-coder:7b", p: "1/4"}, {m: "qwen2.5-coder:7b", p: "2/4"}, {m: "qwen2.5-coder:7b", p: "3/4"}, {m: "qwen2.5-coder:7b", p: "4/4"}, {m: "qwen2.5-coder:14b", p: "1/12"}, {m: "qwen2.5-coder:14b", p: "2/12"}, {m: "qwen2.5-coder:14b", p: "3/12"}, {m: "qwen2.5-coder:14b", p: "4/12"}, {m: "qwen2.5-coder:14b", p: "5/12"}, {m: "qwen2.5-coder:14b", p: "6/12"}, {m: "qwen2.5-coder:14b", p: "7/12"}, {m: "qwen2.5-coder:14b", p: "8/12"}, {m: "qwen2.5-coder:14b", p: "9/12"}, {m: "qwen2.5-coder:14b", p: "10/12"}, {m: "qwen2.5-coder:14b", p: "11/12"}, {m: "qwen2.5-coder:14b", p: "12/12"} ] } }
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { with: ["@openai/codex opencode-ai", "@openai/codex @opencode/cli", "@github/copilot @xai-official/grok hermes", "@qwen-code/qwen-code @kilocode/cli @moonshot-ai/kimi-code goose"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
-      - env: { M: "${{ matrix.m }}" }
-        run: curl -fsSL https://ollama.com/install.sh | sh >/dev/null 2>&1; (ollama serve >/tmp/o.txt 2>&1 &); sleep 4; ollama pull "$M" 2>&1 | tail -1
-      - env: { M: "${{ matrix.m }}", PART: "${{ matrix.p }}" }
-        run: timeout 3000 node --disable-warning=ExperimentalWarning tools/carry.ts --model "$M" --tries 5 --part $PART --say
+      - env: { WITH: "${{ matrix.with }}" }
+        run: |
+          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code $(echo "$WITH" | sed -E "s/ (hermes|goose)$//")
+          case "$WITH" in *hermes) curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive --skip-browser --skip-computer-use --no-gateway-service > /tmp/hermes.txt 2>&1 || tail -20 /tmp/hermes.txt;;
+            *goose) mkdir -p "$HOME/.local/bin" && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C "$HOME/.local/bin";; esac
+      - shell: bash
+        run: PATH="/tmp/tools/node_modules/.bin:$HOME/.local/bin:$PATH" timeout 840 node tools/real.ts --show

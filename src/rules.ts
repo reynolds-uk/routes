@@ -1,7 +1,7 @@
 // ROUTES.md: what its owner wants done when an AI runs out here. Plain words for people and AIs, and one small block that this program obeys.
 // An AI that has run out can't read anything, so the block is read by ordinary code, and a line it doesn't know is told, never guessed at.
 // Settings only count once the owner has agreed to them on this machine: a project fetched from somebody else, or an AI at work in it, can't grant itself more.
-import { createHash } from "node:crypto";
+import { createHash } from "./later.ts";
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";

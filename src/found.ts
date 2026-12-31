@@ -1,6 +1,6 @@
 // Which plans the AI programs on this machine are signed in to, so that nobody has to be asked. Each program is asked with its own
 // status command. Only the name of the plan is taken from what it says: no key, address or name of a person is read or kept.
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import type { Routes } from "./index.ts";

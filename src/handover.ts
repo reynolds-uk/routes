@@ -1,7 +1,7 @@
 // What was running when an AI ran out, and the page the next one begins from. A record holds which program, which folder and when: never the work.
 // The page is written only when the owner carries it on, in the project's own folder, from what is already on this machine. Nothing of it comes to us:
 // it goes to the AI the owner lets carry on, as if they had pasted it there themselves.
-import { spawnSync } from "node:child_process";
+import { spawnSync } from "./later.ts";
 import { closeSync, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, delimiter, join } from "node:path";

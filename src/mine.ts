@@ -1,5 +1,7 @@
 // What the owner has told Routes, kept in one file on their own machine: the plans they pay for and the settings they have made.
 // It never leaves the machine. `routes mine` shows and changes it; deleting the file forgets it.
+import { advise } from "./advice.ts";
+import { knownHere } from "./history.ts";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -37,11 +39,15 @@ export function accountsHere(r: Routes, mine: Mine, args: Record<string, unknown
   const c = r.credits; if (!c) return []; const set = new Set(keysHere(c, process.env)), ids = [...new Set([...(args.accounts === undefined ? [...mine.accounts ?? [], ...[...set].filter((id) => isMaker(c, id))] : (args.accounts as unknown[]).flatMap((a) => findAccount(c, String(a))?.id ?? []))])].filter((id) => c.sellers[id]), limits = rulesFor(process.cwd()).rules.credits, now = month(Date.now());
   return ids.map((id) => ({ id, name: accountName(c, id), key_here: set.has(id), ...(limits[id] ? { jobs_may_spend: limits[id]! } : {}), ...(mine.state?.spent[id]?.[now] ? { jobs_spent: Math.round(mine.state.spent[id]![now]! * 100) / 100 } : {}), page: c.sellers[id]!.page }));
 }
+/** Whether something is set to go on here when an AI runs out. */
+const goesOnHere = () => { const { rules } = rulesFor(process.cwd()); return rules.when === "go" || rules.next.length > 0; };
+/** What is worth knowing about the plans held here. */
+export const adviceHere = (r: Routes, mine: Mine) => { const said = new Set(heldPlans(r, mine.tiers).map((h) => h.plan)); return advise(r, [...mine.tiers, ...(mine.found ?? []).map((f) => f.tier).filter((t) => !heldPlans(r, [t]).some((h) => said.has(h.plan)))], knownHere(mine.state, goesOnHere())); };
 /** Asks a question, filling in the plans the owner saved here if the caller named none, and saying so. */
 export function askWith(r: Routes, name: string, args: Record<string, unknown>, mine: Mine) {
   if (name === "whats_left" && mine.state && args.owned_tiers === undefined) {
     const rows = leftRows(r, mine, mine.state), out = rows.filter((x) => x.out_until), known = rows.filter((x) => x.left !== undefined && !x.out_until), x = runTool(r, name, args); if (x.error) return x;
-    return { ...x, result: { answer: rows.length ? [...out.map((o) => `${o.name} is shut until ${clock(o.out_until!)}.`), ...known.map((k) => `${k.name}: ${Math.round(k.left! * 100)}% left of the ${k.window}${k.resets ? `, which starts again at ${clock(k.resets)}` : ""}.`), ...(rows.length > out.length + known.length ? [`Not known on this machine: ${and(rows.filter((y) => !out.includes(y) && !known.includes(y)).map((y) => y.name))}.`] : [])].join(" ") : "No plans are known on this machine yet.", plans: rows, next: x.result.next } };
+    return { ...x, result: { answer: rows.length ? [...out.map((o) => `${o.name} is shut until ${clock(o.out_until!)}.`), ...known.map((k) => `${k.name}: ${Math.round(k.left! * 100)}% left of the ${k.window}${k.resets ? `, which starts again at ${clock(k.resets)}` : ""}.`), ...(rows.length > out.length + known.length ? [`Not known on this machine: ${and(rows.filter((y) => !out.includes(y) && !known.includes(y)).map((y) => y.name))}.`] : [])].join(" ") : "No plans are known on this machine yet.", plans: rows, ...((w) => w.length ? { worth_knowing: w } : {})(adviceHere(r, mine).filter((a) => ["pace", "unused", "hours", "runs_out"].includes(a.kind))), next: x.result.next } };
   }
   if (name === "recall") { const x = runTool(r, name, args); return x.error ? x : { ...x, result: { ...recall(process.cwd(), String(args.about)), next: [] } }; }
   if (name === "who_can_work") {
@@ -52,7 +58,7 @@ export function askWith(r: Routes, name: string, args: Record<string, unknown>, 
   }
   if (name === "my_ai" || name === "start_here") {
     const x = runTool(r, "my_ai", args); if (x.error) return x;
-    return { ...x, result: { ...myAiAnswer(r, { owned_tiers: args.owned_tiers ?? mine.tiers }, { met: mine.met, found: mine.found ?? [], ...(args.owned_tiers === undefined || args.accounts !== undefined ? { accounts: accountsHere(r, mine, args) } : {}), ...(mine.state ? { left: leftRows(r, mine, mine.state), seen: mine.state.seen, goes_on: Object.fromEntries(Object.entries(toldNow(mine.state)).flatMap(([p, t]) => t.on === undefined ? [] : [[p, t.on]])) } : {}) }), ...(args.owned_tiers === undefined && mine.tiers.length ? { plans_from_this_machine: mine.tiers } : {}) } };
+    return { ...x, result: { ...myAiAnswer(r, { owned_tiers: args.owned_tiers ?? mine.tiers }, { met: mine.met, found: mine.found ?? [], ...(args.owned_tiers === undefined || args.accounts !== undefined ? { accounts: accountsHere(r, mine, args) } : {}), ...(mine.state ? { known: knownHere(mine.state, goesOnHere()), left: leftRows(r, mine, mine.state), seen: mine.state.seen, goes_on: Object.fromEntries(Object.entries(toldNow(mine.state)).flatMap(([p, t]) => t.on === undefined ? [] : [[p, t.on]])) } : {}) }), ...(args.owned_tiers === undefined && mine.tiers.length ? { plans_from_this_machine: mine.tiers } : {}) } };
   }
   if (name === "can_i_use" && (args.owned_tiers === undefined || Array.isArray(args.owned_tiers))) {
     const said = (args.owned_tiers as string[] | undefined) ?? mine.tiers, more = add(r, said, mine.found ?? []), all = [...said, ...more.map((f) => f.tier)], x = runTool(r, name, all.length ? { ...args, owned_tiers: all } : args);

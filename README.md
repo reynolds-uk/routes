@@ -12,7 +12,7 @@ Routes is an open, neutral layer that keeps AI work going, wherever it runs and 
 
 **Never open a terminal?** Tick what you pay for at [routes.sh/my-ai](https://routes.sh/my-ai/). It is worked out in your browser, and nothing is sent.
 
-Claude Code hits its limit in the middle of a job. Routes hears it, and asks whether Codex may go on. You say yes. Claude Code is closed, your files are copied, Codex picks up in the same folder from a note, and your own tests say whether the work is good. It works for any AI tool that does four small things, and none is preferred.
+Claude Code hits its limit in the middle of a job. Routes hears it, and asks whether Codex may go on. You say yes. Claude Code is closed, your files are copied, Codex picks up in the same folder, with what was asked, decided, tried and left, and your own tests say whether the work is good. It works for any AI tool that does four small things, and none is preferred.
 
 [routes.sh](https://routes.sh) · [My AI](https://routes.sh/my-ai/) · [How it works](https://routes.sh/docs/how-it-works/) · [Connect](https://routes.sh/connect/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
@@ -130,12 +130,14 @@ Those settings count only once you have agreed to them on your machine. A projec
 | `routes connect` | Let Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out, and let those and Gemini CLI ask Routes. Name some to do only those: `routes connect claude codex` |
 | `routes resume` | Go on, in another AI, with what one had to leave |
 | `routes open goose "Fix the tests"` | Work in one of 20 more agents, so that Routes hears when it runs out |
+| `routes recall "the login error"` | Look through what an earlier AI said, ran and decided in this folder |
 | `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too |
 | `routes rules` | What happens here when one runs out: tell me, ask me, or go on |
 | `routes tell` | How you are told, on your computer and your phone |
 | `routes rehearse`, `routes doctor` | Try a handover before it matters, and see what is ready here |
 | `routes plugs` | The tools Routes can go on with, and adding your own |
 | `routes left` | What is left of your plans |
+| `routes advice` | What is worth knowing: a week that won't last, hours that count less, a size too big. With what each rests on |
 | `routes now` | Which AI here can take work this minute, and why. `routes now codex --alone` asks about one, with nobody there |
 | `routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
 | `routes run tidy-tests`, `routes demo` | The same for a job written down in `routes.json`, and a showing of it with made-up limits |

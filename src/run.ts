@@ -2,7 +2,7 @@
 // `routes read` reads a company's own file, and `routes demo` shows a job being carried, with made-up limits.
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { carry, ladder, noteLeft, Trouble, type Carried, type Job, type Rung, type Step, type Way } from "./carry.ts";
 import type { Found } from "./found.ts";
 import type { Routes } from "./index.ts";
@@ -12,7 +12,8 @@ import { claudeSays, codexSays, openCodeSays, drives, inProgram, plugsLeft, type
 import { day, HOME, pen, REPO, wrap, type Look } from "./say.ts";
 import { and, heldPlans } from "./short.ts";
 import { left as leastLeft, meters } from "./signals.ts";
-import { known, type Mine } from "./mine.ts";
+import { adviceHere, known, type Mine } from "./mine.ts";
+import { worthLines } from "./mylines.ts";
 import { nameOf } from "./rules.ts";
 import { did } from "./evidence.ts";
 import { hold } from "./writer.ts";
@@ -161,7 +162,7 @@ export function leftRows(r: Routes, mine: Mine, s: State, now = Date.now()): Lef
 }
 export function leftLines(rows: LeftRow[], o: Look): string {
   const c = pen(o), w = Math.max(...rows.map((r) => r.name.length), 8);
-  return rows.map((r) => { const n = r.out_until && r.why === "limit" ? 0 : r.left, bar = n === undefined ? "┄".repeat(20) : `${"━".repeat(Math.round(n * 20))}${"┄".repeat(20 - Math.round(n * 20))}`; return `  ${r.name.padEnd(w)}  ${c.of(r.plan, bar)}  ${r.out_until ? `${r.why === "limit" ? `used up, opens ${clock(r.out_until)}` : r.why === "sign_in" ? "needs you to sign in again" : r.why === "pay" ? "asks for payment" : `shut, tried again from ${clock(r.out_until)}`}` : r.may === false ? "the company says it can't be used just now" : r.left !== undefined ? `${Math.round(r.left * 100)}% left of the ${r.window}${r.resets ? `, starts again ${clock(r.resets)}` : ""}` : wrap(`not known here. ${r.how}`.replace("The person looks in", "Look in").replace(/ (?:No address for (?:software|programs) was found.*|A limit error doesn't say.*?(?= Look in))/, ""), Math.max(o.width - w - 26, 30), " ".repeat(w + 26))}`; }).join("\n");
+  return rows.map((r) => { const n = r.out_until && r.why === "limit" ? 0 : r.left, bar = n === undefined ? "┄".repeat(20) : `${"━".repeat(Math.round(n * 20))}${"┄".repeat(20 - Math.round(n * 20))}`; return `  ${r.name.padEnd(w)}  ${c.of(r.plan, bar)}  ${r.out_until ? `${r.why === "limit" ? `used up, opens ${clock(r.out_until)}` : r.why === "sign_in" ? "needs you to sign in again" : r.why === "pay" ? "asks for payment" : `shut, tried again from ${clock(r.out_until)}`}` : r.may === false ? "the company says it can't be used just now" : r.left !== undefined ? `${Math.round(r.left * 100)}% left of the ${r.window}${r.resets ? `, starts again ${clock(r.resets)}` : ""}` : wrap(`not known here. ${r.how}`.replace("The person looks in", "Look in").replace(/ (?:No address for (?:software|programs) was found.*|A limit error doesn't say.*?(?= Look in))/, ""), o.width - 2, " ".repeat(w + 26))}`; }).join("\n");
 }
 /** `routes left [plan]`: reads Codex by itself, and anything a company answers when it is sent in. */
 export async function left(x: Omit<Ctx, "file" | "dry">, plan_?: string): Promise<number> {
@@ -175,7 +176,7 @@ export async function left(x: Omit<Ctx, "file" | "dry">, plan_?: string): Promis
     const l = leastLeft(m)!; x.say(`${Math.round(l.left * 100)}% left of the ${l.window}${l.resets ? `, starts again ${clock(l.resets)}` : ""}`); return 0;
   }
   await askPrograms(ledger, x.mine.found); x = { ...x, mine: known(x.mine, ledger.read()) }; for (const l of plugsLeft()) noteLeft(ledger, l.plan, l.meters);
-  const rows = leftRows(r, x.mine, ledger.read()); if (x.json) x.say(JSON.stringify(rows, null, 2)); else x.say(rows.length ? `\n${leftLines(rows, x.look)}\n` : `  No plans are known here yet. Say what you pay for: routes mine`); return 0;
+  const rows = leftRows(r, x.mine, ledger.read()); if (x.json) x.say(JSON.stringify(rows, null, 2)); else x.say(rows.length ? `\n${leftLines(rows, x.look)}\n${((w) => w.length ? `\n${worthLines(w, x.look).join("\n")}\n` : "")(adviceHere(r, x.mine).filter((a) => ["pace", "unused", "hours", "runs_out"].includes(a.kind)))}` : `  No plans are known here yet. Say what you pay for: routes mine`); return 0;
 }
 
 /** What may be shared: which ways in really answered here, and how often. No task, model size, plan size, name or machine. */

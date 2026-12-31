@@ -1,6 +1,6 @@
 // A coding agent, driven by the Agent Client Protocol: https://agentclientprotocol.com/protocol/schema. Routes starts the program its owner already has, gives it
 // the task, shows what it says, and puts to the person each thing it asks leave for. It never signs in for anybody, and never says yes for them.
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";

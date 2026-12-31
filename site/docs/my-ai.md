@@ -16,6 +16,7 @@ What you have, and what you can do with it: your plans and what you pay for by u
 - May I use it for work? May I share it? Does the company learn from what I send, and can I stop that?
 - Which models do I pay for more than once?
 - What has changed on my plans, and what is ending?
+- [What is worth knowing](/docs/worth-knowing/): a week that won't last, hours that count less, a size that is too big?
 
 Each answer names the plan, gives the company's own words where they matter, and links the page they were read on.
 
@@ -50,6 +51,7 @@ It is shown beside your plans and never mixed in with them. You see what a plan 
 | Which plans you are signed in to | No. You tick them | Yes, from Claude Code, Codex and OpenCode |
 | What you pay for by use | You tick it | You say it, or a maker's key is set here |
 | What is left | No | From Codex and Claude Code, and from limits a job ran into |
+| What is worth knowing | Offers and better hours | Those, and your pace, what goes unused, and the right size |
 | Whether it could cost more than the plan | No | From Codex and Claude Code, which say if paying for more is on |
 
 **Nobody can see what is left in the chat apps.** ChatGPT, Claude and Gemini show it to you, inside the app, and tell it to no one else. Routes never claims to know.

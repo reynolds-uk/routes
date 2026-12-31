@@ -78,7 +78,13 @@ const hosts = (r: Route) => [...new Set([...r.connect.endpoints.map((e) => e.bas
 
 export class Routes {
   /** Prices by use, if they were loaded: `open` does that. */
-  credits?: import("./credits.ts").Credits;
+  get credits(): import("./credits.ts").Credits | undefined { if (typeof this.prices === "function") this.prices = this.prices(); return this.prices; }
+  /** The prices, or a way to read them, which is used only once somebody asks: they are more than all the rest together. */
+  set credits(c: import("./credits.ts").Credits | undefined | (() => import("./credits.ts").Credits | undefined)) { this.prices = c; }
+  private prices: import("./credits.ts").Credits | undefined | (() => import("./credits.ts").Credits | undefined);
+  /** Each name of a model in small letters, whole and by its last part, to its full name. A last part that two companies share leads nowhere. */
+  private names?: { whole: Map<string, string>; last: Map<string, string | undefined> };
+  private byId?: Map<string, { plan: Plan; route: Route }>;
   readonly registry: Registry;
   private readonly clock: () => number;
   constructor(registry: Registry, now?: Date | (() => Date)) {
@@ -92,15 +98,12 @@ export class Routes {
 
   /** The full name of a model, from a full name or its last part. Undefined if unknown or if two companies share it. */
   model(name: string): string | undefined {
-    const all = Object.keys(this.registry.carriers), n = name.toLowerCase();
-    const hit = all.filter((m) => m.toLowerCase() === n);
-    if (hit.length) return hit[0];
-    const tail = all.filter((m) => m.toLowerCase().split("/").pop() === n);
-    return tail.length === 1 ? tail[0] : undefined;
+    if (!this.names) { const whole = new Map<string, string>(), last = new Map<string, string | undefined>(); for (const m of Object.keys(this.registry.carriers)) { const n = m.toLowerCase(), t = n.split("/").pop()!; if (!whole.has(n)) whole.set(n, m); last.set(t, last.has(t) ? undefined : m); } this.names = { whole, last }; }
+    const n = name.toLowerCase(); return this.names.whole.get(n) ?? this.names.last.get(n);
   }
 
   all(): { plan: Plan; route: Route }[] { return this.registry.plans.flatMap((plan) => plan.routes.map((route) => ({ plan, route }))); }
-  route(id: string) { return this.all().find((x) => x.route.id === id); }
+  route(id: string) { return (this.byId ??= new Map([...this.all()].reverse().map((x) => [x.route.id, x]))).get(id); }
 
   /** Why a fact can't be leaned on for now, or undefined. A page that hasn't changed in any line about money, terms or access
    *  keeps its facts good for longer, but never past 90 days from the day they were really read. */

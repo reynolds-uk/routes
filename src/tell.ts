@@ -1,6 +1,6 @@
 // Tells the owner something: on this computer, and at one address of their choice, such as an ntfy topic on their phone.
 // What it says is which AI, which folder's name and what happens next. Never the work, a question, an answer or a key.
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

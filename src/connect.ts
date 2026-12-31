@@ -1,7 +1,7 @@
 // Puts Routes into the AI programs on this machine, and takes it out again. Each program's own command is used where it has one.
 // Every change is shown before it is made. Three kinds of thing are ever written: the program's entry for Routes, one short skill file
 // that tells it when to ask, and a few lines that let it tell Routes when it has run out. All of it comes out again with `routes disconnect`.
-import { spawnSync } from "node:child_process";
+import { spawnSync } from "./later.ts";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { openCodeIs } from "./plugs.ts";

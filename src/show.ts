@@ -1,12 +1,12 @@
 // Four commands about handovers: `routes work` shows what happened and can put the files back, `routes plugs` and `routes plug` add an AI tool and test it,
 // `routes rehearse` moves a small made-up job from one AI to another before it matters, and `routes doctor` says what is ready here and what isn't.
-import { spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "./later.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { listening, trusted, type Place } from "./connect.ts";
 import { recordLeft } from "./handover.ts";
-import { ended, later } from "./heard.ts";
+import { ended, later } from "./listen.ts";
 import { fileLedger } from "./ledger.ts";
 import { addPlug, comes, dropPlug, fill, has, isOurs, plug, plugs, speaks, wrong, type Plug, type Words } from "./plugs.ts";
 import { evidence, jobsDone, sums } from "./evidence.ts";

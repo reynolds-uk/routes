@@ -1,5 +1,5 @@
 // The usual way in: opens the registry that came with the package or the newer copy on this machine, and keeps it fresh.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { KeyLike } from "node:crypto";
@@ -61,14 +61,17 @@ export async function open(o: OpenOptions = {}): Promise<Live> {
   const seed = (process.env.ROUTES_SEED ? JSON.parse(readFileSync(process.env.ROUTES_SEED, "utf8")) : here("v2/registry.json")) as Registry, held = await cache.read();
   let routes = new Routes(held && (held.registry.built >= seed.built || held.skip) ? held.registry : seed, now), tried = 0, going: Promise<unknown> | undefined;
   // Prices by use travel in a file of their own, beside the registry. Without them everything else answers as before.
-  const file = join(home, "credits.json"), from = (f: string | URL): Credits | undefined => { try { return sound(JSON.parse(readFileSync(f, "utf8"))); } catch { return undefined; } }, kept = from(file), came = from(new URL("../v2/credits.json", import.meta.url));
-  let credits = kept && (!came || kept.read >= came.read) ? kept : came; const beside = () => { if (credits) routes.credits = credits; else delete routes.credits; }; beside();
+  const file = join(home, "credits.json"), from = (f: string | URL): Credits | undefined => { try { return sound(JSON.parse(readFileSync(f, "utf8"))); } catch { return undefined; } }, own = new URL("../v2/credits.json", import.meta.url);
+  // The day stands at the head of each file, so only the newer of the two is read whole.
+  const dayOf = (f: string | URL) => { let n: number | undefined; try { n = openSync(f, "r"); const b = Buffer.alloc(600); return /"read": ?"(\d{4}-\d\d-\d\d)"/.exec(b.toString("utf8", 0, readSync(n, b, 0, 600, 0)))?.[1]; } catch { return undefined; } finally { if (n !== undefined) closeSync(n); } };
+  const first = () => { const k = dayOf(file), c = dayOf(own); return k && c && k < c ? from(own) : from(file) ?? from(own); };
+  let credits: Credits | undefined, looked = false; const held_ = () => { if (!looked) { looked = true; credits = first(); } return credits; }, beside = () => { routes.credits = held_; }; beside();
   const write = (f: string, text: string) => { mkdirSync(home, { recursive: true, mode: 0o700 }); writeFileSync(`${f}.${process.pid}.new`, text, { mode: 0o600 }); renameSync(`${f}.${process.pid}.new`, f); };
   // Its mark, so that it is sent again only when it has changed. The mark counts only while prices at least that new are held here, and only for the address it came from.
-  const marked = `${file}.mark`, mark = (): string | undefined => { try { const m = JSON.parse(readFileSync(marked, "utf8")); return typeof m.tag === "string" && m.from === address && credits && credits.read >= m.read ? m.tag : undefined; } catch { return undefined; } };
+  const marked = `${file}.mark`, mark = (): string | undefined => { try { const m = JSON.parse(readFileSync(marked, "utf8")); return typeof m.tag === "string" && m.from === address && (held_()?.read ?? "") >= m.read ? m.tag : undefined; } catch { return undefined; } };
   const prices = async () => { if (!address) return; try {
     const tag = mark(), r = await (o.get ?? fetch)(new URL("credits.json", address), { redirect: "error", signal: AbortSignal.timeout(15_000), ...(tag ? { headers: { "if-none-match": tag } } : {}) }); if (!r.ok || Number(r.headers.get("content-length") ?? 0) > 5_000_000) return;
-    const t = await r.text(), next = t.length < 5_000_000 ? sound(JSON.parse(t)) : undefined; if (!next) return; if (!credits || next.read >= credits.read) { write(file, JSON.stringify(next)); credits = next; beside(); }
+    const t = await r.text(), next = t.length < 5_000_000 ? sound(JSON.parse(t)) : undefined; if (!next) return; if (next.read >= (held_()?.read ?? "")) { write(file, JSON.stringify(next)); credits = next; beside(); }
     const got = r.headers.get("etag"); if (got) write(marked, JSON.stringify({ tag: got, read: next.read, from: address }));
   } catch { /* the prices held go on answering, with their day */ } };
   const refresh = async (force = false) => {

@@ -1,6 +1,6 @@
 // Going on with work that an AI had to leave: who can take it, the owner's yes, and handing it over. `routes heard` acts on what a program told,
 // and `routes resume` does the same when its owner comes back. The next AI gets a page in the project's own folder, and nothing by any other way.
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { chmodSync, existsSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";

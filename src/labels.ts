@@ -1,4 +1,6 @@
 // The few words at the end of a line, the same in the terminal and on the site.
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const day = (d: string) => { const [y, m, n] = d.slice(0, 10).split("-").map(Number) as [number, number, number], th = n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"; return `${n}${th} ${MONTH[m - 1]} ${y}`; };
 const ABOUT: Record<string, string> = { own_software: "your own software", unattended: "unattended use", business: "business use", spending: "spending past the limit", model: "this model", tool: "this program" };
 const list = (a: string[]) => [...new Set(a)].join(", ").replace(/, ([^,]*)$/, " and $1");
 type Why = { about: string; why: string }; type Settle = { code: string; set?: string; known_to_be_wrong?: boolean };

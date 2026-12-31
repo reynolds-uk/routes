@@ -23,9 +23,11 @@ function measure(): Speed {
   if (!existsSync(join(dist, "cli.js"))) throw new Error("Build it first: npx tsc -p .");
   const add = (what: string, f: () => void) => { f(); const samples = Array.from({ length: RUNS }, () => { const t = performance.now(); f(); return round(performance.now() - t); }); rows.push({ what, unit: "ms", middle: middle(samples), samples }); };
   const run = (file: string, args: string[], input?: string) => { const x = spawnSync(process.execPath, [join(dist, file), ...args], { env, cwd: home, encoding: "utf8", ...(input === undefined ? {} : { input }) }); if (x.status !== 0) throw new Error(`${file} ${args.join(" ")}: ${x.stderr}`); return x.stdout; };
+  // As on a machine that has used it before: with the facts and prices that it fetched, kept in its folder.
+  const kept_ = `import { Cache } from ${JSON.stringify(join(dist, "cache.js"))}; import { copyFileSync, readFileSync } from "node:fs"; const read = (f) => JSON.parse(readFileSync(${JSON.stringify(root)} + f, "utf8")); await new Cache({ file: ${JSON.stringify(join(home, "registry.json"))}, schema: read("schema/registry.schema.json") }).put(read("v2/registry.json")); copyFileSync(${JSON.stringify(join(root, "v2/credits.json"))}, ${JSON.stringify(join(home, "credits.json"))});`; if (spawnSync(process.execPath, ["--input-type=module", "-e", kept_]).status !== 0) throw new Error("The facts couldn't be put there");
   run("cli.js", ["mine", "add", "ChatGPT Plus, Claude Max, OpenCode Go Plus"]);
   add("Node.js starting, with nothing to do", () => { spawnSync(process.execPath, ["-e", ""]); });
-  add("One turn of an AI that Routes listens to", () => { run("heard.js", ["claude-code"], JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s", cwd: home })); });
+  add("One step of an AI that Routes listens to", () => { run("heard.js", ["claude-code"], JSON.stringify({ hook_event_name: "PostToolUse", session_id: "s", cwd: home })); });
   add("routes glm-5.4 overnight, from Enter to the answer", () => { run("cli.js", ["glm-5.4", "overnight", "--plain"]); });
   add("routes mine, from Enter to the answer", () => { run("cli.js", ["mine", "--plain"]); });
   add("My AI, inside a program already running", () => { runTool(r, "my_ai", { owned_tiers: ["openai-chatgpt-plus", "anthropic-claude-max", "opencode-go-plus"] }); });
