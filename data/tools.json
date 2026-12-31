@@ -75,39 +75,39 @@
     },
     {
       "id": "copilot",
-      "does": "Hands work on when it runs out, and takes work over. This is Copilot in the terminal.",
+      "does": "Hands work on when it runs out, takes work over, and shows what is left of your plan, also in the line at its foot. This is Copilot in the terminal.",
       "name": "GitHub Copilot",
       "guide": "/docs/copilot/",
       "ran_out": "program",
-      "left": "no",
+      "left": "stand_in",
       "takes_over": "program",
       "stops": "program",
       "tried": "2026-12-31",
-      "say": "The real Copilot 1.0.129 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen."
+      "say": "The real Copilot 1.0.129 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. What is left is asked by the call its makers publish: the real program answered it, and said rightly that nobody was signed in. An answer with an amount in it has only been read from a stand-in. No real plan at its real limit has been seen."
     },
     {
       "id": "grok-build",
-      "does": "Hands work on when it runs out, and takes work over. This is Grok Build in the terminal.",
+      "does": "Hands work on when it runs out, takes work over, and shows what is left of your plan where Grok Build can say it, also in the line at its foot. This is Grok Build in the terminal.",
       "name": "Grok Build",
       "guide": "/docs/grok-build/",
       "ran_out": "program",
-      "left": "no",
+      "left": "stand_in",
       "takes_over": "program",
       "stops": "program",
       "tried": "2026-12-31",
-      "say": "The real Grok Build 1.0.122 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen."
+      "say": "The real Grok Build 1.0.122 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. What is left is asked with grok usage --json. The real program said that it couldn't show it on that install, so an amount has only been read from a stand-in, in the form its guide gives. No real plan at its real limit has been seen."
     },
     {
       "id": "hermes",
-      "does": "Says when it runs out, and takes work over. It works in the background, so you type /stop in it before another goes on, and Routes sees that it has stopped.",
+      "does": "Says when it runs out, takes work over, and says what is left where it draws on a ChatGPT or Claude plan. It works in the background, so you type /stop in it before another goes on, and Routes sees that it has stopped.",
       "name": "Hermes",
       "guide": "/docs/hermes/",
       "ran_out": "program",
-      "left": "no",
+      "left": "stand_in",
       "takes_over": "program",
       "stops": "person",
       "tried": "2026-12-31",
-      "say": "The real Hermes 1.1.2 told Routes at the first refusal, with half a job done. Its owner typed /stop, Routes saw by itself that it had stopped, and Claude Code finished the job from the note. It has also finished a job that Claude Code had to leave. The seller's server was played by ours, on Linux."
+      "say": "The real Hermes 1.1.2 told Routes at the first refusal, with half a job done. Its owner typed /stop, Routes saw by itself that it had stopped, and Claude Code finished the job from the note. It has also finished a job that Claude Code had to leave. What is left is asked with hermes usage --json: the real program said that no account was set up, and an amount has only been read from a stand-in, in the form its code gives. The seller's server was played by ours, on Linux."
     }
   ],
   "asks_only": [

@@ -28,7 +28,7 @@ export interface MyAi {
   changed: { day: string; name: string; say: string }[]; /** What they could do better with what they have. Each says what it rests on. */ worth_knowing?: Advice[]; settle: (Settle & { for: string[] })[]; not_known: string[];
 }
 
-const PROGRAMS: Record<string, string> = { ...APPS, "copilot-cli": "Copilot's command line", vibe: "Mistral Vibe", "qwen-code": "Qwen Code", qoder: "Qoder", openclaw: "OpenClaw", cline: "Cline", kilo: "Kilo", hermes: "Hermes", zcode: "ZCode", autoclaw: "AutoClaw", pi: "Pi", cursor: "Grok Build", another: "any program that supports it" };
+const PROGRAMS: Record<string, string> = { ...APPS, "copilot-cli": "Copilot's command line", vibe: "Mistral Vibe", "qwen-code": "Qwen Code", qoder: "Qoder", openclaw: "OpenClaw", trae: "TRAE", cline: "Cline", kilo: "Kilo", hermes: "Hermes", zcode: "ZCode", autoclaw: "AutoClaw", pi: "Pi", cursor: "Grok Build", another: "any program that supports it" };
 const RANK: Record<Says, number> = { yes: 0, once_set: 1, not_known: 2, no: 3 };
 const settle = (c: ToConfirm): Settle => ({ say: c.ask, code: c.code, who: c.who, ...(c.setting ? { where: `${c.setting.where}: set ${c.setting.setting} to ${c.setting.value}` } : {}) });
 const cite = (f?: { source?: string; read?: string }) => ({ ...(f?.source ? { source: f.source } : {}), ...(f?.read ? { read: f.read } : {}) });

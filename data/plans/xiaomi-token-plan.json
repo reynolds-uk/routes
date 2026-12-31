@@ -10,7 +10,7 @@
   ],
   "price": {
     "is": "stated",
-    "text": "Outside China. In China it is priced in yuan.",
+    "text": "Outside China. In China it is priced in yuan. 12% less by the year, and 12% off a first purchase, once for each account.",
     "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
     "read": "2026-12-31"
   },
@@ -58,7 +58,11 @@
   ],
   "allowance": {
     "is": "stated",
-    "text": "4.1, 11, 38 or 82 billion credits a month, by the size. What a request takes depends on the model.",
+    "text": "4.1, 11, 38 or 82 billion credits a month, by the size. What a request takes depends on the model. Use counts 20% less from 16:00 to midnight UTC.",
+    "quiet_hours": {
+      "multiplier": 0.8,
+      "peak_utc": "Mon-Sun 00:00-16:00"
+    },
     "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
     "read": "2026-12-31"
   },
@@ -76,10 +80,16 @@
   },
   "rules": {
     "unattended": {
-      "is": "not_checked"
+      "is": "not_said",
+      "text": "Automated scripts outside coding are barred. A coding tool left to run by itself isn't mentioned.",
+      "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+      "read": "2026-12-31"
     },
     "own_software": {
-      "is": "not_checked"
+      "is": "no",
+      "text": "Not for the back end of an application of your own.",
+      "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+      "read": "2026-12-31"
     },
     "business": {
       "is": "not_checked"
@@ -125,9 +135,12 @@
         ]
       },
       "spending": {
-        "at_limit": "unknown",
+        "at_limit": "stops",
         "fact": {
-          "is": "not_checked"
+          "is": "stated",
+          "text": "The service stops. Nothing more is taken from your balance.",
+          "source": "https://mimo.mi.com/docs/en-US/tokenplan/Token%20Plan/subscription",
+          "read": "2026-12-31"
         }
       },
       "usage": {

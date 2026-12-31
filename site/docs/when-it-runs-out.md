@@ -57,7 +57,7 @@ The second asks two things: whether a press on your phone may let the next AI go
 
 An AI that has run out can't write anything down. So once a job is well under way, it is asked to keep a short note in `.routes/note.md`: what was decided and why, what didn't work, and what is left. At 80% used, Claude Code or Codex is asked for it again, and you are told too. The folder `.routes` keeps itself out of version control.
 
-Claude Code says how much is used in the line at its foot, so `routes connect` reads it there. A line of your own stays as it is.
+Claude Code says how much is used in the line at its foot, so `routes connect` reads it there. GitHub Copilot and Grok Build get such a line too, with what is left and how the pace is. A line of your own stays as it is.
 
 ## Write your own rules
 

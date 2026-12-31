@@ -22,6 +22,7 @@
       "properties": { "program": { "type": "string", "maxLength": 40 }, "plan": { "type": "string", "maxLength": 60 }, "why": { "type": "string", "maxLength": 600 } }
     },
     "workers": { "type": "array", "description": "One for each AI program here and the plan it is signed in to. Those that can come first, and then by name.", "items": { "$ref": "#/$defs/worker" } },
+    "worth_knowing": { "type": "array", "description": "Plain sums on the plans above: a pace that won't last, hours that count more or less. Left out when there is nothing to say.", "items": { "type": "object", "required": ["kind", "plan", "say", "rests_on"], "properties": { "kind": { "type": "string", "maxLength": 40 }, "plan": { "type": "string", "maxLength": 80 }, "name": { "type": "string", "maxLength": 120 }, "say": { "type": "string", "maxLength": 1200 }, "do": { "type": "string", "maxLength": 400 }, "rests_on": { "type": "string", "maxLength": 400 }, "source": { "type": "string", "maxLength": 400 }, "read": { "type": "string", "maxLength": 20 }, "until": { "type": "string", "maxLength": 40 } } } },
     "note": { "type": "string", "maxLength": 400 }
   },
   "$defs": {

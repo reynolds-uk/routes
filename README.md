@@ -91,9 +91,9 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 | Claude Code | Ready | Ready | Ready | Ready |
 | Codex | Ready | Ready | Ready | Ready |
 | OpenCode | Ready | Ready | Ready | Ready |
-| GitHub Copilot | Ready | Not yet | Ready | Ready |
-| Grok Build | Ready | Not yet | Ready | Ready |
-| Hermes | Ready | Not yet | Ready | You confirm |
+| GitHub Copilot | Ready | Beta | Ready | Ready |
+| Grok Build | Ready | Beta | Ready | Ready |
+| Hermes | Ready | Beta | Ready | You confirm |
 | Your own | Any tool that does these four things can join |  |  |  |
 
 **20 more coding agents** can take work over through one open way in, the Agent Client Protocol. Begin work in one with `routes open`, and Routes knows when it runs out. [How it works](https://routes.sh/docs/acp/)
@@ -102,7 +102,7 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 - **Beta:** Auggie, Autohand Code, Cline, CodeBuddy, Devin, Dirac, Factory Droid, Gemini CLI, IBM Bob, Junie, Kimchi, Kiro CLI, Mistral Vibe, Muse Code, Qoder CLI, Stakpak
 <!-- /tools -->
 
-Ready means that it works with the real tool. All of them are tested together, every day. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
+Beta means that it works in our tests, and is still being proven in everyday use. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
 
 ## No tool is preferred
 

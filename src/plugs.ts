@@ -29,12 +29,12 @@ export const OURS: Plug[] = [
 /** These come with Routes too, in the same form. A person starts them and is there while they work: Routes doesn't run them where nobody is. */
 export const MORE: Plug[] = [
   { routes_plug: "0.1", id: "copilot", name: "GitHub Copilot", site: "https://docs.github.com/copilot", command: "copilot", draws_on: "github-copilot",
-    start: { open: ["copilot", ["--model", "{model}"], "-i", "{task}"] }, stop: "close", come_back: ["copilot", "--resume={session}"], tells: ["ran_out", "working"],
+    start: { open: ["copilot", ["--model", "{model}"], "-i", "{task}"] }, stop: "close", come_back: ["copilot", "--resume={session}"], tells: ["ran_out", "left", "working"],
     not_passed_on: ["COPILOT_PROVIDER_BASE_URL", "COPILOT_PROVIDER_TYPE", "COPILOT_PROVIDER_API_KEY", "COPILOT_PROVIDER_BEARER_TOKEN"] },
   { routes_plug: "0.1", id: "grok-build", name: "Grok Build", site: "https://docs.x.ai/build/overview", command: "grok", draws_on: "x-subscription",
-    start: { open: ["grok", ["--model", "{model}"], "{task}"] }, stop: "close", come_back: ["grok", "--resume", "{session}"], tells: ["ran_out", "working"], not_passed_on: ["XAI_API_KEY"] },
+    start: { open: ["grok", ["--model", "{model}"], "{task}"] }, stop: "close", come_back: ["grok", "--resume", "{session}"], tells: ["ran_out", "left", "working"], not_passed_on: ["XAI_API_KEY"] },
   { routes_plug: "0.1", id: "hermes", name: "Hermes", site: "https://hermes-agent.nousresearch.com/docs", command: "hermes",
-    start: { open: ["hermes", "chat", ["--model", "{model}"], "-q", "{task}"] }, stop: "person", come_back: ["hermes", "chat", "--resume", "{session}"], tells: ["ran_out"] },
+    start: { open: ["hermes", "chat", ["--model", "{model}"], "-q", "{task}"] }, stop: "person", come_back: ["hermes", "chat", "--resume", "{session}"], tells: ["ran_out", "left"] },
 ];
 /** Codex and OpenCode 2 can keep their work in a server in the background, shared by all their windows. It goes on when a window is closed, so a closed window doesn't show that the
  *  work has stopped, and closing the server would stop other work too. `flag` gives one window a server of its own, which ends with it.

@@ -10,7 +10,7 @@
     "is": "stated",
     "text": "Monthly.",
     "source": "https://nano-gpt.com/pricing",
-    "read": "2026-12-29"
+    "read": "2026-12-31"
   },
   "tiers": [
     {
@@ -39,13 +39,13 @@
     "is": "stated",
     "text": "60 million tokens sent a week. Tokens received are free on included models. Twenty models count double, GLM 5.4 and MiniMax M4 among them. Repeated (cached) text counts in full. 100 images a day.",
     "source": "https://nano-gpt.com/pricing",
-    "read": "2026-12-29"
+    "read": "2026-12-31"
   },
   "resets": {
     "is": "stated",
     "text": "Monday 00:00 UTC, whatever day you subscribed.",
     "source": "https://nano-gpt.com/legal/terms-of-service",
-    "read": "2026-12-30"
+    "read": "2026-12-31"
   },
   "models": {
     "is": "stated",
@@ -68,13 +68,13 @@
       "is": "no",
       "text": "Subscriptions are personal, non-commercial use only. NanoGPT's permission for commercial use, on the same page, covers pay-as-you-go.",
       "source": "https://nano-gpt.com/legal/terms-of-service",
-      "read": "2026-12-30"
+      "read": "2026-12-31"
     },
     "sharing": {
       "is": "no",
       "text": "One person, one subscription.",
       "source": "https://nano-gpt.com/legal/terms-of-service",
-      "read": "2026-12-30"
+      "read": "2026-12-31"
     }
   },
   "data": {
@@ -108,7 +108,7 @@
           "is": "limited",
           "text": "The API may be used, but a subscription may not be used to build commercial products.",
           "source": "https://nano-gpt.com/legal/terms-of-service",
-          "read": "2026-12-30",
+          "read": "2026-12-31",
           "needs": [
             "use:personal"
           ]
@@ -120,7 +120,7 @@
           "is": "stated",
           "text": "Stops until the reset, unless the overage option has been turned on. Models outside the plan are always charged to the balance.",
           "source": "https://nano-gpt.com/legal/terms-of-service",
-          "read": "2026-12-30"
+          "read": "2026-12-31"
         },
         "prevent": [
           {

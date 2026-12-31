@@ -8,48 +8,115 @@
     "stepfun-step-plan"
   ],
   "price": {
-    "is": "not_checked"
+    "is": "stated",
+    "text": "By the month. By the quarter it is $37.99, $79 or $159, and by the year $129.99, $289 or $589.",
+    "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+    "read": "2026-12-31"
   },
   "tiers": [
     {
-      "id": "stepfun-step",
-      "name": "Step Plan",
+      "id": "stepfun-flash-plus",
+      "name": "Flash Plus",
       "price": {
-        "amount": null,
+        "amount": 13.99,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said",
-        "note": "Its sizes and prices haven't been read yet."
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 1600000000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "stepfun-flash-pro",
+      "name": "Flash Pro",
+      "price": {
+        "amount": 29,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 8000000000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "stepfun-flash-max",
+      "name": "Flash Max",
+      "price": {
+        "amount": 59,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 20000000000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
       }
     }
   ],
   "allowance": {
     "is": "stated",
-    "text": "A limit for each 5 hours and one for each week.",
+    "text": "1.6, 8 or 20 billion credits a month, by the size. Step 5 and DeepSeek V4.1 Flash count double in busy hours: 01:00 to 04:00 and 06:00 to 10:00 UTC, Monday to Friday.",
+    "quiet_hours": {
+      "multiplier": 0.5,
+      "peak_utc": "Mon-Fri 01:00-04:00, Mon-Fri 06:00-10:00",
+      "only": [
+        "step-5",
+        "deepseek-v4.1-flash"
+      ]
+    },
     "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
     "read": "2026-12-31"
   },
   "resets": {
     "is": "stated",
-    "text": "Every 5 hours, and every week.",
+    "text": "Every month. What is left over is lost.",
     "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
     "read": "2026-12-31"
   },
   "models": {
     "is": "stated",
-    "text": "StepFun's own models, with more to come.",
+    "text": "StepFun's own models, and DeepSeek V4.1 Flash for up to a tenth of the credits.",
     "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
     "read": "2026-12-31"
   },
   "rules": {
     "unattended": {
-      "is": "not_checked"
+      "is": "not_said",
+      "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+      "read": "2026-12-31"
     },
     "own_software": {
-      "is": "not_checked"
+      "is": "yes",
+      "text": "Its page names your own applications.",
+      "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+      "read": "2026-12-31"
     },
     "business": {
-      "is": "not_checked"
+      "is": "not_said",
+      "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+      "read": "2026-12-31"
     }
   },
   "data": {
@@ -61,39 +128,43 @@
       "id": "stepfun-step-plan/key",
       "name": "Step Plan key",
       "tools": {
-        "is": "limited",
-        "text": "Coding tools and agents, such as OpenClaw, Claude Code, Trae and Cursor.",
-        "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
-        "read": "2026-12-31",
+        "is": "yes",
+        "text": "Coding tools and agents, on any platform.",
         "names": [
           "openclaw",
           "claude-code",
           "trae",
           "cursor"
         ],
-        "needs": [
-          "tool:on-list"
-        ]
+        "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+        "read": "2026-12-31"
       },
       "connect": {
         "sign_in": "key",
         "fact": {
-          "is": "secondhand",
-          "text": "As models.dev records it.",
-          "source": "https://github.com/anomalyco/models.dev",
+          "is": "stated",
+          "text": "The plan's own address. The ordinary address doesn't draw on the plan.",
+          "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
           "read": "2026-12-31"
         },
         "endpoints": [
           {
             "style": "openai-chat",
             "base": "https://api.stepfun.ai/step_plan/v1"
+          },
+          {
+            "style": "anthropic",
+            "base": "https://api.stepfun.ai/step_plan"
           }
         ]
       },
       "spending": {
-        "at_limit": "unknown",
+        "at_limit": "stops",
         "fact": {
-          "is": "not_checked"
+          "is": "stated",
+          "text": "Stops until next month's credits, unless you buy a booster pack. Your account balance isn't touched.",
+          "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+          "read": "2026-12-31"
         }
       },
       "usage": {

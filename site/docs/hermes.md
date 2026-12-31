@@ -14,9 +14,13 @@ It shows what it will do and asks first. It adds Routes with Hermes' own command
 
 At a limit, Hermes doesn't stop. It waits and tries again in the background, even with its window closed. So Routes hears the first refusal, and **you type `/stop` in Hermes** before another AI goes on. Routes sees by itself that it has stopped, and doesn't ask you again. Hermes takes work over from the others like any of them.
 
-Routes never stops Hermes' background program, because your other chats and timed jobs run in it. Routes can't see yet how much is left of its plan, so it hears at the limit and not before.
+Routes never stops Hermes' background program, because your other chats and timed jobs run in it.
 
-**Ready:** adding Routes, hearing when Hermes runs out, and taking work over. You stop it yourself.
+## What is left
+
+Hermes is asked with its own command, `hermes usage --json`. It can say it where it draws on a ChatGPT or a Claude plan. For anything else Routes says "not known".
+
+**Ready:** adding Routes, hearing when Hermes runs out, and taking work over. You stop it yourself. **Beta:** what is left.
 
 ## See it answer
 
