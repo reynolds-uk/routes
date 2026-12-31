@@ -15,6 +15,7 @@
     { "id": "kimi-code", "command": "kimi" },
     { "id": "kiro", "command": "kiro-cli" },
     { "id": "mistral-vibe", "command": "vibe-acp" },
+    { "id": "muse-code", "command": "muse" },
     { "id": "qoder", "command": "qodercli" },
     { "id": "qwen-code", "command": "qwen" },
     { "id": "stakpak", "command": "stakpak" }

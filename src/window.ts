@@ -12,8 +12,8 @@ import { others } from "./writer.ts";
 
 /** Undefined: they pressed Ctrl-C. */
 const put = (q: string) => new Promise<string | undefined>((done) => { const r = createInterface({ input: process.stdin, output: process.stderr }); let over = false; const end = (a?: string) => { if (over) return; over = true; r.close(); done(a); }; r.on("SIGINT", () => { process.stderr.write("\n"); end(); }); r.on("close", () => end()); r.question(q, end); });
-/** The keys for what an agent offers. The usual three have letters of their own; anything else gets a number. */
-export function keys(l: Choice[]): { key: string; o: Choice }[] { const K: Record<string, string> = { allow_once: "y", allow_always: "a", reject_once: "n" }, used = new Set<string>(); let i = 0; return l.map((o) => { let key = K[o.kind]; if (!key || used.has(key)) key = String(++i); used.add(key); return { key, o }; }); }
+/** The keys for what an agent offers. The usual three have letters of their own and come first, in the same order for every agent; anything else gets a number. */
+export function keys(l: Choice[]): { key: string; o: Choice }[] { const K: Record<string, string> = { allow_once: "y", allow_always: "a", reject_once: "n" }, used = new Set<string>(); let i = 0; return l.map((o) => { let key = K[o.kind]; if (!key || used.has(key)) key = String(++i); used.add(key); return { key, o: /^(?:allow|reject)_(?:once|always)$/.test(o.name) ? { ...o, name: ({ allow_once: "Allow this once", allow_always: "Allow this kind from now on", reject_once: "No", reject_always: "No, and never this kind" } as Record<string, string>)[o.name]! } : o }; }).sort((a, b) => "yan123456789".indexOf(a.key) - "yan123456789".indexOf(b.key)); }
 
 export async function openAgent(argv: string[], x: Ctx, next: (id: string) => Promise<number>): Promise<number> {
   const c = pen(x.look), W = x.look.width - 2, line = (s: string) => x.note(`  ${wrap(s, W, "  ")}`), handed = argv.includes("--handed"), i = argv.indexOf("--model"), model = i >= 0 ? argv[i + 1] : undefined, rest = argv.filter((a, n) => a !== "--handed" && (i < 0 || (n !== i && n !== i + 1))), who = (rest[0] ?? "").toLowerCase();

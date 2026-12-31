@@ -3,9 +3,9 @@ on: { push: { branches: [real-tools] } }
 permissions: { contents: read }
 concurrency: { group: look, cancel-in-progress: true }
 jobs:
-  look:
+  kilo:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
@@ -15,7 +15,46 @@ jobs:
           npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code @qwen-code/qwen-code @kilocode/cli @moonshot-ai/kimi-code
           mkdir -p /tmp/goose && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C /tmp/goose
       - shell: bash
-        run: PATH="/tmp/tools/node_modules/.bin:/tmp/goose:$PATH" node tools/real.ts claude-code:qwen-code claude-code:goose claude-code:kilo claude-code:kimi-code
+        run: PATH="/tmp/tools/node_modules/.bin:/tmp/goose:$PATH" timeout 480 node tools/real.ts claude-code:kilo kilo:claude-code --show
+  goose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: 24 }
+      - run: |
+          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code @qwen-code/qwen-code @kilocode/cli @moonshot-ai/kimi-code
+          mkdir -p /tmp/goose && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C /tmp/goose
+      - shell: bash
+        run: PATH="/tmp/tools/node_modules/.bin:/tmp/goose:$PATH" timeout 480 node tools/real.ts claude-code:goose goose:claude-code --show
+  kimi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: 24 }
+      - run: |
+          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code @qwen-code/qwen-code @kilocode/cli @moonshot-ai/kimi-code
+          mkdir -p /tmp/goose && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C /tmp/goose
+      - shell: bash
+        run: PATH="/tmp/tools/node_modules/.bin:/tmp/goose:$PATH" timeout 480 node tools/real.ts claude-code:kimi-code kimi-code:claude-code --show
+  qwen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: 24 }
+      - run: |
+          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code @qwen-code/qwen-code @kilocode/cli @moonshot-ai/kimi-code
+          mkdir -p /tmp/goose && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C /tmp/goose
+      - shell: bash
+        run: PATH="/tmp/tools/node_modules/.bin:/tmp/goose:$PATH" timeout 480 node tools/real.ts qwen-code:claude-code --show
   names:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -25,13 +64,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
       - run: |
-          mkdir -p /tmp/t && cd /tmp/t
-          for P in droid cline dimcode; do echo "=== $P"; npm install --prefix /tmp/t/$P $P 2>&1 | tail -5; ls /tmp/t/$P/node_modules/.bin 2>/dev/null | head; done
-          curl -fsSL https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json -o /tmp/r.json
           cat > /tmp/p.mjs <<'P'
-          import { AGENTS } from "/home/runner/work/routes/routes/src/agents.ts"; import { converse } from "/home/runner/work/routes/routes/src/acp.ts"; import { mkdtempSync } from "node:fs";
+          import { converse } from "/home/runner/work/routes/routes/src/acp.ts"; import { mkdtempSync } from "node:fs";
           const [command, ...args] = process.argv.slice(2), r = await converse({ id: "x", name: "x", command, args, site: "" }, "Say hello", { cwd: mkdtempSync("/tmp/w-"), say: (t) => process.stdout.write(t), does: (t) => console.log("  does:", t), allow: async () => undefined, more: async () => "" }); console.log("  END", JSON.stringify(r)); process.exit();
           P
-          PATH=/tmp/t/droid/node_modules/.bin:$PATH timeout 60 node /tmp/p.mjs droid exec --output-format acp-daemon || true
-          PATH=/tmp/t/cline/node_modules/.bin:$PATH timeout 60 node /tmp/p.mjs cline --acp || true
-          for a in poolside gitlab-duo antigravity-acp cortex-code muse-code; do echo "### $a"; set -- $(node -p 'const a=JSON.parse(require("fs").readFileSync("/tmp/r.json")).agents.find((x)=>x.id===process.argv[1]);const b=a.distribution.binary["linux-x86_64"]??{};b.archive+" "+b.cmd+" "+(b.args??[]).join(" ")' $a); echo "$@"; D=/tmp/b/$a; mkdir -p $D; curl -fsSL "$1" -o $D/a.bin || continue; (cd $D; tar -xf a.bin 2>/dev/null || unzip -q a.bin 2>/dev/null || cp a.bin "$(basename $2)"); X=$(find $D -type f -name "$(basename $2)" | head -1); echo "$X"; [ -n "$X" ] || continue; chmod +x "$X"; shift 2; MUSE_EXPERIMENTAL_ACP=on timeout 60 node /tmp/p.mjs "$X" "$@" || true; done
+          for P in "droid exec --output-format acp-daemon" "cline --acp"; do set -- $P; mkdir -p /tmp/t/$1; cd /tmp/t/$1; echo '{}' > package.json; npm install $1 2>&1 | tail -4; ls node_modules/.bin | head -5; PATH=/tmp/t/$1/node_modules/.bin:$PATH timeout 60 node /tmp/p.mjs "$@" || true; done

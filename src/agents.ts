@@ -24,6 +24,7 @@ export const AGENTS: Agent[] = [
   {id: "kimi-code", name: "Kimi Code", command: "kimi", args: ["acp"], site: "https://moonshotai.github.io/kimi-code/"},
   {id: "kiro", name: "Kiro CLI", command: "kiro-cli", args: ["acp"], site: "https://kiro.dev/docs/cli/acp/"},
   {id: "mistral-vibe", name: "Mistral Vibe", command: "vibe-acp", args: [], site: "https://mistral.ai/products/vibe"},
+  {id: "muse-code", name: "Muse Code", command: "muse", args: ["acp"], env: {MUSE_EXPERIMENTAL_ACP: "on"}, site: "https://dev.meta.ai/docs/muse-code"},
   {id: "qoder", name: "Qoder CLI", command: "qodercli", args: ["--acp"], site: "https://qoder.com"},
   {id: "qwen-code", name: "Qwen Code", command: "qwen", args: ["--acp"], site: "https://qwenlm.github.io/qwen-code-docs/en/users/overview"},
   {id: "stakpak", name: "Stakpak", command: "stakpak", args: ["acp"], site: "https://stakpak.dev"},
