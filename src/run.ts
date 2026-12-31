@@ -8,7 +8,7 @@ import type { Found } from "./found.ts";
 import type { Routes } from "./index.ts";
 import { month, usd } from "./credits.ts";
 import { fileLedger, memoryLedger, stateFile, type State } from "./ledger.ts";
-import { claudeSays, codexSays, drives, inProgram, plugsLeft, type Runner, type Told } from "./programs.ts";
+import { claudeSays, codexSays, openCodeSays, drives, inProgram, plugsLeft, type Runner, type Told } from "./programs.ts";
 import { day, HOME, pen, REPO, wrap, type Look } from "./say.ts";
 import { and, heldPlans } from "./short.ts";
 import { left as leastLeft, meters } from "./signals.ts";
@@ -78,7 +78,7 @@ export async function run(id: string | undefined, x: Ctx): Promise<number> {
 export const noteCodex = async (l: ReturnType<typeof fileLedger>) => note_(l, "openai-chatgpt", await codexSays());
 const note_ = (l: ReturnType<typeof fileLedger>, plan: string, x: Told) => { const now = Date.now(); noteLeft(l, plan, x.meters, now, x.may); if (x.on !== undefined || x.size || x.odd_model !== undefined) l.change((s) => { (s.told ??= {})[plan] = { ...(x.on === undefined ? {} : { on: x.on }), ...(x.size ? { size: x.size } : {}), ...(x.odd_model ? { odd_model: x.odd_model } : {}), at: new Date(now).toISOString() }; }); };
 /** Asks the programs that are signed in here what they know of their own accounts, so that their owner needn't be asked. */
-export const askPrograms = async (l: ReturnType<typeof fileLedger>, found: Found[] = [], only?: string[]) => { const on = (by: string, id: string) => found.some((f) => f.by === by) && (!only || only.includes(id)), [codex, claude] = await Promise.all([on("Codex", "codex") ? codexSays() : undefined, on("Claude Code", "claude-code") ? claudeSays() : undefined]); if (codex) note_(l, "openai-chatgpt", codex); if (claude) note_(l, "anthropic-claude", claude); };
+export const askPrograms = async (l: ReturnType<typeof fileLedger>, found: Found[] = [], only?: string[]) => { const on = (by: string, id: string) => found.some((f) => f.by === by) && (!only || only.includes(id)), [codex, claude, open] = await Promise.all([on("Codex", "codex") ? codexSays() : undefined, on("Claude Code", "claude-code") ? claudeSays() : undefined, on("OpenCode", "opencode") ? openCodeSays() : undefined]); if (codex) note_(l, "openai-chatgpt", codex); if (claude) note_(l, "anthropic-claude", claude); if (open?.meters.length) note_(l, "opencode-go", open); };
 const named = (m: string) => m.startsWith("program:") ? {} : { model: m };
 /** One job, and what to do if the file doesn't say. */
 export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Promise<number> {

@@ -4,6 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
+import { openCodeIs } from "./plugs.ts";
 import { WHAT } from "./say.ts";
 
 export interface Place { home: string; path: string; run: string[]; /** The words that start the small listener. Not there: no listener is put in. */ hear?: string[] }
@@ -66,7 +67,11 @@ export const plugin = (hear: string[], old = false) => `// Put here by Routes (h
 import { spawn } from "node:child_process";
 const [command, ...args] = ${JSON.stringify([...hear, "opencode"])};
 const tell = (o) => { try { const p = spawn(command, args, { stdio: ["pipe", "ignore", "ignore"] }); p.on("error", () => {}); p.stdin.on("error", () => {}); p.stdin.end(JSON.stringify({ hook_event_name: "SessionError", pid: process.pid, ...o })); p.unref(); } catch {} };
-const server = async (input) => ({ event: async ({ event }) => { if (event?.type !== "session.error") return; const e = event.properties?.error, d = e?.data ?? {}; if (!e || e.name === "MessageAbortedError") return; tell({ session_id: event.properties?.sessionID, cwd: input?.directory, provider: d.providerID, error: { status: d.statusCode, headers: d.responseHeaders, message: [d.message, d.responseBody].filter(Boolean).join(" ") } }); } });
+const waits = new Map();
+const server = async (input) => ({ event: async ({ event }) => {
+  // At a limit, version 1 doesn't end with an error. It waits, for hours if need be, and tries again. A short wait is its own affair.
+  if (event?.type === "session.status") { const s = event.properties?.status, id = event.properties?.sessionID; if (s?.type !== "retry" || !(s.next - Date.now() > 3 * 6e4) || waits.get(id) === s.next) return; waits.set(id, s.next); return tell({ session_id: id, cwd: input?.directory, provider: s.action?.provider, error: { status: 429, headers: { "retry-after": String(Math.ceil((s.next - Date.now()) / 1000)) }, message: s.message } }); }
+  if (event?.type !== "session.error") return; const e = event.properties?.error, d = e?.data ?? {}; if (!e || e.name === "MessageAbortedError") return; tell({ session_id: event.properties?.sessionID, cwd: input?.directory, provider: d.providerID, error: { status: d.statusCode, headers: d.responseHeaders, message: [d.message, d.responseBody].filter(Boolean).join(" ") } }); } });
 ${old ? "export const Routes = server;" : `const setup = (ctx) => {
   const stop = new AbortController();
   void (async () => { try { for await (const event of ctx.event.subscribe({ signal: stop.signal })) {
@@ -102,7 +107,7 @@ export function connect(p: Place, only?: string[]): Step[] {
   const on = found(p).filter((f) => !only?.length || only.includes(f.id)), is = (id: string) => on.some((f) => f.id === id), // An older entry by the same name is put right, not left pointing at something that has gone.
     run = (program: string, cmd: string[], out?: string[]): Step => ({ program, say: `Run: ${cmd.join(" ").replaceAll(p.home, "~")}`, do: () => { const e = call(p, cmd); return e && out && /exist/i.test(e) && !call(p, out) ? call(p, cmd) : e; } }), out: Step[] = [];
   if (is("claude")) out.push(run("Claude Code", ["claude", "mcp", "add", "--scope", "user", "routes", "--", ...p.run], ["claude", "mcp", "remove", "--scope", "user", "routes"]), skill(p, "Claude Code", ".claude"), ...listen(p, "claude", true));
-  if (is("opencode")) out.push(run("OpenCode", ["opencode", "mcp", "add", "routes", "--global", "--", ...p.run]), ...listen(p, "opencode", true));
+  if (is("opencode")) out.push(run("OpenCode", ["opencode", "mcp", "add", "routes", ...(openCodeIs(p.path, p.home) === 1 ? [] : ["--global"]), "--", ...p.run]), ...listen(p, "opencode", true));
   if (is("codex")) out.push(run("Codex", ["codex", "mcp", "add", "routes", "--", ...p.run], ["codex", "mcp", "remove", "routes"]), ...listen(p, "codex", true));
   const shared = [is("opencode") && "OpenCode", is("codex") && "Codex", (is("cursor") || is("grok")) && "Grok Build"].filter((x): x is string => !!x); if (shared.length) out.push(skill(p, shared.join(", ").replace(/, ([^,]+)$/, " and $1"), ".agents"));
   if (is("gemini")) out.push(run("Gemini CLI", ["gemini", "mcp", "add", "--scope", "user", "routes", ...p.run]));

@@ -54,9 +54,9 @@ const real = (d: string) => { try { return realpathSync(d); } catch { return d; 
 /** Which of these programs have a shared server running in the background here. What it is at work on can't be seen from outside. */
 export const background = (names: string[]): string[] => { const all = processes() ?? []; return names.filter((n) => all.some((x) => isProgram(x.command, n) && isShared(n, x.command))); };
 /** Other AI programs at work in this folder, in one above it or below it. Undefined: it can't be seen. The home folder and the top of the disk say nothing. */
-export function others(cwd: string, names: string[], but: Proc[] = []): Proc[] | undefined {
+export function others(cwd: string, names: string[], but: Proc[] = [], skip: (name: string, line: string) => boolean = () => false): Proc[] | undefined {
   const all = processes(); if (!all) return undefined; const mine = new Set<number>(); for (let p = all.find((x) => x.pid === process.pid); p; p = all.find((x) => x.pid === p!.parent)) { if (mine.has(p.pid)) break; mine.add(p.pid); }
-  const l = all.filter((x) => !mine.has(x.pid) && !but.some((b) => b.pid === x.pid && b.started === x.started) && names.some((n) => isProgram(x.command, n) && !isShared(n, x.command))), at = folders(l.map((x) => x.pid)); if (!at) return undefined; const here = real(cwd), wide = new Set([real(homedir()), sep]);
+  const l = all.filter((x) => !mine.has(x.pid) && !but.some((b) => b.pid === x.pid && b.started === x.started) && names.some((n) => isProgram(x.command, n) && !isShared(n, x.command) && !skip(n, x.command))), at = folders(l.map((x) => x.pid)); if (!at) return undefined; const here = real(cwd), wide = new Set([real(homedir()), sep]);
   // One program is often several processes: only the topmost of each is told.
   return l.filter((x) => { const d = at.get(x.pid); return d && !wide.has(real(d)) && overlap(real(d), here); }).filter((x, _i, k) => !k.some((y) => y.pid === x.parent)).map((x) => ({ pid: x.pid, started: x.started, command: names.find((n) => isProgram(x.command, n))! }));
 }

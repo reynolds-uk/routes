@@ -44,8 +44,8 @@ const server = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d
     if (!x) return json(s, 429, { error: { type: "usage_limit_reached", message: "Usage limit reached. It resets in 2 hours." } }, { "retry-after": "7200" }); if ("say" in x) return text(x.say);
     return sse(s, [part({ role: "assistant", tool_calls: [{ index: 0, id: `call_${id}`, type: "function", function: { name: tool, arguments: JSON.stringify({ command: x.run, description: "Work" }) } }] }), part({}, "tool_calls"), "[DONE]"], false);
   }
-  if (/\/usage$/.test(url)) return json(s, 200, { user_id: "u", account_id: "a", email: "nobody@example.com", plan_type: "plus", rate_limit: { allowed: true, limit_reached: false, primary_window: { used_percent: 25, limit_window_seconds: 18000, reset_after_seconds: 7200, reset_at: soon() }, secondary_window: { used_percent: 40, limit_window_seconds: 604800, reset_after_seconds: 90000, reset_at: soon() } }, credits: { has_credits: false, unlimited: false, balance: "0" } });
-  if (/\/v1\/models/.test(url)) return json(s, 200, { models: [], data: [] }); return json(s, q.method === "GET" ? 404 : 200, {});
+  if (/\/usage$/.test(url)) return json(s, 200, /go\/v1/.test(url) ? { usage: Object.fromEntries([["rolling", 25], ["weekly", 40], ["monthly", 60]].map(([k, v]) => [k, { status: "ok", percent: v, resetsAt: new Date(soon() * 1000).toISOString() }])) } : { user_id: "u", account_id: "a", email: "nobody@example.com", plan_type: "plus", rate_limit: { allowed: true, limit_reached: false, primary_window: { used_percent: 25, limit_window_seconds: 18000, reset_after_seconds: 7200, reset_at: soon() }, secondary_window: { used_percent: 40, limit_window_seconds: 604800, reset_after_seconds: 90000, reset_at: soon() } }, credits: { has_credits: false, unlimited: false, balance: "0" } });
+  if (/\/accounts\/check/.test(url)) return json(s, 200, { accounts: [{ id: "a", can_access_with_session: true, plan_type: "plus" }], account_ordering: ["a"], default_account_id: "a" }); if (/\/current-budgets/.test(url)) return json(s, 200, []); if (/\/v1\/models/.test(url)) return json(s, 200, { models: [], data: [] }); return json(s, q.method === "GET" ? 404 : 200, {});
 }); });
 await new Promise<void>((f) => server.listen(0, "127.0.0.1", f)); const PORT = (server.address() as any).port, AT = `http://127.0.0.1:${PORT}`;
 
@@ -85,13 +85,13 @@ async function handover(from: string, to: string): Promise<{ steps: Step[]; log:
   m.routes("mine", "add", "Claude Pro"); m.routes("mine", "add", "ChatGPT Plus");
   const task = "Write price.mjs with total and withDelivery. Under 50 pounds, delivery is 3.99.", first = terminal(m, from === "opencode" ? ["opencode", "--prompt", task] : [COMMAND[from]!, task], TRUST);
   try {
-    const half = await until(() => existsSync(join(m.dir, "price.mjs")), 60_000); add(`${from} did half of the job`, half); const heard = half && await until(() => kept(m, "handovers").length > 0, 45_000), h = kept(m, "handovers")[0];
+    const half = await until(() => existsSync(join(m.dir, "price.mjs")), 150_000); add(`${from} did half of the job`, half); const heard = half && await until(() => kept(m, "handovers").length > 0, 45_000), h = kept(m, "handovers")[0];
     if (!add(`${from} said that it had run out`, heard && h.program === from && h.why === "limit", h ? `${h.program}: ${h.why}${h.until ? `, until ${h.until}` : ""}${h.proc ? "" : ", process not known"}${h.proc?.shared ? ", in the background" : ""}` : undefined)) { log.push(`── ${from}\n${first.text()}`, logs(m)); return done(); }
     const second = terminal(m, [process.execPath, CLI, "resume", h.id, "--yes", "--with", to], [[/Has it stopped working in this folder\?/, ["y", "Enter"]], [/must not change files while/, ["y", "Enter"]], [/Has it stopped\?/, ["y", "Enter"]], [/all right to leave running\?/, ["y", "Enter"]], ...TRUST, [/Do you want to proceed\?|Would you like to run/, ["Enter"]]]);
     try {
       const whole = await until(() => /withDelivery/.test(readFileSync(join(m.dir, "price.mjs"), "utf8")) || second.over(), 90_000), good = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(join(m.dir, "price.mjs"))}).then((p) => process.exit(p.withDelivery([{ price: 100, count: 2 }]) === 599 && p.withDelivery([{ price: 5000, count: 1 }]) === 5000 ? 0 : 1), () => process.exit(1))`]).status === 0;
       add(`${to} was given the note`, /What the person asked|price\.mjs/.test(play.told[to] ?? "") && /Carry this on/.test(play.told[to] ?? "")); add("The note holds what was asked", existsSync(join(m.dir, ".routes/handover.md")) && readFileSync(join(m.dir, ".routes/handover.md"), "utf8").includes("delivery is 3.99")); add(`${to} finished the job, and it works`, whole && good);
-      const w = kept(m, "work")[0], what: string[] = (w?.events ?? []).map((e: any) => e.what); add(`${from} was stopped, and shown to be`, what.includes("closed") || what.includes("found_stopped") || what.includes("said_stopped"), what.join(", "));
+      const w = kept(m, "work")[0], what: string[] = (w?.events ?? []).map((e: any) => e.what); add(`${from} was stopped, and shown to be`, what.includes("closed") || what.includes("found_stopped") || what.includes("told_to_stop"), what.join(", "));
       await nap(2500); await second.press(["/exit", "Enter"]); if (!await until(() => second.over(), 10_000)) await second.press(["Enter", "C-c", "C-c"]); add(`${to} was left, and what it did was looked over`, await until(() => second.over(), 15_000) && /went on\./.test(second.all()));
       log.push(`\n── ${from}\n${first.text()}\n── ${to}\n${second.text()}`, logs(m));
     } finally { second.end(); }
@@ -99,7 +99,19 @@ async function handover(from: string, to: string): Promise<{ steps: Step[]; log:
   return done();
 }
 
+// ── What each says is left ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Codex signed in to a plan, and OpenCode 2 signed in to its Console with Go. The server above says 25% is used. */
+async function left(program: string): Promise<{ steps: Step[]; log: string }> {
+  const m = machine(), steps: Step[] = [], log: string[] = []; play.out = ""; play.calls = [];
+  if (program === "opencode") { const f = join(m.home, "console.json"); writeFileSync(f, JSON.stringify([{ id: "cred_1", integrationID: "opencode", label: "Ours", active: true, value: { type: "key", key: "nobody", metadata: { server: `${AT}/console`, orgID: "wrk_1", orgName: "Ours" } } }])); for (const a of [["auth", "import", f], ["auth", "list"], ["service", "stop"]]) { const r = spawnSync("opencode", a, { cwd: m.dir, env: m.env, encoding: "utf8", timeout: 40_000 }); log.push(`$ opencode ${a.join(" ")}`, r.stdout, r.stderr); } }
+  const r = m.routes("left"); log.push(r.out, readdirSync(join(m.home, ".routes")).join(" ")); steps.push({ step: `${program} said that 25% of its 5 hours is used`, ok: /75%/.test(r.out) });
+  if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !/serve/.test(spawnSync("sh", ["-c", `for p in /proc/[0-9]*; do grep -qz "HOME=${m.home}$" $p/environ 2>/dev/null && tr '\\0' ' ' < $p/cmdline; done`], { encoding: "utf8" }).stdout) });
+  log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
+}
+
 const has = ALL.filter((p) => version(COMMAND[p]!)), want = process.argv.slice(2).filter((a) => a.includes(":")), pairs = want.length ? want.map((w) => w.split(":").map((x) => OF[x] ?? x) as [string, string]) : has.flatMap((a) => has.filter((b) => b !== a).map((b): [string, string] => [a, b]));
 console.log(has.map((p) => `${p} ${version(COMMAND[p]!)}`).join(", ")); let bad = 0;
-for (const [a, b] of pairs) { const t = Date.now(), r = await handover(a, b), ok = r.steps.length > 6 && r.steps.every((s) => s.ok); if (!ok) bad++; console.log(`\n${ok ? "PASSED" : "FAILED"}  ${a} to ${b}, ${Math.round((Date.now() - t) / 1000)} s`); for (const s of r.steps) console.log(`  ${s.ok ? "yes" : "NO "}  ${s.step}${s.say ? ` (${s.say})` : ""}`); if (!ok || SHOW) console.log(r.log.replace(/\n{3,}/g, "\n\n")); }
-console.log(`\n${pairs.length - bad} of ${pairs.length} handovers passed`); spawnSync("tmux", ["-L", SOCKET, "kill-server"]); process.exit(bad ? 1 : 0);
+const tell = (name: string, t: number, r: { steps: Step[]; log: string }, ok: boolean) => { if (!ok) bad++; console.log(`\n${ok ? "PASSED" : "FAILED"}  ${name}, ${Math.round((Date.now() - t) / 1000)} s`); for (const s of r.steps) console.log(`  ${s.ok ? "yes" : "NO "}  ${s.step}${s.say ? ` (${s.say})` : ""}`); if (!ok || SHOW) console.log(r.log.replace(/\n{3,}/g, "\n\n")); };
+const says = want.length ? [] : has.filter((p) => p === "codex" || (p === "opencode" && !version("opencode")!.startsWith("1."))); for (const p of says) { const t = Date.now(), r = await left(p); tell(`${p} says what is left`, t, r, r.steps.every((s) => s.ok)); }
+for (const [a, b] of pairs) { const t = Date.now(), r = await handover(a, b); tell(`${a} to ${b}`, t, r, r.steps.length > 6 && r.steps.every((s) => s.ok)); }
+console.log(`\n${pairs.length + says.length - bad} of ${pairs.length + says.length} passed`); spawnSync("tmux", ["-L", SOCKET, "kill-server"]); process.exit(bad ? 1 : 0);

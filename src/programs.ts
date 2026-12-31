@@ -8,8 +8,9 @@ import { createInterface } from "node:readline";
 import { Trouble, type Hand, type Way } from "./carry.ts";
 import { costOf, nextMonth, usd, type Tokens } from "./credits.ts";
 import type { State } from "./ledger.ts";
-import { fill, has, isOurs, OURS, ownServer, plugs } from "./plugs.ts";
+import { fill, has, isOurs, openCodeIs, OURS, ownServer, plugs } from "./plugs.ts";
 import { goesOn, mayUse, meters, signal, type Meter, type Signal } from "./signals.ts";
+import { background } from "./writer.ts";
 
 export interface Runner { /** Extra words for a program, such as what it may touch. */ args?: Record<string, string[]>; /** A command of the owner's own for a program or a way in. "{model}" is put in; the task comes on its input. */ with?: Record<string, string[]>; /** Stop a program that prints nothing for this long. Default 20 minutes. */ quiet?: number; path?: string; cwd?: string; onLeft?: (plan: string, m: Meter[]) => void; /** What a way paid by use has cost, each time it is known, in US dollars. */ onSpend?: (seller: string, usd: number) => void; onLine?: (line: string) => void; stop?: AbortSignal }
 /** Settings that would quietly move the work off the plan and onto a bill, or to another company. They are left out of what the program is given. */
@@ -99,6 +100,14 @@ export function claudeSays(path = process.env.PATH ?? "", ms = 5000): Promise<To
     const { ANTHROPIC_API_KEY: _k, ANTHROPIC_AUTH_TOKEN: _t, ...env } = process.env, p = spawn("claude", ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--safe-mode"], { cwd: tmpdir(), env: { ...env, PATH: path, ROUTES_LISTEN: "off" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" });
     const end = (t: Told) => { clearTimeout(clock); shut(p); done(t); }, clock = setTimeout(() => end({ meters: [] }), ms); p.on("error", () => end({ meters: [] })); p.on("close", () => end({ meters: [] }));
     createInterface({ input: p.stdout }).on("line", (l) => { const u = parse(l)?.usage_report; if (u) { const on = goesOn(u); end({ meters: meters(u), ...(on === undefined ? {} : { on }) }); } });
+  });
+}
+/** What OpenCode says is left of OpenCode Go, for somebody signed in to its Console. Version 2 has a call for it, in its own server: the one in the background if it runs, or else one for this question alone. */
+export function openCodeSays(path = process.env.PATH ?? "", ms = 9000): Promise<Told> {
+  if (openCodeIs(path) < 2) return Promise.resolve({ meters: [] });
+  return new Promise((done) => {
+    const p = spawn("opencode", ["api", ...(background(["opencode"]).length ? [] : ["--standalone"]), "experimental.usage.limits"], { cwd: tmpdir(), env: { ...process.env, PATH: path, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" }); let out = "";
+    const end = (m: Meter[]) => { clearTimeout(clock); shut(p); done({ meters: m }); }, clock = setTimeout(() => end([]), ms); p.on("error", () => end([])); p.stdout.on("data", (d) => { out += d; }); p.on("close", () => { const o = parse(out); end(o?.data ? meters(o.data) : []); });
   });
 }
 /** What the tools an owner added say is left, by the command each gave for it. */
