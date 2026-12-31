@@ -16,7 +16,7 @@ jobs:
         shell: bash
         run: |
           sw_vers; uname -m
-          if [ "$WITH" = tests ]; then npm install --silent --no-save typescript @types/node; npm test 2>&1 | grep -E "^# (tests|pass|fail)|^not ok|^  error|location|^    [+-] " ; exit 0; fi
+          if [ "$WITH" = tests ]; then npm install --silent --no-save typescript @types/node; for f in test/*.test.ts; do t=$SECONDS; node --test --test-reporter=tap --test-timeout=60000 $f > /tmp/o.txt 2>&1 || true; echo "== $f $((SECONDS-t))s $(grep -E "^# (pass|fail|cancelled) " /tmp/o.txt | tr "\n" " ")"; grep -A28 "^not ok" /tmp/o.txt | grep -vE "duration|type:|node:internal" | cut -c1-260 | head -60; done; exit 0; fi
           brew install --quiet tmux >/dev/null 2>&1; tmux -V
           npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code $WITH
           PATH="/tmp/tools/node_modules/.bin:$PATH" node tools/real.ts --show

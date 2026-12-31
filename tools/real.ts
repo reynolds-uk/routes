@@ -135,7 +135,7 @@ async function left(program: string): Promise<{ steps: Step[]; log: string }> {
   const m = machine(), steps: Step[] = [], log: string[] = []; play.out = ""; play.calls = [];
   if (program === "opencode") { const f = join(m.home, "console.json"); writeFileSync(f, JSON.stringify([{ id: "cred_1", integrationID: "opencode", label: "Ours", active: true, value: { type: "key", key: "nobody", metadata: { server: `${AT}/console`, orgID: "wrk_1", orgName: "Ours" } } }])); for (const a of [["auth", "import", f], ["auth", "list"], ["service", "stop"], ["auth", "--standalone", "list"], ["api", "--standalone", "experimental.usage.limits"]]) { const t = Date.now(), r = await run("opencode", a, m); log.push(`$ opencode ${a.join(" ")}  [${Date.now() - t} ms]`, r.stdout, r.stderr); } }
   const u = await run(process.execPath, [CLI, "left"], m), r = { out: `${u.stdout}${u.stderr}` }; log.push(r.out, readdirSync(join(m.home, ".routes")).join(" ")); steps.push({ step: `${program} said what is left of the week, the month and the 5 hours, and the tightest is told`, ok: /40% left of the month/.test(r.out) });
-  if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !own(m.home).some((p) => /serve --service/.test(p.command) });
+  if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !own(m.home).some((p) => /serve --service/.test(p.command)) });
   tidy(m); log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
 }
 

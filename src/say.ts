@@ -13,7 +13,7 @@ export const WHAT = "Routes is an open, neutral layer that keeps AI work going, 
 /** The promise, and the three things that keep it. Every place that says them takes them from here. */
 export const PROMISE = "More from the AI you already have.";
 export const DOES: [string, string][] = [
-  ["Know what you have", "Your plans and what they cost, which ones you're signed in to, what is left, and which models you pay for twice."],
+  ["Know what you have", "Your plans and what they cost, which ones you're signed in to, what is left and whether it will last, and which models you pay for twice."],
   ["Know what you can do", "Which plan may run an agent overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that."],
   ["Keep your work going", "When one AI runs out, the work goes on in the next, under your rules, and your own check says whether it is good."],
 ];

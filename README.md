@@ -6,7 +6,7 @@ Routes is an open, neutral layer that keeps AI work going, wherever it runs and 
 
 | | |
 |---|---|
-| **Know what you have** | Your plans and what they cost, which ones you're signed in to, what is left, and which models you pay for twice. |
+| **Know what you have** | Your plans and what they cost, which ones you're signed in to, what is left and whether it will last, and which models you pay for twice. |
 | **Know what you can do** | Which plan may run an agent overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that. |
 | **Keep your work going** | When one AI runs out, the work goes on in the next, under your rules, and your own check says whether it is good. |
 
