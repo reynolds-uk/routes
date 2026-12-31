@@ -10,7 +10,7 @@
     "is": "stated",
     "text": "Pro is $200 when paid by the year.",
     "source": "https://ollama.com/pricing",
-    "read": "2026-12-30"
+    "read": "2026-12-31"
   },
   "tiers": [
     {
@@ -59,7 +59,7 @@
     "is": "stated",
     "text": "Credits at Ollama's listed price for each model. DeepSeek V4.1 Flash and V4 Pro cost half outside 12:00 to 18:00 UTC on weekdays. Pro runs 3 requests at once, Max 10.",
     "source": "https://ollama.com/pricing",
-    "read": "2026-12-30",
+    "read": "2026-12-31",
     "quiet_hours": {
       "multiplier": 0.5,
       "peak_utc": "Mon-Fri 12:00-18:00",
@@ -79,7 +79,7 @@
     "is": "stated",
     "text": "Listed with prices on the pricing page.",
     "source": "https://ollama.com/pricing",
-    "read": "2026-12-30"
+    "read": "2026-12-31"
   },
   "rules": {
     "own_software": {
@@ -97,7 +97,7 @@
     "business": {
       "is": "not_said",
       "source": "https://ollama.com/terms",
-      "read": "2026-12-30"
+      "read": "2026-12-31"
     },
     "sharing": {
       "is": "no",
@@ -159,7 +159,7 @@
         "is": "stated",
         "text": "What is left of included and bought credits.",
         "source": "https://docs.ollama.com/cloud/usage",
-        "read": "2026-12-30"
+        "read": "2026-12-31"
       },
       "steps": [
         {
@@ -220,7 +220,7 @@
         "is": "stated",
         "text": "What is left of included and bought credits.",
         "source": "https://docs.ollama.com/cloud/usage",
-        "read": "2026-12-30"
+        "read": "2026-12-31"
       },
       "steps": [
         {

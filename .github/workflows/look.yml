@@ -4,18 +4,15 @@ permissions: { contents: read }
 concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { with: ["@openai/codex opencode-ai", "@openai/codex @opencode/cli", "@github/copilot @xai-official/grok hermes", "@qwen-code/qwen-code @kilocode/cli @moonshot-ai/kimi-code goose"] } }
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - env: { WITH: "${{ matrix.with }}" }
-        run: |
-          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code $(echo "$WITH" | sed -E "s/ (hermes|goose)$//")
-          case "$WITH" in *hermes) curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive --skip-browser --skip-computer-use --no-gateway-service > /tmp/hermes.txt 2>&1 || tail -20 /tmp/hermes.txt;;
-            *goose) mkdir -p "$HOME/.local/bin" && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C "$HOME/.local/bin";; esac
+      - run: node --version
       - shell: bash
-        run: PATH="/tmp/tools/node_modules/.bin:$HOME/.local/bin:$PATH" timeout 840 node tools/real.ts --show
+        run: |
+          node --test --test-timeout=90000 --disable-warning=ExperimentalWarning test/*.test.ts > out.txt 2>&1 || true
+          grep -E "^# (tests|pass|fail)|^not ok" out.txt || true
+          echo ======; grep -E "^  error: |^  code: |^  location: " out.txt | sort | uniq -c | sort -rn | head -80

@@ -102,7 +102,7 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 - **Beta:** Auggie, Autohand Code, Cline, CodeBuddy, Devin, Dirac, Factory Droid, Gemini CLI, IBM Bob, Junie, Kimchi, Kiro CLI, Mistral Vibe, Muse Code, Qoder CLI, Stakpak
 <!-- /tools -->
 
-Ready means that it works with the real tool. All of them are tested together, every day. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
+Beta means that it works in our tests, and is still being proven in everyday use. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
 
 ## No tool is preferred
 

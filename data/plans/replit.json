@@ -5,9 +5,9 @@
   "kind": "allowance",
   "models_dev": [],
   "price": {
-    "is": "secondhand",
-    "text": "From an open list. We haven't read the company's own page yet.",
-    "source": "https://github.com/allaiprice/open-data/blob/main/data/coding-plans.json",
+    "is": "stated",
+    "text": "By the month. Paid by the year, $18 and $90 a month.",
+    "source": "https://replit.com/pricing",
     "read": "2026-12-31"
   },
   "tiers": [
@@ -18,11 +18,7 @@
         "amount": 20,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said",
-        "secondhand": {
-          "source": "https://github.com/allaiprice/open-data",
-          "read": "2026-12-31"
-        }
+        "tax": "extra"
       }
     },
     {
@@ -32,19 +28,21 @@
         "amount": 100,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said",
-        "secondhand": {
-          "source": "https://github.com/allaiprice/open-data",
-          "read": "2026-12-31"
-        }
+        "tax": "extra"
       }
     }
   ],
   "allowance": {
-    "is": "not_checked"
+    "is": "stated",
+    "text": "$20 or $100 of credits a month for the stronger models, and a Free Mode within an allowance of its own. The same credits pay for publishing and databases.",
+    "source": "https://replit.com/pricing",
+    "read": "2026-12-31"
   },
   "resets": {
-    "is": "not_checked"
+    "is": "stated",
+    "text": "Credits come every month.",
+    "source": "https://docs.replit.com/billing/plans/replit-core",
+    "read": "2026-12-31"
   },
   "models": {
     "is": "not_checked"
@@ -81,9 +79,12 @@
         "endpoints": []
       },
       "spending": {
-        "at_limit": "unknown",
+        "at_limit": "spends",
         "fact": {
-          "is": "not_checked"
+          "is": "stated",
+          "text": "Work goes on past the credits and is charged, up to the usage limit you set.",
+          "source": "https://docs.replit.com/billing/managing-spend",
+          "read": "2026-12-31"
         }
       },
       "usage": {
