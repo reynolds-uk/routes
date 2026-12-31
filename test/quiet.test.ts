@@ -14,7 +14,7 @@ import { openCodeSays } from "../src/programs.ts";
 import { quiet } from "../src/quiet.ts";
 import { meters } from "../src/signals.ts";
 
-const D = realpathSync(mkdtempSync(join(tmpdir(), "routes-quiet-"))), bin = join(D, "bin"), shop = join(D, "shop"), nap = (ms: number) => new Promise((f) => setTimeout(f, ms)), wait: (() => void)[] = []; for (const d of [bin, shop, join(D, "else")]) mkdirSync(d); after(() => wait.forEach((f) => f())); process.env.PATH = `${bin}:${join(process.execPath, "..")}:/usr/bin:/bin`;
+const D = realpathSync(mkdtempSync("/tmp/routes-quiet-")), bin = join(D, "bin"), shop = join(D, "shop"), nap = (ms: number) => new Promise((f) => setTimeout(f, ms)), wait: (() => void)[] = []; for (const d of [bin, shop, join(D, "else")]) mkdirSync(d); after(() => wait.forEach((f) => f())); process.env.PATH = `${bin}:${join(process.execPath, "..")}:/usr/bin:/bin`;
 /** A process that looks like the shared server of that program. */
 const serve = async (name: string, ...args: string[]) => { const f = join(mkdtempSync(join(tmpdir(), "routes-srv-")), name); writeFileSync(f, "setInterval(()=>{},1e3)\n"); const p = spawn(process.execPath, [f, ...args], { stdio: "ignore" }); wait.push(() => p.kill("SIGKILL")); await nap(300); return p; };
 

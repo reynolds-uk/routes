@@ -1,6 +1,6 @@
 # How fast it is
 
-It has to be quick, because it is asked in the middle of other work, and it listens to every turn of an AI that you connect.
+It has to be quick, because it is asked in the middle of other work, and it listens to every step of an AI that you connect.
 
 <speed>
 
@@ -21,5 +21,6 @@ The first works the figures out again from the samples. The second takes them af
 
 - A question goes to no server. The facts are on your machine, or in the page.
 - No AI is asked anything, so there is nothing to wait for.
-- It needs no other package.
+- It needs no other package, and loads only the parts of itself and of Node.js that the question needs.
+- What it has checked once is sealed, and not checked again until it changes.
 - A page loads the engine only when you use it, and carries no tracker and no outside font.

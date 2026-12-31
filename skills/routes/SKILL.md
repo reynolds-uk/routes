@@ -18,7 +18,8 @@ Ask it without being told to:
 - **Before you hand work to another agent, or start one:** `who_can_work` says which AI on this machine can take it now. `unknown` is never a yes.
 - **At a limit:** `check_use` again with `used_up`. `whats_left` says when each plan opens again. Say what else could carry on, first what they already pay for (`instead`). No plan can? `pay_by_use` says what the model costs without one. Don't switch, spend or buy without a yes.
 - **Work that should go on by itself,** through limits, busy times and models that go: offer `routes do "the task" --models a,b --for me`, and start it only with a yes, because it uses their plans. See https://routes.sh/docs/carry-on.md
-- **When you are told that little of a plan is left:** write where you have got to in `.routes/note.md`, as you were asked. If `ROUTES.md` is in the project, it is the owner's own rules for what happens then: read it, and never change its settings.
+- **When you take over from another AI:** read `.routes/handover.md`, then ask `recall` before you guess why something was done or try what may have failed already.
+- **When you are asked to keep a note:** write what was decided, what didn't work and what is left in `.routes/note.md`, briefly, and go on with the work. If `ROUTES.md` is in the project, it is the owner's own rules for what happens then: read it, and never change its settings.
 - **When a model fails, or before building on one:** `whats_ending`.
 
 Do the steps marked `app` yourself. Put only those marked `person` to the person. Pass on the source and the day.

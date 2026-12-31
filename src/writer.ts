@@ -1,8 +1,8 @@
 // One AI at a time in a folder. Before another goes on, the one that ran out must be shown to have stopped: not guessed from its silence, but looked up as a
 // process on this machine. Nothing is closed that wasn't recorded by number and by the moment it began, because numbers are used again.
-import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "./later.ts";
+import { spawnSync } from "./later.ts";
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, sep } from "node:path";
 import { isShared } from "./plugs.ts";
@@ -48,7 +48,7 @@ export async function close(p: Proc, cwd: string, ms = 10_000): Promise<{ closed
 function folders(pids: number[]): Map<number, string> | undefined {
   const out = new Map<number, string>(); if (!pids.length) return out;
   if (process.platform === "linux") { for (const p of pids) try { out.set(p, readlinkSync(`/proc/${p}/cwd`)); } catch { /* somebody else's, or gone */ } return out; }
-  const r = spawnSync("lsof", ["-a", "-d", "cwd", "-p", pids.join(","), "-Fpn"], { encoding: "utf8", timeout: 10_000 }); if (r.error) return undefined; let at = 0; for (const l of r.stdout.split("\n")) if (l[0] === "p") at = Number(l.slice(1)); else if (l[0] === "n") out.set(at, l.slice(1)); return out;
+  const r = spawnSync(existsSync("/usr/sbin/lsof") ? "/usr/sbin/lsof" : "lsof", [/* a Mac keeps it where not every path leads */ "-a", "-d", "cwd", "-p", pids.join(","), "-Fpn"], { encoding: "utf8", timeout: 10_000 }); if (r.error) return undefined; let at = 0; for (const l of r.stdout.split("\n")) if (l[0] === "p") at = Number(l.slice(1)); else if (l[0] === "n") out.set(at, l.slice(1)); return out;
 }
 const real = (d: string) => { try { return realpathSync(d); } catch { return d; } }, overlap = (a: string, b: string) => a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) || b.startsWith(a.endsWith(sep) ? a : a + sep);
 /** Which of these programs have a shared server running in the background here. What it is at work on can't be seen from outside. */

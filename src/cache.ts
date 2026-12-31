@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 import { check } from "./schema.ts";
 import { diff, type Change, type Registry } from "./index.ts";
 
-export interface Copy { registry: Registry; digest: string; tag?: string; asked: string; skip?: string }
+export interface Copy { registry: Registry; digest: string; tag?: string; asked: string; skip?: string; /** What the registry came to when it was last checked, and against which rules. While both still match, it needn't be checked again in every run. */ seal?: string }
 export interface Refresh { state: "new" | "same" | "offline" | "refused"; registry?: Registry; changes: Change[]; why?: string }
 export interface CacheOptions { file: string; schema: Record<string, unknown>; address?: string; publicKey?: KeyLike; get?: typeof fetch }
 const MOST = 5_000_000;
@@ -19,16 +19,19 @@ export class Cache {
   private readonly get: typeof fetch;
   constructor(o: CacheOptions) {
     if (o.address && !o.address.startsWith("https://") && !loopback.test(o.address)) throw new Error("routes: the address must begin with https://");
-    this.o = o; this.get = o.get ?? fetch;
+    this.o = o; this.rules = JSON.stringify(o.schema); this.get = o.get ?? ((...a: Parameters<typeof fetch>) => fetch(...a)); // Naming it loads it, so it isn't named until something is really asked for.
   }
   private async load(file: string): Promise<Copy | undefined> {
-    try { const c = JSON.parse(await readFile(file, "utf8")) as Copy; return check(c.registry, this.o.schema, true).length ? undefined : c; } catch { return undefined; }
+    try { const c = JSON.parse(await readFile(file, "utf8")) as Copy; if (c.seal && c.seal === this.seal(c.registry)) return c; return check(c.registry, this.o.schema, true).length ? undefined : c; } catch { return undefined; }
   }
   read(): Promise<Copy | undefined> { return this.load(this.o.file); }
+  private readonly rules: string;
+  private seal(r: Registry): string { return digestOf(`${this.rules}${JSON.stringify(r)}`); }
+  /** Only what has been checked is ever written, so it is sealed here. */
   private async write(file: string, c: Copy): Promise<void> {
     await mkdir(dirname(file), { recursive: true, mode: 0o700 });
     const part = `${file}.${process.pid}.new`;
-    await writeFile(part, JSON.stringify(c), { mode: 0o600 });
+    await writeFile(part, JSON.stringify({ ...c, seal: this.seal(c.registry) }), { mode: 0o600 });
     await rename(part, file);
   }
   /** Keeps a registry, and the one before it. */

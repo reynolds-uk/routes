@@ -2,6 +2,7 @@
 // The same answer for a screen, a page, a program and an AI. No network, no files, no Node: it runs in a browser too.
 // Four things are kept apart, always: what the company's words allow, whether a sign-in was seen, what is left, and whether it is ready now.
 import type { Found } from "./found.ts";
+import type { Advice, Known } from "./advice.ts";
 import { WHAT_CHANGED } from "./labels.ts";
 import { and, APPS, best, first, gaps, heldPlans, steps, type Case } from "./short.ts";
 import type { Fact, Need, Plan, Route, Routes, ToConfirm } from "./index.ts";
@@ -10,7 +11,7 @@ export { BY_USE } from "./labels.ts";
 /** An account paid by use, such as the Anthropic API. Routes holds no key and hasn't read its terms. */
 export interface Account { id: string; name: string; key_here?: boolean; jobs_may_spend?: number; jobs_spent?: number; page?: string }
 /** What this machine has seen. In a web page there is none of it, and the answer says so. */
-export interface Seen { met?: string[]; accounts?: Account[]; found?: Found[]; left?: { plan: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string; may?: boolean }[]; /** By plan: whether the account can go on past it for money, as its own program said just now. */ goes_on?: Record<string, boolean>; seen?: Record<string, { answered: number }> }
+export interface Seen { /** Its history of use, for the advice. */ known?: Known; met?: string[]; accounts?: Account[]; found?: Found[]; left?: { plan: string; left?: number; window?: string; resets?: string; out_until?: string; why?: string; as_of?: string; how?: string; may?: boolean }[]; /** By plan: whether the account can go on past it for money, as its own program said just now. */ goes_on?: Record<string, boolean>; seen?: Record<string, { answered: number }> }
 export interface Settle { say: string; code?: string; who: "app" | "person"; where?: string }
 /** Claude Code takes the size of the plan down when somebody signs in, and makers of other tools report that it stays as it was after a change of plan (https://github.com/get-bb/bb/issues/7644). So it is used, said to be from then, and gives way to the owner's word. */
 export const fromSignIn = (f: Found): boolean => f.by === "Claude Code" && !f.tier.startsWith("plan:");
@@ -24,7 +25,7 @@ export interface MyAi {
   /** Accounts paid by use. They are kept apart from the plans, because each use costs. */ by_use: (Account & { say: string[]; careful?: { say: string; source: string; read: string } })[];
   can: Can[]; models: { count: number; makers: string[] };
   twice: { plans: [string, string]; names: [string, string]; shared: number; of: [number, number]; models: string[]; say: string }[];
-  changed: { day: string; name: string; say: string }[]; settle: (Settle & { for: string[] })[]; not_known: string[];
+  changed: { day: string; name: string; say: string }[]; /** What they could do better with what they have. Each says what it rests on. */ worth_knowing?: Advice[]; settle: (Settle & { for: string[] })[]; not_known: string[];
 }
 
 const PROGRAMS: Record<string, string> = { ...APPS, "copilot-cli": "Copilot's command line", vibe: "Mistral Vibe", "qwen-code": "Qwen Code", qoder: "Qoder", openclaw: "OpenClaw", cline: "Cline", kilo: "Kilo", hermes: "Hermes", zcode: "ZCode", autoclaw: "AutoClaw", pi: "Pi", cursor: "Grok Build", another: "any program that supports it" };
@@ -33,7 +34,7 @@ const settle = (c: ToConfirm): Settle => ({ say: c.ask, code: c.code, who: c.who
 const cite = (f?: { source?: string; read?: string }) => ({ ...(f?.source ? { source: f.source } : {}), ...(f?.read ? { read: f.read } : {}) });
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** "gpt-6.2-sol" before "gpt-5": the newest names first, near enough, for the few that are shown. */
-const newest = (a: string, b: string) => (b.split("/")[1] ?? "").localeCompare(a.split("/")[1] ?? "", "en", { numeric: true });
+const order = new Intl.Collator("en", { numeric: true }), newest = (a: string, b: string) => order.compare(b.split("/")[1] ?? "", a.split("/")[1] ?? "");
 
 /** @param tiers what is paid for: a size's id, or "plan:<id>" where the size isn't known. The uses are judged for the owner's own ends; work is a question of its own. */
 export function myAi(r: Routes, tiers: string[], seen: Seen = {}): MyAi {

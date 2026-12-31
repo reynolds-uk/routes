@@ -1,6 +1,6 @@
 // The record of a handover: what happened, when, and how it ended. It is what Routes can show for itself, so it says what wasn't seen as plainly as
 // what was. It names programs, times, counts and file names. It holds none of the work: no question, no answer, no line of code.
-import { createHash } from "node:crypto";
+import { createHash } from "./later.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, sep } from "node:path";
@@ -22,11 +22,14 @@ const mark = (cwd: string) => join(dir(), `.waiting-${createHash("sha256").updat
 export function expect(cwd: string, id: string, program: string): void { put(mark(cwd), JSON.stringify({ id, program })); }
 export const forget = (cwd: string) => rmSync(mark(cwd), { force: true });
 /** A program did something in this folder. If it is the one that was waited for, that is its first sign of work. */
-export function seen(cwd: string, program: string): void { const f = mark(cwd); if (!existsSync(f)) return; try { const o = JSON.parse(readFileSync(f, "utf8")); if (o.program !== program) return; rmSync(f, { force: true }); event(o.id, "working", { who: program }); } catch { /* nobody waits */ } }
+/** Whether anybody waits at all. This is asked at every step of every AI, so the common "no" is quick. */
+const waits = () => { try { return readdirSync(dir()).some((f) => f.startsWith(".waiting-")); } catch { return false; } };
+export function seen(cwd: string, program: string): void { if (!waits()) return; const f = mark(cwd); if (!existsSync(f)) return; try { const o = JSON.parse(readFileSync(f, "utf8")); if (o.program !== program) return; rmSync(f, { force: true }); event(o.id, "working", { who: program }); } catch { /* nobody waits */ } }
 
 /** Which programs told of work in which folder in the last few minutes. It is how one that works in the background, with no window, is noticed. */
 const lately_ = () => join(dir(), ".lately"), FEW = 5 * 6e4;
-const readLately = (now: number): { folder: string; program: string; at: number }[] => { try { return (JSON.parse(readFileSync(lately_(), "utf8")) as any[]).filter((x) => now - x.at < FEW && now >= x.at); } catch { return []; } };
+/** Who worked where in the last five minutes, as their own programs said. */
+export const readLately = (now = Date.now()): { folder: string; program: string; at: number }[] => { try { return (JSON.parse(readFileSync(lately_(), "utf8")) as any[]).filter((x) => now - x.at < FEW && now >= x.at); } catch { return []; } };
 export function atWork(cwd: string, program: string, now = Date.now()): void { const folder = real(cwd), l = readLately(now), old = l.find((x) => x.folder === folder && x.program === program); if (old && now - old.at < 20_000) return; put(lately_(), JSON.stringify([...l.filter((x) => x !== old), { folder, program, at: now }].slice(-50))); }
 export const lately = (cwd: string, now = Date.now()): string[] => { const d = real(cwd), over = (a: string, b: string) => a === b || a.startsWith(b.endsWith(sep) ? b : b + sep); return [...new Set(readLately(now).filter((x) => over(x.folder, d) || over(d, x.folder)).map((x) => x.program))]; };
 

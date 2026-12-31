@@ -82,3 +82,10 @@ export function goesOn(said: unknown): boolean | undefined { if (!obj(said)) ret
 export function left(m: Meter[], now = Date.now()): { left: number; resets?: string; window: string } | undefined {
   const l = m.map((x) => ({ window: x.window, left: x.resets && Date.parse(x.resets) <= now ? 1 : 1 - x.used, ...(x.resets ? { resets: x.resets } : {}) })).sort((a, b) => a.left - b.left || (b.resets ?? "").localeCompare(a.resets ?? "")); return l[0];
 }
+
+/** How long a window is. A month is taken as 30 days. */
+export const span = (w: string): number | undefined => { const m = /^(\d+) (hours?|days?|minutes?)$/.exec(w); return m ? Number(m[1]) * (m[2]!.startsWith("h") ? HOUR : m[2]!.startsWith("d") ? DAY : MIN) : w === "week" ? 7 * DAY : w === "month" ? 30 * DAY : w === "day" ? DAY : undefined; };
+/** The window that won't last until it starts again, if it goes on as it has since it began: the longest such, because a short one is soon new by itself. */
+export function paceOf(m: Meter[], now = Date.now()): { m: Meter; len: number; end: number; out_at: number } | undefined {
+  return m.flatMap((m) => { const len = span(m.window), end = m.resets ? Date.parse(m.resets) : NaN; if (!len || !(end > now) || m.used >= 1) return []; const gone = Math.max(now - (end - len), 1), out_at = now + (1 - m.used) * gone / m.used; return m.used >= 0.2 && gone >= len * 0.08 && out_at < end - len * 0.08 ? [{ m, len, end, out_at }] : []; }).sort((a, b) => b.len - a.len)[0];
+}

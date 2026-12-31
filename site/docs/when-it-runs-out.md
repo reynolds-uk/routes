@@ -19,15 +19,17 @@ routes tell test
 
 Then try the whole of it on a small made-up job, before it matters: `routes rehearse`.
 
-To be told on your phone too, type `routes tell phone`. It makes a private address for the free ntfy app, or takes any https address of yours, such as a Slack or Discord webhook.
+To be told on your phone too, type `routes tell phone`. It makes a private address for the free ntfy app, or takes any https address of yours, such as a Slack or Discord webhook. [You can say yes from there too](#say-yes-from-your-phone).
 
 ## What happens then
 
 1. A question comes up on your screen: which AI ran out, in which folder, until when, and what could go on. Where your rules don't say which, you pick.
 2. Press **Go on**. The first AI is closed, and [your files are copied](/docs/protection/), before anything else happens. Codex and OpenCode 2 can work on in the background, so there Routes makes sure with the program itself, and leaves its window open. Its conversation is kept, and you are shown the command that opens it again.
-3. The next AI opens in a terminal window, in the same folder. It first reads a page called `.routes/handover.md`: what you asked for, the last thing the first AI said, its own note, and the state of the files.
+3. The next AI opens in a terminal window, in the same folder. It first reads a page called `.routes/handover.md`: what you asked for, what was changed and why, what ran and what still fails, its own note, and the state of the files. It can [look up the rest](/docs/what-moves/) as it goes.
 4. When you leave it, your own check runs, if your rules name one, and you are told what is different.
 5. If the first AI comes back later, it is told that another went on, so the work isn't done twice.
+
+You can press the same on [your live page](/docs/page/): `routes page`.
 
 Nobody at the computer? It waits. Go on whenever you like, from the folder the work is in:
 
@@ -37,9 +39,23 @@ routes resume
 
 `routes resume --with codex` names the one to use. `routes resume --dry` shows the page and starts nothing. Keys and passwords that were pasted into the talk are blanked out of it, as far as they can be recognised.
 
+## Say yes from your phone
+
+```sh by-hand
+routes tell phone
+routes tell phone yes
+```
+
+The second asks two things: whether a press on your phone may let the next AI go on, and whether it may change files then. After that, the message on your phone has a button for each AI that may go on, and one for "Not now". Press one, and the work goes on with nobody at the computer. You are told how it ended.
+
+- **It keeps to the same rules as any job with nobody there:** what each company allows, the files copied first, your check at the end, and never anything that costs more. An AI whose company doesn't allow that has no button.
+- **Off until you turn it on,** at a terminal. `routes tell phone no` stops it.
+- **Nothing of ours is in between.** The press goes through ntfy, an open service, or your own copy of it, by words made up for that one question. They work once, for an hour.
+- **The honest limit:** whoever can read your ntfy topic could press too. So keep its name to yourself.
+
 ## So that nothing is lost
 
-An AI that has run out can't write anything down. So at 80% used, Claude Code or Codex is asked to put where it has got to in `.routes/note.md`, and to keep that up to date. You are told too. The folder `.routes` keeps itself out of version control.
+An AI that has run out can't write anything down. So once a job is well under way, it is asked to keep a short note in `.routes/note.md`: what was decided and why, what didn't work, and what is left. At 80% used, Claude Code or Codex is asked for it again, and you are told too. The folder `.routes` keeps itself out of version control.
 
 Claude Code says how much is used in the line at its foot, so `routes connect` reads it there. A line of your own stays as it is.
 
@@ -66,6 +82,7 @@ credits: openrouter up to $5 a month
 | `for` | `me` or `work`. Plans allow some uses and not others |
 | `may` | With nobody there: `read`, or `change files` |
 | `warn me at` | A share such as `80%`, or `never` |
+| `keep a note` | `yes` or `no`. Left out: yes. Whether the AI at work is asked to [keep a short note](/docs/what-moves/) for whoever goes on |
 | `check` | A command that ends well only if the work is good, such as `npm test` |
 | `credits` | [What may be spent](/docs/pay-by-use/) once your plans are out. Left out: nothing |
 | `use although it isn't said` | Ways in to use where the company doesn't say. That is your decision |
@@ -84,7 +101,7 @@ An AI opened in your home folder, and not in a project, has everything you own a
 
 ## What it can't do
 
-- **Move a conversation.** The next AI begins afresh, with the page and the files.
+- **Move a conversation as it stands.** The next AI begins afresh, with the page, the files, and a way to [look things up](/docs/what-moves/) in what was said before.
 - **Hear every program.** Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out. [Twenty more](/docs/acp.md) are heard when you begin them with `routes open`. In a window of their own, those and the chat apps don't tell Routes.
 - **Close what is shared.** Codex and OpenCode keep one server in the background for all their windows, so only the task that ran out is ever stopped.
 

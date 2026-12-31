@@ -1,7 +1,7 @@
 // How any AI tool joins Routes. Four things: it can be started from a note, it can be stopped cleanly, it can say what is left, and it can say that it
 // has run out. Those that come with Routes are written in the same form as anybody else's, and pass the same tests. None is preferred.
 // A plug runs commands, so only its owner can add one, at a terminal. A project or an AI can't.
-import { spawnSync } from "node:child_process";
+import { spawnSync } from "./later.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";

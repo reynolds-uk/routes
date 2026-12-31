@@ -1,7 +1,7 @@
 // A copy of the files as they are, before another AI touches them, and the way back to it. In a git project the copy is kept inside git itself, under a
 // name of its own (refs/routes/...): no branch, no commit on yours, nothing staged, stashed or pushed. Elsewhere the files are copied to one side.
 // What can't be copied is told by name. A copy that isn't whole is never called whole.
-import { spawnSync } from "node:child_process";
+import { spawnSync } from "./later.ts";
 import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";

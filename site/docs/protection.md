@@ -42,6 +42,8 @@ It lists each handover here, and each job from `routes do` and `routes run`: whi
 
 The record holds the names of programs and the folder, times, counts, the names of files that went missing, and your check command. It holds no question, no answer and no line of your work. Which model is kept where the program was told one. It stays in `~/.routes/work` and `~/.routes/did.jsonl`, and nothing sends it.
 
+**Looking back** reads the first program's own record of the talk, where that program keeps it. Routes makes no copy of it. An AI only gets it in the same folder, and only for work that you let it carry on. Keys are blanked, as far as they can be recognised.
+
 ## Rehearse it
 
 ```sh by-hand

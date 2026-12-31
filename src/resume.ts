@@ -1,6 +1,6 @@
 // Going on with work that an AI had to leave: who can take it, the owner's yes, and handing it over. `routes heard` acts on what a program told,
 // and `routes resume` does the same when its owner comes back. The next AI gets a page in the project's own folder, and nothing by any other way.
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { chmodSync, existsSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -19,7 +19,7 @@ import { clock, judge, perform, plain, plan, tiersOf, type Ctx } from "./run.ts"
 import { quiet } from "./quiet.ts";
 import { copy, since, tooWide, type Copy } from "./safe.ts";
 import { pen, wrap, type Look } from "./say.ts";
-import { askHere, tell, tellAway, telling } from "./tell.ts";
+import { askAway, askHere, tell, tellAway, telling } from "./tell.ts";
 import { count, event, expect, forget, lately, note, results, times, work, type Work } from "./work.ts";
 import { background, close, hold, others, stands } from "./writer.ts";
 
@@ -64,7 +64,7 @@ export const why = (h: Left) => ({ limit: "has run out", pay: "asks for payment"
 const aside = (s: string) => /\?$/.test(s) ? `Not known from here, and nothing waits for it. Look if it matters to you: ${s}` : s;
 const cli = () => join(dirname(realpathSync(fileURLToPath(import.meta.url))), `cli.${import.meta.url.endsWith(".ts") ? "ts" : "js"}`), quote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
 /** A terminal window of the owner's own, with the next AI in it. On a Mac a .command file opens in whichever terminal they use, and needs no permission to control it. */
-function openWindow(h: Left, o: Option): boolean {
+export function startNext(h: Left, o: Pick<Option, "program" | "name">): boolean {
   const f = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "handovers", `${h.id}.command`), line = `${quote(process.execPath)} ${quote(cli())} resume ${h.id} --yes --with ${o.program}`;
   writeFileSync(f, `#!/bin/sh\ncd ${quote(h.cwd)} || exit 1\nclear\n${line}\n`, { mode: 0o700 }); chmodSync(f, 0o700);
   const go = process.env.ROUTES_OPEN ? [process.env.ROUTES_OPEN, f] : process.platform === "darwin" ? ["open", f] : has("x-terminal-emulator") && process.env.DISPLAY ? ["x-terminal-emulator", "-e", f] : undefined; if (!go || !(go[0]!.includes("/") || has(go[0]!))) return false; spawn(go[0]!, go.slice(1), { detached: true, stdio: "ignore" }).on("error", () => {}).unref(); return true;
@@ -85,14 +85,23 @@ export async function act(id: string, x: Ctx): Promise<void> {
   if (rules.when === "go" && c.first && isOurs(c.first.program) && !still && handovers().filter((y) => y.cwd === h.cwd && y.state === "taken" && Date.now() - Date.parse(y.taken_at ?? y.at) < 36e5).length < 3) { await goAlone(h, rules, x); return; }
   const free = alone(h.program); if (!free) return; began(h, first); event(h.id, "asked", { say: "on the screen" });
   try {
-    if (t.away) void tellAway(t.away, title, `${where} You are asked on your computer ${c.first ? `whether ${first.name} may go on` : "which may go on"}.`);
+    // On the phone only what could go on with nobody at the computer, within the company's rules, and never what costs more.
+    const far = t.away && t.answer ? c.pick.filter((o) => !o.way?.pays && !still && couldAlone(x.routes(), h, rules, x.mine).has(o.program)).slice(0, 2) : [], stop = new AbortController();
+    if (t.away && !far.length) void tellAway(t.away, title, `${where} You are asked on your computer ${c.first ? `whether ${first.name} may go on` : "which may go on"}.`);
     const two = c.first ? [first] : c.pick.slice(0, 2), press = two.map((o) => two.length === 1 ? "Go on" : o.name), more = [first.way?.pays ? `That is paid by use, and up to ${usd(first.way.pays.most)} is left of your limit.` : "", c.first && first.caution ? aside(first.caution) : "", c.first ? "" : `${c.why}${c.pick.length > 2 ? ` More: ${c.pick.slice(2).map((o) => o.name).join(", ")}, with routes resume.` : ""}`, still ? `${nameOf(h.program)} keeps its work in the background, so you are asked whether it has stopped. The files are copied so that you can go back.` : !h.proc?.shared && plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files, and the files are copied so that you can go back.` : "The files are copied first, so that you can go back.", note_.trim()].filter(Boolean);
-    const said = t.here ? await askHere("Routes", `${title}. ${where}\n\n${c.first ? `Go on with ${first.name}?` : "Which should go on?"}\n\n${more.join("\n\n")}`, press as [string]) : undefined;
-    if (said === false) { event(h.id, "no"); changeHandover(id, (y) => { y.state = "left"; }); return; }
-    if (said && openWindow(h, two[press.indexOf(said)] ?? first)) return;
+    const watch = setInterval(() => { if (handover(id)?.state !== "waiting") stop.abort(); }, 1500);
+    const here = t.here ? askHere("Routes", `${title}. ${where}\n\n${c.first ? `Go on with ${first.name}?` : "Which should go on?"}\n\n${more.join("\n\n")}`, press as [string], 60, stop.signal).then((y) => y === undefined ? undefined : { y, on: "here" as const }) : Promise.resolve(undefined), away = far.length ? askAway(t.away!, title, `${where} ${far.length > 1 ? "Which should go on" : `Go on with ${far[0]!.name}`}? Nobody need be at the computer. It ${t.answer === "change" ? "may change files, which are copied first" : "may only read"}.`, far.map((o) => o.name), { stop: stop.signal }).then((y) => y === undefined ? undefined : { y, on: "phone" as const }) : Promise.resolve(undefined);
+    // The first real answer counts, from wherever it comes. The other question is taken away.
+    const got = await new Promise<{ y: string | false; on: "here" | "phone" } | undefined>((done) => { let n = 0; for (const p of [here, away]) void p.catch(() => undefined).then((a) => { if (a) done(a); else if (++n === 2) done(undefined); }); }); clearInterval(watch); stop.abort(); const said = got?.y;
+    if (handover(id)?.state !== "waiting") return;
+    if (got?.on === "phone" && said) { const o = far.find((y) => y.name === said)!; event(h.id, "yes", { say: "on your phone" }); await goAlone(h, { ...rules, next: [{ program: o.program }], credits: {}, may: t.answer! }, x); return; }
+    if (said === false) { event(h.id, "no", got!.on === "phone" ? { say: "on your phone" } : {}); changeHandover(id, (y) => { y.state = "left"; }); return; }
+    if (said && startNext(h, two[press.indexOf(said)] ?? first)) return;
     await tell(title, `${where} To go on${c.first ? ` with ${first.name}` : ""}: routes resume`, { here: t.here });
   } finally { free(); }
 }
+/** The programs that could go on with nobody at the computer, as far as rules and limits are known. */
+const couldAlone = (r: Routes, h: Left, rules: Rules, mine: Mine) => new Set(ladder(r, jobFor(r, h, rules, mine, true), fileLedger()).flatMap((g) => g.ways).filter((w) => drives(w) && !w.pays).map((w) => w.program));
 /** Begins the record, or finds it. */
 const began = (h: Left, o?: Option, alone_ = false, rehearsal = false): Work => note(h.id, (w) => { if (o) { w.to = o.program; if (o.model) w.model = o.model; } w.alone = alone_; if (!w.events.length) w.events.push({ at: h.at, what: "ran_out", who: h.program }); }, { id: h.id, folder: h.cwd, from: h.program, alone: alone_, ...(rehearsal ? { rehearsal: true as const } : {}) })!;
 interface Safe { free: () => void; copy: Copy }

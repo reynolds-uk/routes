@@ -1,6 +1,6 @@
 // The screens a person moves about in with the arrow keys. They show what the engine answers and work nothing out themselves.
 // Nothing typed or chosen here leaves the machine. What is kept, which is the plans paid for and what has been settled, is in mine.json.
-import { spawn } from "node:child_process";
+import { spawn } from "./later.ts";
 import { tierName } from "./alternatives.ts";
 import { connect, disconnect, found, listening, type Place, type Step } from "./connect.ts";
 import { add, type Found } from "./found.ts";

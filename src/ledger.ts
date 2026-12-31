@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { keep, news } from "./history.ts";
 import type { Meter, Signal } from "./signals.ts";
 
 export interface Out { until: string; why: Signal["kind"]; /** The time was guessed, because none was said. */ guessed?: true }
@@ -23,6 +24,6 @@ export function fileLedger(file = stateFile()): Ledger {
   return { read, change(f) {
     if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
     for (let i = 0; ; i++) { try { mkdirSync(lock); break; } catch { try { if (Date.now() - statSync(lock).mtimeMs > 5000) rmSync(lock, { recursive: true, force: true }); } catch { /* gone meanwhile */ } if (i > 400) break; nap(15); } }
-    try { const s = read(); f(s); const now = Date.now(); for (const [k, o] of Object.entries(s.out)) if (!(Date.parse(o.until) > now - 7 * 864e5)) delete s.out[k]; const part = `${file}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify(s)}\n`, { mode: 0o600 }); renameSync(part, file); } finally { rmSync(lock, { recursive: true, force: true }); }
+    let more: unknown[][] = []; try { const s = read(), was = structuredClone(s); f(s); more = news(was, s); const now = Date.now(); for (const [k, o] of Object.entries(s.out)) if (!(Date.parse(o.until) > now - 7 * 864e5)) delete s.out[k]; const part = `${file}.${process.pid}.new`; writeFileSync(part, `${JSON.stringify(s)}\n`, { mode: 0o600 }); renameSync(part, file); } finally { rmSync(lock, { recursive: true, force: true }); } keep(more, join(dirname(file), "history.jsonl"));
   } };
 }
