@@ -1,0 +1,19 @@
+name: real
+on: { push: { branches: [real-tools] }, workflow_dispatch: }
+permissions: { contents: read }
+concurrency: { group: "real-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: |
+          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code @openai/codex opencode-ai @google/gemini-cli || true
+          export PATH="/tmp/tools/node_modules/.bin:$PATH"
+          ls /tmp/tools/node_modules/.bin | head -40
+          npm view opencode-ai dist-tags --json; npm view @opencode/cli dist-tags --json || true
+          for c in "claude --version" "codex --version" "opencode --version" "gemini --version" "opencode --help" "opencode api --help" "codex --help" "codex app-server --help" "codex agents --help"; do echo "=== $c"; timeout 30 $c </dev/null 2>&1 | head -90; done
