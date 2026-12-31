@@ -216,10 +216,11 @@ else if (word === "connect" || word === "disconnect") {
   else if (rest[0]) { const live = await open(); await act(rest[0], { routes: () => live.routes, mine: await withFound(live.routes), look: { ...look, colour: false }, json: false, say, note: () => {}, file: "", dry: false, again: false }); }
 } else if (word === "resume") {
   const live = await open(); await live.settle();
-  process.exitCode = await resume(process.argv.slice(3).filter((a) => !["--yes", "--dry", "--json", "--plain"].includes(a)), { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: flags.has("--dry"), again: false, ...asking() }, flags.has("--yes"));
+  process.exitCode = await resume(process.argv.slice(3).filter((a) => !["--yes", "--dry", "--json", "--plain"].includes(a)), { routes: () => live.routes, mine: await withLeft(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: flags.has("--dry"), again: false, ...asking() }, flags.has("--yes"));
 } else if (["work", "plug", "plugs", "rehearse", "doctor"].includes(word)) {
   const words = process.argv.slice(3).filter((a) => !["--yes", "--json", "--plain"].includes(a)), quick = word === "plug" || word === "plugs" || word === "work", live = quick ? undefined : await open(); await live?.settle();
-  const x: Ctx = { routes: () => live!.routes, mine: live ? await withFound(live.routes) : { tiers: [], met: [] }, look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() };
+  const mine_ = live ? await withFound(live.routes) : { tiers: [], met: [] }; if (word === "doctor" || word === "rehearse") await askPrograms(fileLedger(), mine_.found, ["codex"]);
+  const x: Ctx = { routes: () => live!.routes, mine: mine_, look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() };
   process.exitCode = word === "work" ? await showWork(words, x) : word === "plugs" ? await plugCommand([], x) : word === "plug" ? await plugCommand(words, x) : word === "rehearse" ? await rehearse(words, x, flags.has("--yes")) : doctor(x, place(), version);
 } else if (word === "rules") {
   const file = rulesFile(process.cwd()), own = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "ROUTES.md"), short = (f: string) => f.replace(homedir(), "~");

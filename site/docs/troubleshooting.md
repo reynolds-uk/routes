@@ -60,6 +60,7 @@ Under the line it says what the program itself said. Run that program by itself 
 |---|---|
 | Whether the first has stopped can't be seen | Close it yourself, then `routes resume`, and say yes when asked. `routes connect` once more lets it say which process it is |
 | It keeps its work in the background | That is Codex or OpenCode. Type `codex agents` to see what is still going, and press `x` to stop it. In OpenCode, press Esc in its window. Then `routes resume`, and say yes when asked |
+| It is set to a model that it doesn't offer | Codex was left on an old model. In Codex, type `/model` and choose another |
 | Another AI is open in this folder | Close that one, or say that it isn't changing files |
 | Another job is at work in this folder | Wait for it. One at a time |
 | The files couldn't be copied | Read why. Say yes only if you have a copy of your own |

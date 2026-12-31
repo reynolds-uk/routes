@@ -102,3 +102,8 @@ test("whether Codex trusts the listener is read from its settings, in either way
   say(E.map((e) => `[hooks.state."/Users/a/.codex/hooks.json:${e}:0:0"]\ntrusted_hash = "sha256:x"\n`).join("\n")); assert.equal(trusted(p), 3); say(`[hooks.state]\n${E.map((e) => `"/Users/a/.codex/hooks.json:${e}:0:0" = { trusted_hash = "sha256:x" }`).join("\n")}\n`); assert.equal(trusted(p), 3);
   say(E.slice(1).map((e) => `[hooks.state."/Users/a/.codex/hooks.json:${e}:0:0"]\ntrusted_hash = "sha256:x"\n`).join("\n")); assert.equal(trusted(p), 2); say(E.map((e) => `[hooks.state."/Users/a/.codex/hooks.json:${e}:0:0"]\nenabled = true\n`).join("\n") + '[other]\ntrusted_hash = "y"\n'); assert.equal(trusted(p), 0);
 });
+test("the time to the start is counted from the last thing its owner was asked, and its own open window isn't asked about after a yes", async () => {
+  const t = (n: number) => new Date(Date.UTC(2026, 11, 31, 11, 17, n)).toISOString(), w = { events: [{ at: t(0), what: "yes" }, { at: t(50), what: "said_stopped" }, { at: t(52), what: "started" }] } as any; assert.equal(times(w).to_start, 2);
+  const d = project(), other = pretend(d); await nap(400); const h = recordLeft({ program: "claude-code", cwd: d, why: "limit", proc: { pid: 999_999, started: "x", command: "claude", shared: true } })!; put("codex", "#!/bin/sh\nexit 0\n"); const c = ctx(["y"]);
+  assert.equal(await goOn(h, rules({ next: [{ program: "codex" }] }), c.x, { yes: true }), 0, c.said.join("\n")); assert.ok(!/is open in this folder too/.test(c.said.join("\n"))); other.kill();
+});

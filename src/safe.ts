@@ -2,7 +2,7 @@
 // name of its own (refs/routes/...): no branch, no commit on yours, nothing staged, stashed or pushed. Elsewhere the files are copied to one side.
 // What can't be copied is told by name. A copy that isn't whole is never called whole.
 import { spawnSync } from "node:child_process";
-import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -34,9 +34,11 @@ function tree(top: string): { tree: string; files: number; left_out: Copy["left_
 function walk(from: string, each: (rel: string, s: ReturnType<typeof lstatSync> & object) => void, rel = ""): void { for (const n of readdirSync(join(from, rel)).sort()) { if (SKIP.has(n)) continue; const r = rel ? `${rel}/${n}` : n, s = lstatSync(join(from, r)); if (s.isDirectory()) walk(from, each, r); else if (s.isFile() || s.isSymbolicLink()) each(r, s); } }
 const put = (from: string, to: string) => { mkdirSync(dirname(to), { recursive: true }); rmSync(to, { recursive: true, force: true }); if (lstatSync(from).isSymbolicLink()) symlinkSync(readlinkSync(from), to); else copyFileSync(from, to, constants.COPYFILE_FICLONE); };
 
+/** The home folder, one above it, or the top of the disk: not a project, and far more than an AI should be let loose in without being asked. */
+export const tooWide = (cwd: string): boolean => { const real = (d: string) => { try { return realpathSync(d); } catch { return d; } }, h = real(homedir()), d = real(cwd); return d === h || h.startsWith(d.endsWith("/") ? d : `${d}/`); };
 /** Copies the files of this project. `id` names the copy. */
 export function copy(cwd: string, id: string, now = Date.now()): Copy {
-  if (!/^[\w-]+$/.test(id)) throw new Error("A copy needs a plain name"); const top = topOf(cwd);
+  if (!/^[\w-]+$/.test(id)) throw new Error("A copy needs a plain name"); if (tooWide(cwd)) return { kind: "none", files: 0, left_out: [], why: "this is your home folder or the whole disk, and not a project" }; const top = topOf(cwd);
   if (top) try {
     for (const l of run(top, ["for-each-ref", "--format=%(refname) %(creatordate:unix)", "refs/routes/"]).out.split("\n")) { const [ref, at] = l.split(" "); if (ref && now - Number(at) * 1000 > 30 * DAY) run(top, ["update-ref", "-d", ref]); }
     const t = tree(top), head = run(top, ["rev-parse", "-q", "--verify", "HEAD"]), staged = run(top, ["write-tree"]), who = { GIT_AUTHOR_NAME: "Routes", GIT_AUTHOR_EMAIL: "routes@localhost", GIT_COMMITTER_NAME: "Routes", GIT_COMMITTER_EMAIL: "routes@localhost" };

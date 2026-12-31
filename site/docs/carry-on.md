@@ -96,7 +96,7 @@ A `routes.json` can run commands, as a `package.json` can. Read one that somebod
 | Program | How | Tried by us |
 |---|---|---|
 | Claude Code | `claude -p`, on the plan it's signed in to | It starts, and says when it isn't signed in. A whole job, only with a stand-in |
-| Codex | `codex exec`, on the ChatGPT plan it's signed in to | Asked what is left, for real. A whole job, only with a stand-in |
+| Codex | `codex exec`, on the ChatGPT plan it's signed in to | It says what is left, and when it has run out, for real. A whole job, only with a stand-in |
 | OpenCode | `opencode run`, on OpenCode Go | With a stand-in, not yet for real |
 
 A model can also be named with where it runs: `program:codex` is Codex with its own usual model, `program:opencode:glm-5.4` is that model in OpenCode alone, `openrouter/z-ai/glm-5.4` is one seller alone, and `local/qwen3.6:35b` is a model on your own machine, run with Ollama.

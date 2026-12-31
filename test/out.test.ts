@@ -116,3 +116,6 @@ test("a model on the owner's own machine takes its turn, costs nothing, and step
   const b = box(); b.put("ollama", `cat > "${b.d}/ol.in"; echo "$*" > "${b.d}/ol.args"; echo "summed up"`); const x = b.run(["do", "Sum up", "--models", "local/qwen3.6:35b,glm-5.4", "--for", "me"]); assert.equal(x.stdout, "summed up\n", x.stderr); assert.equal(b.read("ol.args"), "run qwen3.6:35b\n"); assert.equal(b.read("ol.in"), "Sum up");
   assert.deepEqual(ladder(R, { ...paid, models: ["local/x", "glm-5.4"] }, memoryLedger(), T)[0]!.ways.map((w) => w.route), ["local"]); assert.equal(box().run(["do", "Sum up", "--models", "local/x", "--for", "me"]).status, 1);
 });
+test("one that ran out in the home folder is told of, and nobody is offered there", () => {
+  const b = box(); b.heard("claude-code", { ...LIMIT, cwd: b.home }); b.wait(() => /display notification/.test(b.read("told"))); assert.match(b.read("told"), /home folder and not in a project/); assert.ok(!/display dialog/.test(b.read("told"))); assert.equal(b.read("opened"), ""); assert.equal(b.records().length, 1, "it is still noted, for routes resume");
+});

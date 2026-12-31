@@ -10,7 +10,7 @@ import { OURS } from "../src/plugs.ts";
 import { DOES, PROMISE, WHAT } from "../src/say.ts";
 import { TOOLS } from "../src/tools.ts";
 import { Routes } from "../src/index.ts";
-import { KNOWN, readmeTable } from "../tools/works.ts";
+import { HANDED, KNOWN, readmeTable } from "../tools/works.ts";
 import { build } from "../tools/site.ts";
 
 const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), flat = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/[*_`#>]/g, "").replace(/\s+/g, " "), pkg = JSON.parse(read("package.json"));
@@ -47,8 +47,9 @@ test("what it does, and how the next one is chosen, are the same on the first pa
 });
 test("what has been seen to work is said once, and fits what the program can do", () => {
   assert.deepEqual(KNOWN.tools.map((t) => t.id), OURS.map((p) => p.id)); for (const t of KNOWN.tools) { const p = OURS.find((x) => x.id === t.id)!; assert.equal(t.name, p.name); assert.equal(t.stops === "person", p.stop === "person", t.id); assert.equal(t.left === "no", !p.tells?.includes("left") && !p.left, t.id); assert.equal(t.ran_out === "no", !p.tells?.includes("ran_out"), t.id); assert.ok(t.tried! <= reg.built.slice(0, 10)); for (const [k] of KNOWN.parts) assert.ok(t[k]! in KNOWN.levels, `${t.id} ${k}`); }
-  assert.ok(read("README.md").includes(readmeTable()), "node tools/build.ts --ours writes it"); const real = KNOWN.tools.some((t) => KNOWN.parts.every(([k]) => t[k] === "real"));
-  for (const t of [read("README.md"), page("works-with/index.html"), page("works-with.md"), page("index.html"), page("docs/index.html"), page("docs/about/index.html")]) assert.equal(/No handover between two real accounts has been seen yet/.test(flat(t)), !real);
+  assert.ok(read("README.md").includes(readmeTable()), "node tools/build.ts --ours writes it");
+  // The first handover between two real accounts, in the same words wherever it is spoken of, and nowhere said to be still to come.
+  for (const t of [read("README.md"), page("works-with/index.html"), page("works-with.md"), page("index.html"), page("docs/index.html"), page("docs/about/index.html")]) { assert.ok(flat(t).includes(HANDED), HANDED); assert.ok(!/No handover between two real accounts/i.test(flat(t))); }
 });
 test("who can take work now is one answer, under one name, in every place, and its maker is named", () => {
   const eg = JSON.parse(/```json\n([\s\S]*?)```/.exec(read("site/docs/now.md"))![1]!), schema = JSON.parse(read("schema/now.schema.json")), cans = schema.$defs.worker.properties.can.enum as string[]; assert.deepEqual(JSON.parse(page("schema/now.json")), schema);

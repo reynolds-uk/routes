@@ -82,13 +82,13 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 <!-- tools -->
 | Tool | Says it has run out | Says what is left | Goes on from a note | Stops cleanly |
 |---|---|---|---|---|
-| Claude Code | Seen, real program | Seen for real | Seen, real program | Seen, real program |
-| Codex | Stand-in only | Seen for real | Stand-in only | Stand-in only |
+| Claude Code | Seen, real program | Seen for real | Seen for real | Seen, real program |
+| Codex | Seen for real | Seen for real | Stand-in only | Stand-in only |
 | OpenCode | Stand-in only | Not built | Stand-in only | You do it |
 | Your own | Any tool that does these four things can join |  |  |  |
 <!-- /tools -->
 
-**No handover between two real accounts has been seen yet.** [Tool by tool](https://routes.sh/works-with/).
+**One handover between two real accounts has been seen, on 31st December 2026.** Codex met the limit of its plan before it could begin a one-line job, its owner said yes on the screen, and Claude Code did the job from the note. [Tool by tool](https://routes.sh/works-with/).
 
 ## No tool is preferred
 

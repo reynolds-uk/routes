@@ -32,7 +32,7 @@ export const lately = (cwd: string, now = Date.now()): string[] => { const d = r
 
 export const when = (w: Work, what: What) => { const e = [...w.events].reverse().find((x) => x.what === what); return e ? Date.parse(e.at) : undefined; };
 /** The two times that matter: from the yes to the start, and from the start to the first thing it did. Only what was seen. */
-export const times = (w: Work) => { const go = when(w, "yes") ?? when(w, "ran_out"), start = when(w, "started"), first = when(w, "working"); return { ...(go !== undefined && start !== undefined && start >= go ? { to_start: Math.round((start - go) / 100) / 10 } : {}), ...(start !== undefined && first !== undefined && first >= start ? { to_work: Math.round((first - start) / 100) / 10 } : {}) }; };
+export const times = (w: Work) => { const go = when(w, "said_stopped") ?? when(w, "yes") ?? when(w, "ran_out"), start = when(w, "started"), first = when(w, "working"); return { ...(go !== undefined && start !== undefined && start >= go ? { to_start: Math.round((start - go) / 100) / 10 } : {}), ...(start !== undefined && first !== undefined && first >= start ? { to_work: Math.round((first - start) / 100) / 10 } : {}) }; };
 export const count = (s: Since | undefined) => s && { changed: s.changed.length, added: s.added.length, gone: s.gone.slice(0, 50) };
 /** How each program has done here, by the owner's own check and nothing else. Rehearsals don't count. */
 export function results(all = works()): Record<string, { passed: number; of: number }> { const out: Record<string, { passed: number; of: number }> = {}; for (const w of all) if (w.check && w.to && !w.rehearsal) { const r = out[w.to] ??= { passed: 0, of: 0 }; if (r.of < 10) { r.of++; if (w.check.passed) r.passed++; } } return out; }

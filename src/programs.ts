@@ -1,12 +1,13 @@
 // Runs a job in the AI programs already on this machine, each signed in by its owner, and reads from what they print whether it worked,
 // what is left, and why it stopped. The task goes from its file to the program. It isn't kept, and goes nowhere else.
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Trouble, type Hand, type Way } from "./carry.ts";
 import { costOf, nextMonth, usd, type Tokens } from "./credits.ts";
+import type { State } from "./ledger.ts";
 import { fill, has, isOurs, OURS, ownServer, plugs } from "./plugs.ts";
 import { goesOn, mayUse, meters, signal, type Meter, type Signal } from "./signals.ts";
 
@@ -74,13 +75,20 @@ export const codexLeft = async (path?: string, ms?: number): Promise<Meter[]> =>
 /** Ends a program that was only asked something, with whatever it started, and lets go of what it was saying. */
 const shut = (p: ReturnType<typeof spawn>) => { try { if (p.pid && process.platform !== "win32" && p.exitCode === null) process.kill(-p.pid, "SIGTERM"); else p.kill(); } catch { p.kill(); } p.stdout?.destroy(); };
 /** What a program says of its own account. `on`: it can go on past the plan for money. `size`: its own word for the size of the plan. */
-export interface Told { meters: Meter[]; may?: boolean; on?: boolean; size?: string }
+export interface Told { meters: Meter[]; may?: boolean; on?: boolean; size?: string; /** The model it is set to, when that isn't among those it offers for this account. Empty: it was asked, and all is well. */ odd_model?: string }
+/** The model Codex is set to in its own settings, if its owner chose one and it goes to OpenAI. Only that line is used. */
+export function codexModel(home = process.env.CODEX_HOME ?? join(homedir(), ".codex")): string | undefined { let t = ""; try { t = readFileSync(join(home, "config.toml"), "utf8"); } catch { return undefined; } const top = t.split(/^\s*\[/m)[0]!, word = (k: string) => new RegExp(`^\\s*${k}\\s*=\\s*["']([^"'\\n]+)["']`, "m").exec(top)?.[1]; return word("model_provider") && word("model_provider") !== "openai" || word("profile") || word("openai_base_url") ? undefined : word("model"); }
+/** The same, when Codex has said that it doesn't offer it, and it hasn't been changed since. */
+export const oddModel = (s: State | undefined): string | undefined => { const m = s?.told?.["openai-chatgpt"]?.odd_model; return m && m === codexModel() ? m : undefined; };
 /** What Codex says of the plan it is signed in to: what is left, whether it may be used now, whether bought credits are held, and the size of the plan. */
 export function codexSays(path = process.env.PATH ?? "", ms = 8000): Promise<Told> {
   return new Promise((done) => {
-    const p = spawn("codex", ["app-server"], { env: { ...process.env, PATH: path }, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" }), send = (m: object) => p.stdin.write(`${JSON.stringify(m)}\n`), end = (m: Meter[], r?: any) => { clearTimeout(t); shut(p); const may = mayUse(r), on = goesOn(r), size = (r?.rateLimitsByLimitId?.codex ?? r?.rateLimits)?.planType; done({ meters: m, ...(may === undefined ? {} : { may }), ...(on === undefined ? {} : { on }), ...(typeof size === "string" ? { size } : {}) }); }, t = setTimeout(() => end([]), ms);
-    p.on("error", () => end([])); p.on("close", () => end([])); p.stdin.on("error", () => {});
-    createInterface({ input: p.stdout }).on("line", (l) => { const m = parse(l); if (m?.id === 1) { send({ method: "initialized", params: {} }); send({ method: "account/rateLimits/read", id: 2 }); } else if (m?.id === 2) end(meters(m.result ?? {}), m.result); });
+    const p = spawn("codex", ["app-server"], { env: { ...process.env, PATH: path }, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" }), send = (m: object) => p.stdin.write(`${JSON.stringify(m)}\n`), set = codexModel(), end = (m: Meter[], r?: any, odd?: string) => { clearTimeout(t); shut(p); const may = mayUse(r), on = goesOn(r), size = (r?.rateLimitsByLimitId?.codex ?? r?.rateLimits)?.planType; done({ meters: m, ...(may === undefined ? {} : { may }), ...(on === undefined ? {} : { on }), ...(typeof size === "string" ? { size } : {}), ...(odd === undefined ? {} : { odd_model: odd }) }); };
+    let got: any, t = setTimeout(() => end([]), ms);
+    p.on("error", () => end([])); p.on("close", () => end(got ? meters(got) : [], got)); p.stdin.on("error", () => {});
+    // The list of models is asked for only when one was chosen. If it doesn't come soon, the rest is told without it.
+    createInterface({ input: p.stdout }).on("line", (l) => { const m = parse(l); if (m?.id === 1) { send({ method: "initialized", params: {} }); send({ method: "account/rateLimits/read", id: 2 }); } else if (m?.id === 2) { got = m.result ?? {}; if (!set) return end(meters(got), m.result); clearTimeout(t); t = setTimeout(() => end(meters(got), got), Math.min(ms, 3000)); send({ method: "model/list", id: 3, params: { includeHidden: true, limit: 500 } }); }
+      else if (m?.id === 3 && got) { const l = m.result?.data; end(meters(got), got, Array.isArray(l) && l.length && !m.result.nextCursor ? l.some((y: any) => y?.model === set || y?.id === set) ? "" : set : undefined); } });
     send({ method: "initialize", id: 1, params: { clientInfo: { name: "routes", title: "Routes", version: "1" } } });
   });
 }

@@ -11,7 +11,7 @@ import { ladder, noteLeft } from "../src/carry.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { memoryLedger, type State } from "../src/ledger.ts";
 import { whoCan, nowLines, type Now } from "../src/now.ts";
-import { codexSays } from "../src/programs.ts";
+import { codexModel, codexSays, oddModel } from "../src/programs.ts";
 import { DEFAULT } from "../src/rules.ts";
 import { check } from "../src/schema.ts";
 import { mayUse } from "../src/signals.ts";
@@ -75,4 +75,16 @@ test("in a script it ends with 0, 3 or 2, prints only the answer, and starts not
   x = run(bad, "now", "codex", "--may-spend"); assert.equal(x.status, 3); assert.match(x.stdout, /says it can't be used just now/); x = run(good, "now", "--json"); assert.equal(x.status, 3, "a setting nobody has vouched for"); assert.equal(JSON.parse(x.stdout).workers[0].can, "check");
   x = run(good, "now", "nonsense"); assert.equal(x.status, 2); assert.equal(x.stdout, ""); assert.match(x.stderr, /isn't a program Routes knows/); assert.equal(run(good, "now", "claude", "--json").status, 3);
   const t = JSON.parse(run(good, "who_can_work", "program=codex", "may_spend_more=true").stdout); assert.equal(t.pick, undefined); assert.equal(t.workers[0].can, "yes"); assert.equal(t.routes_now, 1);
+});
+test("a program set to a model it doesn't offer isn't called able to work, until its owner has chosen another", async () => {
+  const d = mkdtempSync(join(tmpdir(), "routes-model-")), bin = join(d, "bin"), cfg = join(d, "codex"); mkdirSync(bin); mkdirSync(cfg); const set = (t: string) => writeFileSync(join(cfg, "config.toml"), t), was = process.env.CODEX_HOME; process.env.CODEX_HOME = cfg;
+  const codex = (list?: object) => { writeFileSync(join(bin, "codex"), `#!/bin/sh\nwhile read -r l; do case "$l" in *initialize\\"*) echo '{"id":1,"result":{}}';; *rateLimits*) echo '${JSON.stringify({ id: 2, result: { ordinaryUsageAllowed: true, rateLimits: { primary: { usedPercent: 3, windowDurationMins: 300, resetsAt: 1999999999 } } } })}';; *model/list*) ${list ? `echo '${JSON.stringify({ id: 3, result: list })}'` : ":"};; esac; done\n`); chmodSync(join(bin, "codex"), 0o755); }, ask = () => codexSays(`${bin}:/usr/bin:/bin`, 900);
+  try {
+    const l = { data: [{ id: "gpt-6.2-sol", model: "gpt-6.2-sol", hidden: false }, { id: "old", model: "old", hidden: true }], nextCursor: null }; codex(l);
+    assert.equal(codexModel(), undefined); assert.equal((await ask()).odd_model, undefined, "nothing chosen, nothing to say");
+    set('model = "gone"\n[profiles.x]\nmodel = "old"\n'); assert.equal(codexModel(), "gone"); const x = await ask(); assert.equal(x.odd_model, "gone"); assert.equal(x.may, true); assert.equal(x.meters.length, 1);
+    const s = { version: 1, out: {}, left: {}, seen: {}, kinds: {}, spent: {}, told: { "openai-chatgpt": { odd_model: "gone", at: new Date().toISOString() } } } as any; assert.equal(oddModel(s), "gone"); set('model = "gpt-6.2-sol"'); assert.equal(oddModel(s), undefined, "changed since"); assert.equal((await ask()).odd_model, "");
+    set('model = "old"'); assert.equal((await ask()).odd_model, "", "one hidden from the list is still offered"); set('model = "gone"\nmodel_provider = "mine"'); assert.equal(codexModel(), undefined, "another provider has models of its own"); set('[a]\nmodel = "gone"'); assert.equal(codexModel(), undefined);
+    set('model = "gone"'); for (const y of [undefined, { data: [] }, { data: l.data, nextCursor: "more" }]) { codex(y); const z = await ask(); assert.equal(z.odd_model, undefined, "no word is no fault"); assert.equal(z.meters.length, 1, "and the rest is still told"); }
+  } finally { if (was === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = was; }
 });

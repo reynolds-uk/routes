@@ -12,10 +12,10 @@ import type { Routes } from "./index.ts";
 import { fileLedger, type State } from "./ledger.ts";
 import type { Mine } from "./mine.ts";
 import { fill, isOurs, OURS, ownServer, plug, SHARED, plugs, has as onPath, without } from "./plugs.ts";
-import { drives } from "./programs.ts";
+import { drives, oddModel } from "./programs.ts";
 import { nameOf, rulesFor, type Rules } from "./rules.ts";
 import { clock, judge, perform, plain, plan, tiersOf, type Ctx } from "./run.ts";
-import { copy, since, type Copy } from "./safe.ts";
+import { copy, since, tooWide, type Copy } from "./safe.ts";
 import { pen, wrap, type Look } from "./say.ts";
 import { askHere, tell, tellAway, telling } from "./tell.ts";
 import { count, event, expect, forget, lately, note, results, times, work, type Work } from "./work.ts";
@@ -37,11 +37,11 @@ const jobFor = (r: Routes, h: Left, rules: Rules, mine: Mine, alone: boolean): J
 const modelFor = (r: Routes, x: { route: string; model: string; program: string }) => { const id = r.one(x.route, { model: x.model })?.model_id ?? x.model.split("/").pop()!; return x.program === "opencode" ? `${x.route.split("/")[0]}/${id}` : id; };
 /** Who could go on, in the order the owner gave, with what is already paid for first. */
 export function options(r: Routes, h: Left, rules: Rules, mine: Mine, s: State, now = Date.now()): Option[] {
-  const job = jobFor(r, h, rules, mine, false), theirs = (m: string): Option | undefined => { const x = /^program:([\w-]+)(?::(.+))?$/.exec(m); if (!x || isOurs(x[1]!)) return undefined; return { program: x[1]!, name: `${nameOf(x[1]!)}${x[2] ? ` with ${x[2]}` : ""}`, ...(x[2] ? { model: x[2] } : {}), unsure: true }; };
+  const odd = oddModel(s), job = jobFor(r, h, rules, mine, false), theirs = (m: string): Option | undefined => { const x = /^program:([\w-]+)(?::(.+))?$/.exec(m); if (!x || isOurs(x[1]!)) return undefined; return { program: x[1]!, name: `${nameOf(x[1]!)}${x[2] ? ` with ${x[2]}` : ""}`, ...(x[2] ? { model: x[2] } : {}), unsure: true }; };
   const all = models(rules, h, mine).flatMap((m): Option[] => { const own = theirs(m); return own ? [own] : ladder(r, { ...job, models: [m] }, { read: () => s, change: () => {} }, now).flatMap((g): Option[] => [
     ...g.ways.filter((w) => drives(w) && w.program !== "local").map((w): Option => ({ program: w.program, way: w, name: `${nameOf(w.program)}${w.ask_for ? ` with ${w.model.split("/").pop()}` : ""}${w.pays ? `, by credit at ${w.name.replace(/, by credit$/, "")}` : ""}`, ...(w.ask_for ? { model: w.program === "opencode" ? `${w.pays?.seller ?? w.plan}/${w.ask_for}` : w.ask_for } : {}) })),
     ...g.shut.filter((x) => x.program === "opencode" && !x.route.includes("/") ? has("opencode") : drives(x)).map((x): Option => !x.route.includes("/") ? { program: "opencode", name: "OpenCode with its own usual model", unsure: true } : { program: x.program, name: `${nameOf(x.program)}${/usual model$/.test(x.model) ? "" : ` with ${x.model.split("/").pop()}`}`, ...(/usual model$/.test(x.model) ? {} : { model: modelFor(r, x) }), ...(x.unsure ? { caution: x.settle && r.registry.needs[x.settle]?.say ? `Make sure of this first. ${r.registry.needs[x.settle]!.say}` : x.why } : { shut: x.why, ...(x.until ? { until: x.until } : {}) }) }),
-  ]); }).map((o): Option => !has(CMD(o.program)) ? { ...o, shut: "It isn't on this machine." } : o);
+  ]); }).map((o): Option => !has(CMD(o.program)) ? { ...o, shut: "It isn't on this machine." } : odd && o.program === "codex" && !o.model && !o.shut ? { ...o, shut: `It is set to ${odd}, which it doesn't offer on this account. In Codex, type /model and choose another.` } : o);
   const open = all.filter((o) => !o.shut); return [...open.filter((o) => !o.way?.pays), ...open.filter((o) => o.way?.pays), ...all.filter((o) => o.shut)].filter((o, i, l) => l.findIndex((y) => y.name === o.name) === i);
 }
 const nobody = { program: "", id: "", at: "", cwd: "", why: "limit", state: "waiting" } as Left;
@@ -57,6 +57,8 @@ export function choice(r: Routes, h: Left, rules: Rules, mine: Mine, s: State): 
   return { all, pick, ...(pick[0] && (rules.next.length || by || pick.length === 1) ? { first: pick[0] } : {}), why: rules.next.length ? "It is the first in your rules that is open." : pick.length === 1 ? "It is the only other one open here." : by ? `By your own results: ${by}.` : "Your rules don't say which, and there isn't enough to go by yet, so you pick." };
 }
 export const why = (h: Left) => ({ limit: "has run out", pay: "asks for payment", no_model: "no longer has the model", sign_in: "needs you to sign in again", busy: "stopped: the service is busy" } as Record<string, string>)[h.why] ?? "has stopped";
+/** What isn't known of the next AI is told, and not put as a question that nobody can answer there. */
+const aside = (s: string) => /\?$/.test(s) ? `Not known from here, and nothing waits for it. Look if it matters to you: ${s}` : s;
 const cli = () => join(dirname(realpathSync(fileURLToPath(import.meta.url))), `cli.${import.meta.url.endsWith(".ts") ? "ts" : "js"}`), quote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
 /** A terminal window of the owner's own, with the next AI in it. On a Mac a .command file opens in whichever terminal they use, and needs no permission to control it. */
 function openWindow(h: Left, o: Option): boolean {
@@ -71,6 +73,7 @@ function alone(program: string): (() => void) | undefined { const d = join(proce
 export async function act(id: string, x: Ctx): Promise<void> {
   const h = handover(id); if (!h || h.state !== "waiting") return; const { rules, unagreed } = rulesFor(h.cwd), t = telling(), title = `${nameOf(h.program)} ${why(h)}`, where = `In ${folder(h)}${h.until ? `, until ${clock(h.until)}` : ""}.`, note_ = unagreed ? " This folder has rules you haven't agreed to: routes rules" : "";
   if (["sign_in", "busy", "refused"].includes(h.why) || rules.when === "tell") { await tell(title, `${where} To go on with another: routes resume${note_}`, t); return; }
+  if (tooWide(h.cwd)) { await tell(title, `It was in your home folder and not in a project, so nobody is asked to go on there.${h.until ? ` It opens again at ${clock(h.until)}.` : ""} To go on all the same: routes resume`, t); return; }
   const c = choice(x.routes(), h, rules, x.mine, fileLedger().read()), first = c.first ?? c.pick[0];
   if (!first) { const o = c.all[0]; await tell(title, `${where} Nothing else you allow is open${o?.shut ? `. ${o.name}: ${o.shut}` : "."}${note_}`, t); return; }
   // By itself only where it is settled who goes on. Where it isn't, going on by itself would be our choice, not theirs.
@@ -79,7 +82,7 @@ export async function act(id: string, x: Ctx): Promise<void> {
   const free = alone(h.program); if (!free) return; began(h, first); event(h.id, "asked", { say: "on the screen" });
   try {
     if (t.away) void tellAway(t.away, title, `${where} You are asked on your computer ${c.first ? `whether ${first.name} may go on` : "which may go on"}.`);
-    const two = c.first ? [first] : c.pick.slice(0, 2), press = two.map((o) => two.length === 1 ? "Go on" : o.name), more = [first.way?.pays ? `That is paid by use, and up to ${usd(first.way.pays.most)} is left of your limit.` : "", c.first ? first.caution ?? "" : "", c.first ? "" : `${c.why}${c.pick.length > 2 ? ` More: ${c.pick.slice(2).map((o) => o.name).join(", ")}, with routes resume.` : ""}`, h.proc?.shared ? `${nameOf(h.program)} keeps its work in the background, so you are asked whether it has stopped. The files are copied so that you can go back.` : plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files, and the files are copied so that you can go back.` : "The files are copied first, so that you can go back.", note_.trim()].filter(Boolean);
+    const two = c.first ? [first] : c.pick.slice(0, 2), press = two.map((o) => two.length === 1 ? "Go on" : o.name), more = [first.way?.pays ? `That is paid by use, and up to ${usd(first.way.pays.most)} is left of your limit.` : "", c.first && first.caution ? aside(first.caution) : "", c.first ? "" : `${c.why}${c.pick.length > 2 ? ` More: ${c.pick.slice(2).map((o) => o.name).join(", ")}, with routes resume.` : ""}`, h.proc?.shared ? `${nameOf(h.program)} keeps its work in the background, so you are asked whether it has stopped. The files are copied so that you can go back.` : plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files, and the files are copied so that you can go back.` : "The files are copied first, so that you can go back.", note_.trim()].filter(Boolean);
     const said = t.here ? await askHere("Routes", `${title}. ${where}\n\n${c.first ? `Go on with ${first.name}?` : "Which should go on?"}\n\n${more.join("\n\n")}`, press as [string]) : undefined;
     if (said === false) { event(h.id, "no"); changeHandover(id, (y) => { y.state = "left"; }); return; }
     if (said && openWindow(h, two[press.indexOf(said)] ?? first)) return;
@@ -93,7 +96,7 @@ interface Safe { free: () => void; copy: Copy }
  *  Each is looked up, not supposed. What can't be shown is put to the person, and with nobody there it doesn't go on. */
 async function makeSafe(h: Left, o: Pick<Option, "program" | "name">, x: Ctx, say: (s: string) => void): Promise<Safe | string> {
   const first = nameOf(h.program), ask = async (q: string) => !!x.ask && (await x.ask(`\n  ${wrap(q, x.look.width - 2, "  ")} [y/n] `)).trim().toLowerCase().startsWith("y"), no = (s: string) => { event(h.id, "refused", { say: s }); return s; };
-  const s = stands(h.proc);
+  const s = stands(h.proc); let told = false;
   if (s.is === "gone") event(h.id, "found_stopped", { who: h.program });
   else if (s.is === "open" && plug(h.program)?.stop === "close") {
     const c = await close(s.proc, h.cwd); if (!c.closed) return no(`${first} is still open, and it couldn't be closed from here. Close it yourself, then: routes resume ${h.id}`);
@@ -101,16 +104,17 @@ async function makeSafe(h: Left, o: Pick<Option, "program" | "name">, x: Ctx, sa
     if (c.left.length) { const l = `${first} left ${c.left.length === 1 ? "something" : `${c.left.length} things`} running that it had started: ${c.left.map((p) => p.command.slice(0, 80)).join("; ")}.`; if (!await ask(`${l} Is that all right to leave running?`)) return no(`${l} It may still change files here, so nothing went on.`); }
   } else {
     const l = s.is === "unknown" && s.background ? `${first} keeps its work in the background, so closing its window doesn't stop it, and Routes never closes what its other windows share. To stop a task that is still going: ${SHARED[h.program]?.stop ?? "stop it there"}.` : s.is === "open" ? `${first} is still open. Routes doesn't close it, because it may be at work elsewhere too.` : `Whether ${first} has stopped can't be seen from here.`;
-    if (!await ask(`${l} Has it stopped working in this folder?`)) return no(`${l} Two AIs must not change the same files, so nothing went on.`); event(h.id, "said_stopped", { who: h.program });
+    if (!await ask(`${l} Has it stopped working in this folder?`)) return no(`${l} Two AIs must not change the same files, so nothing went on.`); told = true; event(h.id, "said_stopped", { who: h.program });
   }
-  const near = others(h.cwd, plugs().map((p) => p.command), h.proc ? [h.proc] : []);
+  // Where its owner has just said that the first has stopped here, a window of its that is still open isn't asked about a second time.
+  const near = others(h.cwd, plugs().map((p) => p.command).filter((c) => !(told && c === CMD(h.program))), h.proc ? [h.proc] : []);
   if (!near || near.length) { const l = near ? `${[...new Set(near.map((p) => plugs().find((y) => y.command === p.command)?.name ?? p.command))].join(" and ")} is open in this folder too (process ${near.map((p) => p.pid).join(", ")}).` : "Whether another AI is at work here can't be seen on this machine."; if (!await ask(`${l} It must not change files while ${o.name} does. Go on?`)) return no(`${l} Nothing went on.`); }
   // One that works in the background has no window here to be seen by. What it told of its work in the last few minutes is all there is to go by.
   const hid = background(lately(h.cwd).filter((p) => p !== h.program).map((p) => CMD(p))); if (hid.length) { const l = `${hid.map((c) => plugs().find((y) => y.command === c)?.name ?? c).join(" and ")} worked in this folder in the last few minutes, and may still be at it in the background.`; if (!await ask(`${l} Has it stopped?`)) return no(`${l} Two AIs must not change the same files, so nothing went on.`); }
   const own = hold(h.cwd, o.program, h.id); if ("held" in own) return no(`${own.held.program && own.held.program !== "routes" ? nameOf(own.held.program) : "Another job"} is at work in ${own.held.folder || "this folder"} already. One at a time.`);
   const c = copy(h.cwd, h.id); note(h.id, (w) => { w.copy = c; });
   if (c.kind === "none") { event(h.id, "not_copied", { say: c.why ?? "" }); if (!await ask(`The files couldn't be copied first: ${c.why}. If it goes wrong, Routes can't put them back. Go on all the same?`)) { own.free(); return no(`The files couldn't be copied first: ${c.why}. So nothing went on.`); } }
-  else { event(h.id, "copied"); say(`${c.files} file${c.files === 1 ? " is" : "s are"} copied, ${c.kind === "git" ? "inside this project's own git" : "to one side"}.${c.left_out.length ? ` Not in the copy: ${c.left_out.slice(0, 6).map((l) => `${l.name} (${l.why})`).join(", ")}${c.left_out.length > 6 ? ` and ${c.left_out.length - 6} more` : ""}.` : ""}`); }
+  else { event(h.id, "copied"); say(!c.files && !c.left_out.length ? "There are no files here yet, so there was nothing to copy." : `${c.files} file${c.files === 1 ? " is" : "s are"} copied, ${c.kind === "git" ? "inside this project's own git" : "to one side"}.${c.left_out.length ? ` Not in the copy: ${c.left_out.slice(0, 6).map((l) => `${l.name} (${l.why})`).join(", ")}${c.left_out.length > 6 ? ` and ${c.left_out.length - 6} more` : ""}.` : ""}`); }
   return { free: own.free, copy: c };
 }
 /** Afterwards: what is different, and the owner's own check. */
@@ -120,6 +124,7 @@ async function lookAfter(h: Left, s: Safe, check: string | undefined, checked?: 
 }
 /** With nobody there. The same engine as `routes run`: the same rules, limits and check, and the next way when one shuts. */
 async function goAlone(h: Left, rules: Rules, x: Ctx): Promise<number> {
+  if (tooWide(h.cwd)) { x.note("  This is your home folder or the whole disk, and not a project. With nobody there, nothing goes on here."); return 1; }
   const said: string[] = [], log: string[] = [], where = `In ${folder(h)}.`, c = choice(x.routes(), h, rules, x.mine, fileLedger().read()), to = c.pick.find((o) => isOurs(o.program)); let by = "", with_ = "", why_ = "", good: boolean | undefined;
   if (!to) { await tell("Nothing you allow is open", `${where} ${nameOf(h.program)} ${why(h)}. To go on yourself: routes resume`); return 75; }
   began(h, to, true); const safe = await makeSafe(h, to, { ...x, ask: undefined as any }, (s) => log.push(s));
@@ -152,7 +157,7 @@ export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wan
   x.note(""); line(`${m.rehearsal ? "For this rehearsal, " : ""}${nameOf(h.program)} ${why(h)} in ${folder(h)}${h.until && Date.parse(h.until) > Date.now() ? `. It opens again at ${clock(h.until)}` : ""}.`);
   if (!pick.length) { x.note(`\n  Nothing else can go on now.${all.length ? `\n${all.map((y) => `  ${y.name}: ${y.shut ?? ""}${y.until ? ` Opens ${clock(y.until)}.` : ""}`).join("\n")}` : ` Sign in to ${OURS.filter((p) => p.id !== h.program).map((p) => p.name).join(" or ")}, or name what may be used: routes rules new`}\n`); return 75; }
   if (!o) { if (!x.ask) { line(`${all_.why} Say which: ${pick.map((y) => `routes resume ${h.id} --with ${CMD(y.program)}`).join(", or ")}`); return 1; } line(all_.why); const a = (await x.ask(`\n${pick.map((y, i) => `  ${i + 1}  ${y.name}`).join("\n")}\n\n  Which should go on? [1-${pick.length}, or n] `)).trim(); o = pick[Number(a) - 1]; if (!o) { x.note("  Left as it is. It waits here: routes resume"); return 1; } m = { ...m, yes: true }; }
-  if (o.caution) x.note(`  ${c.dim(wrap(o.caution, W, "  "))}`);
+  if (o.caution) line(aside(o.caution));
   if (o.unsure) line(isOurs(o.program) ? "OpenCode's own usual model may be paid by use. To be sure, name one in your rules: opencode with glm-5.4" : `${o.name} was added by you. Routes doesn't know its rules, or who pays for its use.`); if (o.way?.pays) line(`${o.name} is paid by use: ${usd(o.way.pays.row[1])} in and ${usd(o.way.pays.row[2])} out for a million tokens. In a window of its own nothing here can count or stop what it spends, so set a limit on the key at the seller too.`);
   began(h, o, false, m.rehearsal);
   if (!m.yes) { if (!x.ask) { x.note(`  ${o.name} could go on. Nobody is here to say yes: add --yes, or --alone for a job with nobody there.`); return 1; } event(h.id, "asked", { say: "at a terminal" });

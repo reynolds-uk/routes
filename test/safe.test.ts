@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { copy, putBack, since } from "../src/safe.ts";
+import { copy, putBack, since, tooWide } from "../src/safe.ts";
 import { background, caller, close, hold, isProgram, others, processes, readPs, stands } from "../src/writer.ts";
 import { isShared } from "../src/plugs.ts";
 
@@ -69,4 +69,10 @@ test("a program that works in the background isn't taken for stopped when its wi
     const it = caller(p.pid!, "codex")!; assert.equal(it.shared, true); const s = stands(it); assert.ok(s.is === "unknown" && s.background); const { shared: _s, ...older } = it; assert.equal(stands(older).is, "unknown", "a record from before this is judged by what is running"); assert.deepEqual(await close(it, d), { closed: false, left: [] }); assert.deepEqual(await close(older, d), { closed: false, left: [] }); assert.equal(p.exitCode, null);
     assert.deepEqual(others(d, ["codex"]), [], "the server isn't at work in the folder it was first started from"); assert.deepEqual(background(["codex", "claude"]), ["codex"]);
   } finally { p.kill("SIGKILL"); } await nap(100); assert.equal(stands({ pid: p.pid!, started: "x", command: "codex", shared: true }).is, "unknown", "the server gone or begun again shows nothing of the task");
+});
+test("the home folder, one above it and the whole disk aren't projects: nothing is copied there, and nobody is let loose in them", () => {
+  const h = mkdtempSync(join(tmpdir(), "routes-wide-")), was = process.env.HOME; process.env.HOME = h; try {
+    writeFileSync(join(h, "a.txt"), "a"); mkdirSync(join(h, "project")); writeFileSync(join(h, "project/b.txt"), "b"); for (const d of [h, dirname(h), "/"]) assert.equal(tooWide(d), true, d); assert.equal(tooWide(join(h, "project")), false); assert.equal(tooWide(`${h}-other`), false);
+    const c = copy(h, "wide1"); assert.equal(c.kind, "none"); assert.match(c.why!, /home folder/); assert.equal(copy(join(h, "project"), "wide2").kind, "files");
+  } finally { process.env.HOME = was; }
 });

@@ -76,7 +76,7 @@ export async function run(id: string | undefined, x: Ctx): Promise<number> {
 }
 /** Asks Codex what is left and whether it may be used now, and keeps the answer. */
 export const noteCodex = async (l: ReturnType<typeof fileLedger>) => note_(l, "openai-chatgpt", await codexSays());
-const note_ = (l: ReturnType<typeof fileLedger>, plan: string, x: Told) => { const now = Date.now(); noteLeft(l, plan, x.meters, now, x.may); if (x.on !== undefined || x.size) l.change((s) => { (s.told ??= {})[plan] = { ...(x.on === undefined ? {} : { on: x.on }), ...(x.size ? { size: x.size } : {}), at: new Date(now).toISOString() }; }); };
+const note_ = (l: ReturnType<typeof fileLedger>, plan: string, x: Told) => { const now = Date.now(); noteLeft(l, plan, x.meters, now, x.may); if (x.on !== undefined || x.size || x.odd_model !== undefined) l.change((s) => { (s.told ??= {})[plan] = { ...(x.on === undefined ? {} : { on: x.on }), ...(x.size ? { size: x.size } : {}), ...(x.odd_model ? { odd_model: x.odd_model } : {}), at: new Date(now).toISOString() }; }); };
 /** Asks the programs that are signed in here what they know of their own accounts, so that their owner needn't be asked. */
 export const askPrograms = async (l: ReturnType<typeof fileLedger>, found: Found[] = [], only?: string[]) => { const on = (by: string, id: string) => found.some((f) => f.by === by) && (!only || only.includes(id)), [codex, claude] = await Promise.all([on("Codex", "codex") ? codexSays() : undefined, on("Claude Code", "claude-code") ? claudeSays() : undefined]); if (codex) note_(l, "openai-chatgpt", codex); if (claude) note_(l, "anthropic-claude", claude); };
 const named = (m: string) => m.startsWith("program:") ? {} : { model: m };
