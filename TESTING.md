@@ -7,9 +7,9 @@ The website says **ready**, **beta** or **not yet**. This is what stands behind 
 | Claude Code | Real program, our server | Real program, real account | Real program, real account | Real program, our server |
 | Codex | Real program, real account | Real program, real account | Real program, real account | Real program, our server |
 | OpenCode | Real program, our server | Real program, our server | Real program, our server | Real program, our server |
-| GitHub Copilot | Real program, our server | Not built | Real program, our server | Real program, our server |
-| Grok Build | Real program, our server | Not built | Real program, our server | Real program, our server |
-| Hermes | Real program, our server | Not built | Real program, our server | Its owner does it |
+| GitHub Copilot | Real program, our server | Stand-in | Real program, our server | Real program, our server |
+| Grok Build | Real program, our server | Stand-in | Real program, our server | Real program, our server |
+| Hermes | Real program, our server | Stand-in | Real program, our server | Its owner does it |
 
 | Word here | What it means | On the website |
 |---|---|---|
@@ -27,11 +27,11 @@ The website says **ready**, **beta** or **not yet**. This is what stands behind 
 
 **OpenCode.** The real OpenCode 1.19.6 and 2.7.0 told Routes that they had run out, were stopped, and took half-done jobs over from a note, on Linux, with the seller's server played by ours. Version 1 waits at a limit instead of ending, and is heard all the same. Version 2 said what was left of OpenCode Go, from a Console played by ours. No real plan at its real limit has been seen. Last tried on 31st December 2026.
 
-**GitHub Copilot.** The real Copilot 1.0.129 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen. Last tried on 31st December 2026.
+**GitHub Copilot.** The real Copilot 1.0.129 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. What is left is asked by the call its makers publish: the real program answered it, and said rightly that nobody was signed in. An answer with an amount in it has only been read from a stand-in. No real plan at its real limit has been seen. Last tried on 31st December 2026.
 
-**Grok Build.** The real Grok Build 1.0.122 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. No real plan at its real limit has been seen. Last tried on 31st December 2026.
+**Grok Build.** The real Grok Build 1.0.122 told Routes that it had run out with half a job done, was closed, and Claude Code finished it from the note. It has also finished a job that Claude Code had to leave. Its company's server was played by ours, on Linux. What is left is asked with grok usage --json. The real program said that it couldn't show it on that install, so an amount has only been read from a stand-in, in the form its guide gives. No real plan at its real limit has been seen. Last tried on 31st December 2026.
 
-**Hermes.** The real Hermes 1.1.2 told Routes at the first refusal, with half a job done. Its owner typed /stop, Routes saw by itself that it had stopped, and Claude Code finished the job from the note. It has also finished a job that Claude Code had to leave. The seller's server was played by ours, on Linux. Last tried on 31st December 2026.
+**Hermes.** The real Hermes 1.1.2 told Routes at the first refusal, with half a job done. Its owner typed /stop, Routes saw by itself that it had stopped, and Claude Code finished the job from the note. It has also finished a job that Claude Code had to leave. What is left is asked with hermes usage --json: the real program said that no account was set up, and an amount has only been read from a stand-in, in the form its code gives. The seller's server was played by ours, on Linux. Last tried on 31st December 2026.
 
 ## Whole handovers
 

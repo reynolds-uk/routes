@@ -2,8 +2,8 @@
 // what is left, and why it stopped. The task goes from its file to the program. It isn't kept, and goes nowhere else.
 import { homedir, tmpdir } from "node:os";
 import { spawn, spawnSync } from "./later.ts";
-import { existsSync, readFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Trouble, type Hand, type Way } from "./carry.ts";
 import { costOf, nextMonth, usd, type Tokens } from "./credits.ts";
@@ -111,7 +111,7 @@ export function openCodeSays(path = process.env.PATH ?? "", ms = 9000): Promise<
   });
 }
 /** What Copilot says is left of its month, by the call its makers publish for their own SDK. It asks no model. https://github.com/github/copilot-sdk (its protocol file, "AccountQuotaSnapshot") */
-export function copilotSays(path = process.env.PATH ?? "", ms = 8000): Promise<Told> {
+export function copilotSays(path = process.env.PATH ?? "", ms = 4000): Promise<Told> {
   return new Promise((done) => {
     const p = spawn("copilot", ["--headless", "--no-auto-update", "--stdio"], { cwd: tmpdir(), env: { ...process.env, PATH: path, ROUTES_LISTEN: "off" }, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" }); let got = Buffer.alloc(0), over = false;
     const end = (t: Told) => { if (over) return; over = true; clearTimeout(clock); shut(p); done(t); }, clock = setTimeout(() => end({ meters: [] }), ms), body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "account.getQuota", params: {} }); p.on("error", () => end({ meters: [] })); p.on("close", () => end({ meters: [] })); p.stdin.on("error", () => {});
@@ -124,17 +124,20 @@ export function readCopilot(r: any): Told { const q = r?.quotaSnapshots; if (!q 
   const left = Number(x.remainingPercentage), on = typeof x.overageAllowedWithExhaustedQuota === "boolean" ? { on: x.overageAllowedWithExhaustedQuota } : {}; if (x.isUnlimitedEntitlement === true || typeof x.remainingPercentage !== "number" || !Number.isFinite(left)) return { meters: [], plans, ...on }; const t = Date.parse(x.resetDate ?? ""); return { meters: [{ window: "month", used: Math.min(1, Math.max(0, 1 - left / 100)), ...(Number.isNaN(t) ? {} : { resets: new Date(t).toISOString() }) }], plans, ...on }; }
 const asked = (cmd: string, args: string[], path: string, ms: number) => new Promise<any>((done) => { const p = spawn(cmd, args, { cwd: tmpdir(), env: { ...process.env, PATH: path, NO_COLOR: "1", ROUTES_LISTEN: "off" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" }); let out = "", over = false; const end = (o?: any) => { if (over) return; over = true; clearTimeout(clock); shut(p); done(o); }, clock = setTimeout(() => end(), ms); p.on("error", () => end()); p.stdout.on("data", (d) => { out += d; if (out.length > 1_000_000) end(); }); p.on("close", () => end(parse(out))); });
 /** What Grok Build says of the plan, in its own words for software: `grok usage --json`. Some of its installs can't answer yet, and say so. */
-export const grokSays = async (path = process.env.PATH ?? "", ms = 8000): Promise<Told> => readGrok(await asked("grok", ["usage", "--json"], path, ms));
+export const grokSays = async (path = process.env.PATH ?? "", ms = 4000): Promise<Told> => readGrok(await asked("grok", ["usage", "--json"], path, ms));
 export function readGrok(o: any): Told { if (o?.status !== "ok") return { meters: [] }; const w = ({ weekly: "week", monthly: "month" } as Record<string, string>)[o.period], t = Date.parse(o.resetsAt ?? ""), mode = o.payAsYouGo?.mode, size = ({ plus: "x-plus", premium: "x-premium", super: "x-super", ultra: "x-ultra" } as Record<string, string>)[String(o.plan ?? "").toLowerCase()];
   return { meters: w && typeof o.usedPercent === "number" ? [{ window: w, used: Math.min(1, Math.max(0, o.usedPercent / 100)), ...(Number.isNaN(t) ? {} : { resets: new Date(t).toISOString() }) }] : [], plans: [size ?? "plan:x-subscription"], ...(mode === "disabled" ? { on: false } : ["limited", "unlimited", "noPersonalLimit"].includes(mode) ? { on: true } : {}) }; }
 /** What Hermes says of the account it is set to use. It can draw on several companies' plans: only the two whose limits it reads by itself are counted. */
-export const hermesSays = async (path = process.env.PATH ?? "", ms = 9000): Promise<Told> => readHermes(await asked("hermes", ["usage", "--json"], path, ms));
+export const hermesSays = async (path = process.env.PATH ?? "", ms = 5000): Promise<Told> => readHermes(await asked("hermes", ["usage", "--json"], path, ms));
 export function readHermes(o: any): Told { const plan = ({ "openai-codex": "openai-chatgpt", anthropic: "anthropic-claude" } as Record<string, string>)[o?.provider]; if (!plan || !Array.isArray(o.windows) || o.unavailable_reason) return { meters: [] };
   const meters = o.windows.flatMap((x: any): Meter[] => { const l = String(x?.label ?? "").toLowerCase(), w = /^(?:session|current session|5h|5 hours?)$/.test(l) ? "5 hours" : /^(?:weekly|week|current week)$/.test(l) ? "week" : undefined, t = Date.parse(x?.resets_at ?? ""); return w && typeof x.used_percent === "number" ? [{ window: w, used: Math.min(1, Math.max(0, x.used_percent / 100)), ...(Number.isNaN(t) ? {} : { resets: new Date(t).toISOString() }) }] : []; }); return { meters, plans: [`plan:${plan}`] }; }
+/** One that didn't answer in time isn't waited for again for two minutes, so that it never slows down what comes next. */
+const silent = (id: string) => join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), `.silent-${id}`), isSilent = (id: string) => { try { return Date.now() - statSync(silent(id)).mtimeMs < 12e4; } catch { return false; } };
+const patient = async (id: string, path: string): Promise<Told> => { if (isSilent(id)) return { meters: [] }; const t = Date.now(), r = await SAYS_LEFT[id]!.ask(path).catch(() => ({ meters: [] }) as Told); if (!r.plans && Date.now() - t > 3500) try { const f = silent(id); mkdirSync(dirname(f), { recursive: true, mode: 0o700 }); writeFileSync(f, ""); } catch { /* it is asked again, then */ } return r; };
 /** Asked at most once in a run, however many parts of Routes want to know. */
 const once = new Map<string, Promise<Told>>();
 export const SAYS_LEFT: Record<string, { by: string; command: string; plan: string; ask: (path: string) => Promise<Told> }> = { copilot: { by: "GitHub Copilot", command: "copilot", plan: "github-copilot", ask: copilotSays }, "grok-build": { by: "Grok Build", command: "grok", plan: "x-subscription", ask: grokSays }, hermes: { by: "Hermes", command: "hermes", plan: "", ask: hermesSays } };
-export const says = (id: string, path = process.env.PATH ?? ""): Promise<Told> => { const k = `${id} ${path}`; if (!once.has(k)) { once.set(k, SAYS_LEFT[id]!.ask(path).catch(() => ({ meters: [] }))); setTimeout(() => once.delete(k), 6e4).unref(); } return once.get(k)!; };
+export const says = (id: string, path = process.env.PATH ?? ""): Promise<Told> => { const k = `${id} ${path}`; if (!once.has(k)) { once.set(k, patient(id, path)); setTimeout(() => once.delete(k), 6e4).unref(); } return once.get(k)!; };
 /** What the tools an owner added say is left, by the command each gave for it. */
 export function plugsLeft(): { plan: string; meters: Meter[] }[] {
   return plugs().filter((p) => !isOurs(p.id) && p.left && p.draws_on && has(p.command)).flatMap((p) => { const [cmd, ...args] = fill(p.left!, {}), r = spawnSync(cmd!, args, { encoding: "utf8", timeout: 8000 }); let o: any; try { o = JSON.parse(r.stdout); } catch { return []; }

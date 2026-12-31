@@ -48,11 +48,11 @@ It is shown beside your plans and never mixed in with them. You see what a plan 
 | | In the browser | On your machine |
 |---|---|---|
 | What each plan allows, its cost and its models | Yes | Yes |
-| Which plans you are signed in to | No. You tick them | Yes, from Claude Code, Codex and OpenCode |
+| Which plans you are signed in to | No. You tick them | Yes, from Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes, as far as each says |
 | What you pay for by use | You tick it | You say it, or a maker's key is set here |
-| What is left | No | From Codex and Claude Code, and from limits a job ran into |
+| What is left | No | From the same programs, and from limits a job ran into |
 | What is worth knowing | Offers and better hours | Those, and your pace, what goes unused, and the right size |
-| Whether it could cost more than the plan | No | From Codex and Claude Code, which say if paying for more is on |
+| Whether it could cost more than the plan | No | From Codex, Claude Code, GitHub Copilot and Grok Build, where they say if paying for more is on |
 
 **Nobody can see what is left in the chat apps.** ChatGPT, Claude and Gemini show it to you, inside the app, and tell it to no one else. Routes never claims to know.
 
