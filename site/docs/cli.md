@@ -38,7 +38,7 @@ routes now
 
 | Type | What it does |
 |---|---|
-| `routes connect` | Let the AIs on this machine say when they run out, and ask Routes for themselves. It shows each change first |
+| `routes connect` | Let the AIs on this machine say when they run out, and ask Routes for themselves. It shows each change first. Name some to do only those: `routes connect claude codex` |
 | `routes resume` | Go on with what an AI had to leave in this folder, in another. `--with codex` names it. `--dry` shows what it would be given |
 | `routes work` | What happened at each handover and each job: what did it, how long it took, whether it passed your check, and whether you had to step in. `routes work back <its number>` [puts the files back](/docs/protection/) |
 | `routes rehearse` | Move a small made-up job to your real next AI, before it matters. `--with codex` names it |

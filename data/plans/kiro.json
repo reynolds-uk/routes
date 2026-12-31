@@ -1,0 +1,188 @@
+{
+  "id": "kiro",
+  "name": "Kiro",
+  "company": "Amazon",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "stated",
+    "text": "For each person. Teams have plans of their own.",
+    "source": "https://kiro.dev/pricing/",
+    "read": "2026-12-31"
+  },
+  "tiers": [
+    {
+      "id": "kiro-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 20,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 1000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kiro-pro-plus",
+      "name": "Pro+",
+      "price": {
+        "amount": 40,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 2000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kiro-pro-max",
+      "name": "Pro Max",
+      "price": {
+        "amount": 100,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 5000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kiro-power",
+      "name": "Power",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      },
+      "allowance": {
+        "unit": "credits",
+        "amount": 10000,
+        "amount_is": "exact",
+        "windows": [
+          {
+            "name": "month"
+          }
+        ]
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "Credits, by the size of the plan. More can be bought in packs, at $0.04 each.",
+    "source": "https://kiro.dev/pricing/",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "At the start of each billing month. What is left over is lost.",
+    "source": "https://kiro.dev/pricing/",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "stated",
+    "text": "Premium models are in every paid plan. Which ones wasn't read.",
+    "source": "https://kiro.dev/pricing/",
+    "read": "2026-12-31"
+  },
+  "rules": {
+    "unattended": {
+      "is": "yes",
+      "text": "Automation is named, such as reviews in a build.",
+      "source": "https://kiro.dev/pricing/",
+      "read": "2026-12-31"
+    },
+    "own_software": {
+      "is": "no",
+      "text": "A harness that sends requests round Kiro's own programs isn't permitted.",
+      "source": "https://kiro.dev/pricing/",
+      "read": "2026-12-31"
+    },
+    "business": {
+      "is": "not_said",
+      "text": "Teams are pointed to plans of their own.",
+      "source": "https://kiro.dev/pricing/",
+      "read": "2026-12-31"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "kiro/kiro",
+      "name": "Kiro's own programs",
+      "tools": {
+        "is": "limited",
+        "text": "Kiro's editor, command line, web and phone apps.",
+        "source": "https://kiro.dev/pricing/",
+        "read": "2026-12-31",
+        "names": [
+          "kiro"
+        ],
+        "needs": [
+          "tool:on-list"
+        ],
+        "names_complete": true
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "stated",
+          "text": "More credits are bought in packs. Going past the limit by itself is spoken of only for companies.",
+          "source": "https://kiro.dev/pricing/",
+          "read": "2026-12-31"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Sign in inside Kiro."
+        },
+        {
+          "who": "person",
+          "do": "Buy no add-on credits, if you want no extra cost."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

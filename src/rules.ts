@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { plug, plugs } from "./plugs.ts";
+import { named, plug, plugs } from "./plugs.ts";
 
 /** Somewhere to go on: a program, a model in it, or both. A model may carry its seller: "openrouter/z-ai/glm-5.4". */
 export interface Next { program?: string; model?: string }
@@ -42,7 +42,7 @@ export function parse(text: string): { rules?: Rules; faults: string[]; block: s
     const m = /^([^:]+):\s*(.*)$/.exec(l); if (!m) return bad(`"${l}" needs a name, a colon and a value.`);
     const k = m[1]!.trim().toLowerCase().replace(/’/g, "'"), v = m[2]!.trim(), low = v.toLowerCase(); if (!KNOWN.includes(k)) return bad(`"${k}" isn't a setting. There are: ${KNOWN.join(", ")}.`); if (seen.has(k)) return bad(`"${k}" is there twice.`); seen.add(k); if (!v) return bad(`"${k}" says nothing.`);
     if (k === "when it runs out") { const w = /^tell(?: me)?$/.test(low) ? "tell" : /^ask(?: me)?$/.test(low) ? "ask" : /^(?:go|carry) on$/.test(low) ? "go" : undefined; if (w) rules.when = w; else bad('"when it runs out" is one of: tell me, ask me, go on.'); }
-    else if (k === "go on with") for (const x of list(v)) { const [, a = "", b] = /^(.+?)(?:\s+with\s+(\S+))?$/i.exec(x)!, p = program(a); if (b && !p) bad(`"${a}" isn't a program Routes can start: ${plugs().map((p) => p.name).join(", ").replace(/, ([^,]+)$/, " or $1")}.`); else if (!p && /\s/.test(a)) bad(`"${a}" isn't a program or a model.`); else rules.next.push(p ? { program: p, ...(b ? { model: b } : {}) } : { model: a }); }
+    else if (k === "go on with") for (const x of list(v)) { const [, a = "", b] = /^(.+?)(?:\s+with\s+(\S+))?$/i.exec(x)!, p = program(a); if (b && !p) bad(`"${a}" isn't a program Routes can start: ${named()}.`); else if (!p && /\s/.test(a)) bad(`"${a}" isn't a program or a model.`); else rules.next.push(p ? { program: p, ...(b ? { model: b } : {}) } : { model: a }); }
     else if (k === "for") { if (/^(?:me|myself)$/.test(low)) rules.business = false; else if (/^(?:work|business|a business)$/.test(low)) rules.business = true; else bad('"for" is one of: me, work.'); }
     else if (k === "may") { if (/^(?:only )?read$/.test(low)) rules.may = "read"; else if (/^change files$/.test(low)) rules.may = "change"; else bad('"may" is one of: read, change files.'); }
     else if (k === "warn me at") { const n = /^never$/.test(low) ? 0 : Number(/^(\d{1,2})\s*%$/.exec(low)?.[1] ?? NaN); if (Number.isNaN(n)) bad('"warn me at" is a share such as 80%, or never.'); else rules.warn = n; }

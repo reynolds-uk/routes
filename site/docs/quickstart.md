@@ -22,11 +22,13 @@ Tick what you pay for with the space bar. Plans that Claude Code, Codex or OpenC
 
 ## 3. Connect your AIs
 
+To install and connect in one go, [tick your tools](/connect/) and copy the line it makes.
+
 ```sh by-hand
 routes connect
 ```
 
-It finds Claude Code, OpenCode, Codex, Gemini CLI and Grok Build (which was Cursor), lets you pick, shows every change, and makes none until you say so. The first three also tell Routes when they run out. In Codex, type `/hooks` once and trust it. `routes disconnect` takes it out again.
+It finds Claude Code, OpenCode, Codex, GitHub Copilot, Grok Build (which was Cursor), Hermes and Gemini CLI, lets you pick, shows every change, and makes none until you say so. All but Gemini CLI also tell Routes when they run out. In Codex, type `/hooks` once and trust it. `routes disconnect` takes it out again.
 
 Start your AI again. From now on it can ask for itself: before a job, at a limit, and when a model is on its way out.
 

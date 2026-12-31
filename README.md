@@ -14,13 +14,19 @@ Routes is an open, neutral layer that keeps AI work going, wherever it runs and 
 
 Claude Code hits its limit in the middle of a job. Routes hears it, and asks whether Codex may go on. You say yes. Claude Code is closed, your files are copied, Codex picks up in the same folder from a note, and your own tests say whether the work is good. It works for any AI tool that does four small things, and none is preferred.
 
-[routes.sh](https://routes.sh) · [My AI](https://routes.sh/my-ai/) · [How it works](https://routes.sh/docs/how-it-works/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
+[routes.sh](https://routes.sh) · [My AI](https://routes.sh/my-ai/) · [How it works](https://routes.sh/docs/how-it-works/) · [Connect](https://routes.sh/connect/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
 ```sh
 curl -fsSL https://routes.sh/install | sh     # macOS or Linux, Node.js 22.18 or later
 routes mine                                   # what you have, and what you can do with it
 routes connect                                # let your AIs say when they run out
 routes rehearse                               # try a handover on a small made-up job
+```
+
+Or name your AI tools and do both in one line. [Tick them here](https://routes.sh/connect/), and it is made for you:
+
+```sh
+curl -fsSL https://routes.sh/install | sh -s -- claude codex opencode
 ```
 
 With npm, `npx routes.sh mine` tries it and keeps nothing installed, and `npm install routes.sh` puts it in your own app.
@@ -85,6 +91,9 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 | Claude Code | Ready | Ready | Ready | Ready |
 | Codex | Ready | Ready | Ready | Ready |
 | OpenCode | Ready | Ready | Ready | Ready |
+| GitHub Copilot | Ready | Not yet | Ready | Ready |
+| Grok Build | Ready | Not yet | Ready | Ready |
+| Hermes | Ready | Not yet | Ready | You confirm |
 | Your own | Any tool that does these four things can join |  |  |  |
 <!-- /tools -->
 
@@ -113,7 +122,7 @@ Those settings count only once you have agreed to them on your machine. A projec
 |---|---|
 | `routes` | Open it. Move with the arrow keys, or type a model or a plan |
 | `routes mine` | My AI: your plans, their cost, what each allows, what is left, and what you pay for twice |
-| `routes connect` | Let Claude Code, Codex and OpenCode say when they run out, and let those, Gemini CLI and Grok Build ask Routes |
+| `routes connect` | Let Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out, and let those and Gemini CLI ask Routes. Name some to do only those: `routes connect claude codex` |
 | `routes resume` | Go on, in another AI, with what one had to leave |
 | `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too |
 | `routes rules` | What happens here when one runs out: tell me, ask me, or go on |

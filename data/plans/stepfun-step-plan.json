@@ -1,0 +1,118 @@
+{
+  "id": "stepfun-step-plan",
+  "name": "Step Plan",
+  "company": "StepFun",
+  "kind": "allowance",
+  "models_dev": [
+    "stepfun-ai-step-plan",
+    "stepfun-step-plan"
+  ],
+  "price": {
+    "is": "not_checked"
+  },
+  "tiers": [
+    {
+      "id": "stepfun-step",
+      "name": "Step Plan",
+      "price": {
+        "amount": null,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "Its sizes and prices haven't been read yet."
+      }
+    }
+  ],
+  "allowance": {
+    "is": "stated",
+    "text": "A limit for each 5 hours and one for each week.",
+    "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+    "read": "2026-12-31"
+  },
+  "resets": {
+    "is": "stated",
+    "text": "Every 5 hours, and every week.",
+    "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+    "read": "2026-12-31"
+  },
+  "models": {
+    "is": "stated",
+    "text": "StepFun's own models, with more to come.",
+    "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+    "read": "2026-12-31"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "models_from": "stepfun-ai-step-plan",
+  "routes": [
+    {
+      "id": "stepfun-step-plan/key",
+      "name": "Step Plan key",
+      "tools": {
+        "is": "limited",
+        "text": "Coding tools and agents, such as OpenClaw, Claude Code, Trae and Cursor.",
+        "source": "https://platform.stepfun.ai/docs/en/step-plan/overview",
+        "read": "2026-12-31",
+        "names": [
+          "openclaw",
+          "claude-code",
+          "trae",
+          "cursor"
+        ],
+        "needs": [
+          "tool:on-list"
+        ]
+      },
+      "connect": {
+        "sign_in": "key",
+        "fact": {
+          "is": "secondhand",
+          "text": "As models.dev records it.",
+          "source": "https://github.com/anomalyco/models.dev",
+          "read": "2026-12-31"
+        },
+        "endpoints": [
+          {
+            "style": "openai-chat",
+            "base": "https://api.stepfun.ai/step_plan/v1"
+          }
+        ]
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Choose a plan and make its own key. Put it straight into the tool's key box."
+        },
+        {
+          "who": "agent",
+          "do": "Set the plan's own address, and send one short test request."
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

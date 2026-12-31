@@ -5,35 +5,33 @@ concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
       - run: |
-          cat > /tmp/p.mjs <<'P'
-          import { spawn } from "node:child_process"; import { createInterface } from "node:readline"; import { mkdtempSync } from "node:fs";
-          const [cmd, ...args] = process.argv.slice(2), cwd = mkdtempSync("/tmp/w-"), p = spawn(cmd, args, { cwd, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, VT: "1" } }); let err = ""; p.stderr.on("data", (d) => { err += d; }); p.on("error", (e) => { console.log("  ERROR", e.message); process.exit(); }); p.on("exit", (c) => { console.log("  closed", c, err.slice(-300)); process.exit(); });
-          const put = (o) => p.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...o }) + "\n"); put({ id: 1, method: "initialize", params: { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "routes", title: "Routes", version: "1" } } });
-          createInterface({ input: p.stdout }).on("line", (l) => { let m; try { m = JSON.parse(l); } catch { console.log("  not json:", l.slice(0, 120)); return; } if (m.id === 1) { console.log("  initialize:", JSON.stringify(m.result ?? m.error).slice(0, 700)); put({ id: 2, method: "session/new", params: { cwd, mcpServers: [] } }); } else if (m.id === 2) { console.log("  session/new:", JSON.stringify(m.result ?? m.error).slice(0, 600)); p.removeAllListeners("exit"); p.kill("SIGTERM"); setTimeout(() => process.exit(), 800); } });
-          setTimeout(() => { console.log("  no answer in 40 s", err.slice(-300)); p.kill("SIGKILL"); process.exit(); }, 40000);
-          P
+          npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code @qwen-code/qwen-code @kilocode/cli @moonshot-ai/kimi-code
+          mkdir -p /tmp/goose && curl -fsSL https://github.com/block/goose/releases/latest/download/goose-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C /tmp/goose
+      - shell: bash
+        run: PATH="/tmp/tools/node_modules/.bin:/tmp/goose:$PATH" node tools/real.ts claude-code:qwen-code claude-code:goose claude-code:kilo claude-code:kimi-code
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: 24 }
+      - run: |
           mkdir -p /tmp/t && cd /tmp/t
-          try() { P="$1"; shift; echo "=== $P"; npm view "$P" bin --json 2>/dev/null | tr -d '\n '; echo; N=$(echo "$P" | tr -c 'a-z0-9\n' _); (npm install --silent --prefix "/tmp/t/$N" "$P" >/dev/null 2>&1 || echo "  install failed"); PATH="/tmp/t/$N/node_modules/.bin:$PATH" timeout 60 node /tmp/p.mjs "$@"; }
-          try @augmentcode/auggie auggie --acp
-          try @ibm/bob bob acp
-          try cline cline --acp
-          try @tencent-ai/codebuddy-code codebuddy --acp
-          try dimcode dimcode acp
-          try dirac-cli dirac --acp
-          try droid droid exec --output-format acp-daemon
-          try @google/gemini-cli gemini --acp
-          try @kilocode/cli kilo acp
-          try @moonshot-ai/kimi-code kimi acp
-          try @compass-ai/nova nova acp
-          try @qoder-ai/qodercli qodercli --acp
-          try @qwen-code/qwen-code qwen --acp
-          try @smbcloud/sigit sigit
-          B() { U="$1"; shift; echo "=== $1"; D=$(mktemp -d); curl -fsSL "$U" -o $D/a && (tar -xf $D/a -C $D || unzip -q $D/a -d $D) 2>/dev/null; rm -f $D/a; find $D -maxdepth 3 -type f | head -8; X=$(find $D -type f -name "$1" | head -1); shift; chmod +x "$X"; timeout 60 node /tmp/p.mjs "$X" "$@"; }
-          curl -fsSL https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json -o /tmp/r.json || curl -fsSL https://github.com/agentclientprotocol/registry/releases/latest/download/registry.json -o /tmp/r.json
-          url() { node -p 'const a=JSON.parse(require("fs").readFileSync("/tmp/r.json")).agents.find((x)=>x.id===process.argv[1]);const b=a.distribution.binary;(b["linux-x86_64"]??{}).archive+" "+(b["linux-x86_64"]??{}).cmd+" "+(b["linux-x86_64"]?.args??[]).join(" ")' "$1"; }
-          for a in goose devin kiro mistral-vibe junie autohand stakpak kimchi harn muse-code poolside gitlab-duo antigravity-acp cortex-code crow-cli; do echo "### $a $(url $a)"; set -- $(url $a); U=$1; C=$(basename $2); shift 2; B "$U" "$C" "$@"; done
+          for P in droid cline dimcode; do echo "=== $P"; npm install --prefix /tmp/t/$P $P 2>&1 | tail -5; ls /tmp/t/$P/node_modules/.bin 2>/dev/null | head; done
+          curl -fsSL https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json -o /tmp/r.json
+          cat > /tmp/p.mjs <<'P'
+          import { AGENTS } from "/home/runner/work/routes/routes/src/agents.ts"; import { converse } from "/home/runner/work/routes/routes/src/acp.ts"; import { mkdtempSync } from "node:fs";
+          const [command, ...args] = process.argv.slice(2), r = await converse({ id: "x", name: "x", command, args, site: "" }, "Say hello", { cwd: mkdtempSync("/tmp/w-"), say: (t) => process.stdout.write(t), does: (t) => console.log("  does:", t), allow: async () => undefined, more: async () => "" }); console.log("  END", JSON.stringify(r)); process.exit();
+          P
+          PATH=/tmp/t/droid/node_modules/.bin:$PATH timeout 60 node /tmp/p.mjs droid exec --output-format acp-daemon || true
+          PATH=/tmp/t/cline/node_modules/.bin:$PATH timeout 60 node /tmp/p.mjs cline --acp || true
+          for a in poolside gitlab-duo antigravity-acp cortex-code muse-code; do echo "### $a"; set -- $(node -p 'const a=JSON.parse(require("fs").readFileSync("/tmp/r.json")).agents.find((x)=>x.id===process.argv[1]);const b=a.distribution.binary["linux-x86_64"]??{};b.archive+" "+b.cmd+" "+(b.args??[]).join(" ")' $a); echo "$@"; D=/tmp/b/$a; mkdir -p $D; curl -fsSL "$1" -o $D/a.bin || continue; (cd $D; tar -xf a.bin 2>/dev/null || unzip -q a.bin 2>/dev/null || cp a.bin "$(basename $2)"); X=$(find $D -type f -name "$(basename $2)" | head -1); echo "$X"; [ -n "$X" ] || continue; chmod +x "$X"; shift 2; MUSE_EXPERIMENTAL_ACP=on timeout 60 node /tmp/p.mjs "$X" "$@" || true; done

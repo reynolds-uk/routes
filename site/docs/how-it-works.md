@@ -8,7 +8,7 @@ The first two are [My AI](/docs/my-ai/). The rest of this page is the third. An 
 
 ## One handover, step by step
 
-1. **It hears.** Claude Code, Codex or OpenCode tells Routes that it has run out, in which folder, and until when.
+1. **It hears.** One of [the tools that can](/works-with/) tells Routes that it has run out, in which folder, and until when.
 2. **It looks.** What else do you pay for? What is left there? What do your rules say, and what does that company allow?
 3. **It asks.** "Claude Code has run out. Go on with Codex?" With `when it runs out: go on` in your rules, it doesn't ask.
 4. **It closes the first.** The program that ran out is closed the ordinary way, and Routes looks until it is gone. Codex and OpenCode can [work on in the background](/docs/protection/), so they are asked themselves whether anything is still going here. Wherever a stop can't be shown, you are asked. With nobody there, nothing goes on.
@@ -41,7 +41,7 @@ Nobody can pay to be placed higher, and no tool is ours. This is the whole of th
 2. **Then your own results.** Once each tool has been checked three times by your own check, the one that passed more often goes first.
 3. **Until then, you pick.** The names are shown in order of the alphabet, and that is all the order means.
 4. **Every choice says why.**
-5. **Every tool passes the same tests,** the three that come with Routes included: `routes plug test codex`.
+5. **Every tool passes the same tests,** those that come with Routes included: `routes plug test codex`.
 
 ## Where it runs
 

@@ -10,6 +10,7 @@ import { sound } from "../src/credits.ts";
 import { Routes, type Registry } from "../src/index.ts";
 import { runTool, TOOLS } from "../src/tools.ts";
 import { build, serve } from "../tools/site.ts";
+import { JOINS, linkOf } from "../tools/connect-page.ts";
 import { entries, RULES } from "../tools/rules.ts";
 import { createHash } from "node:crypto";
 import { allowanceWords, changesHtml, COLOURS, day, STATUS, SPEND, TRAIT, useHtml, ways } from "../site/view.js";
@@ -20,8 +21,10 @@ const text = (m: Map<string, string | Buffer>) => new Map([...m].filter((x): x i
 const all = build(registry, false, now), files = text(all), html = [...files].filter(([p]) => p.endsWith(".html")), guides = readdirSync(join(root, "site/docs")).map((f) => [f, readFileSync(join(root, "site/docs", f), "utf8")] as const);
 
 test("every link on every page, and in every plain page, leads somewhere", () => {
+  // A link that opens an app on the reader's own machine leads out of the site. Only those in the list, letter for letter, on the one page they belong to.
+  const opens = new Set(JOINS.tools.filter((t) => t.by === "link").map((t) => linkOf(t).replaceAll("&", "&amp;")));
   const there = (u: string, from: string) => { const [path = "", hash] = u.split("#"), p = path.split("?")[0]!, f = !p ? from : p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : p.slice(1); assert.ok(all.has(f), `${from} -> ${u}`); if (hash && f.endsWith(".html") && !f.startsWith("playground")) assert.ok(files.get(f)!.includes(`id="${hash}"`), `${from} -> ${u}`); };
-  for (const [p, b] of html) for (const [, u] of b.matchAll(/(?:href|src|data-md)="([^"]+)"/g)) if (!u!.startsWith("https://")) there(u!, p);
+  for (const [p, b] of html) for (const [, u] of b.matchAll(/(?:href|src|data-md)="([^"]+)"/g)) if (!u!.startsWith("https://") && !(p === "connect/index.html" && opens.has(u!))) there(u!, p);
   for (const [p, b] of files) if (/\.(md|txt)$/.test(p)) for (const [, u] of b.matchAll(/\]\((\/[^)]+)\)/g)) there(u!, p);
   for (const [, , u] of JSON.parse(files.get("search.json")!)) there(u, "search.json");
 });
@@ -86,7 +89,7 @@ test("an AI that opens any page gets it as plain words, and routes.sh/ with a mo
   for (const p of ["/install", "/try", "/get/routes.tgz", "/v2/registry.json", "/models/glm-5.4.md", "/docs/check_use.md", "/index.md", "/llms.txt"]) { for (const q of [ai, curl, person]) assert.equal(go(p, q), p, p); }
   for (const p of ["/", "/plans/", "/docs/", "/models/glm-5.4/", "/rules/unattended/", "/ending/"]) assert.equal(go(p, person), p); assert.equal(go("/glm-5.4", person), "/models/glm-5.4/index.html"); assert.ok(files.has("models/glm-5.4/index.html"));
 });
-test("the first page tells an AI how to ask, how to keep it, and what a yes is", () => { const s = String(files.get("index.md")); for (const w of ["routes.sh/try | sh -s -- glm-5.4", "routes.sh/install | sh", "routes connect", "routes mine add", "Only \"Ready\" means go", "never put one in a command"]) assert.ok(s.includes(w), w); assert.ok(String(files.get("llms.txt")).startsWith(s.slice(0, 400))); assert.match(String(files.get("index.html")), /Say this to Claude Code, Codex or OpenCode/); });
+test("the first page tells an AI how to ask, how to keep it, and what a yes is", () => { const s = String(files.get("index.md")); for (const w of ["routes.sh/try | sh -s -- glm-5.4", "routes.sh/install | sh", "routes connect", "routes mine add", "Only \"Ready\" means go", "never put one in a command"]) assert.ok(s.includes(w), w); assert.ok(String(files.get("llms.txt")).startsWith(s.slice(0, 400))); assert.match(String(files.get("index.html")), /Say this to Claude Code, Codex, Copilot or whichever you use/); });
 test("the first page shows work going on, and every case on it is the engine's own", () => {
   const h = String(files.get("index.html")); for (const [, id] of h.matchAll(/aria-controls="([^"]+)"/g)) assert.ok(h.includes(` id="${id}"`), id); assert.equal(h.match(/<h1>/g)!.length, 1); assert.match(h, /An example, with made-up times/);
   for (const w of ["https://routes.sh/install | sh", "routes rehearse", "Set up routes.sh for me"]) assert.ok(h.includes(w), w);

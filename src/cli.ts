@@ -20,7 +20,7 @@ import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
 import { plugsLeft } from "./programs.ts";
 import { nowJob, nowLines, whoCan } from "./now.ts";
-import { plugs } from "./plugs.ts";
+import { named, plugs } from "./plugs.ts";
 import { act, outlook, ranked, resume, unsettled, why } from "./resume.ts";
 import { agree, explain, nameOf, parse, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
 import { folder, handover, handovers, page } from "./handover.ts";
@@ -29,6 +29,7 @@ import { accountName, findAccount, offers, some, usd, month } from "./credits.ts
 import { fetchPlanFile, tell } from "./planfile.ts";
 import { noteLeft } from "./carry.ts";
 import { depthOf, onScreen } from "./screen.ts";
+import { openAgent } from "./window.ts";
 import { doctor, plugCommand, rehearse, showWork, story } from "./show.ts";
 import { work, works } from "./work.ts";
 import { and, heldPlans } from "./short.ts";
@@ -61,6 +62,7 @@ What you have, and what you can do
 When an AI runs out
   routes connect [claude codex ...]  let the AIs on this machine say when they run out, and ask Routes for themselves
   routes resume                     go on, in another AI, with what one had to leave
+  routes open goose "Fix the tests" work in an agent that speaks the open protocol (ACP), so that Routes hears when it runs out
   routes work                       what happened at each handover; routes work back <number> puts the files back
   routes rules                      what happens here when one runs out, and changing it
   routes tell                       how you are told: on this computer, and on your phone
@@ -163,7 +165,7 @@ function jobs(file: string): Workflow[] {
   const mine = readMine(); return f.jobs.map((j) => ({ id: j.id, route: j.route, need: { ...(j.model !== undefined ? { model: j.model } : {}), ...(j.application !== undefined ? { application: j.application } : {}), ...(j.unattended !== undefined ? { unattended: j.unattended } : {}), ...(j.business !== undefined ? { business: j.business } : {}), ...(j.no_extra_spend !== undefined ? { noExtraSpend: j.no_extra_spend } : {}), have: j.conditions_met ?? [], mine: mine.tiers.map((tier) => ({ tier })) } satisfies Need }));
 }
 async function steps(all: Step[], done: string) {
-  if (!all.length) return say("  No AI program that Routes knows was found on this machine.\n  It looks for Claude Code, OpenCode, Codex, Gemini CLI and Grok Build.");
+  if (!all.length) return say("  No AI program that Routes knows was found on this machine.\n  It looks for Claude Code, OpenCode, Codex, GitHub Copilot, Grok Build, Hermes and Gemini CLI.");
   let last = ""; for (const s of all) { if (s.program !== last) say(`\n  ${p.bold(last = s.program)}`); say(`    ${s.say}`); } say();
   if (!flags.has("--yes")) return stop("  Nothing was changed. Add --yes to go ahead.");
   let bad = 0; for (const s of all) { const e = s.do(); if (e) { bad++; say(`  ${s.program}: not done. ${e}`); } } say(bad ? `\n  ${all.length - bad} of ${all.length} done.` : `  ${done}`); if (bad) process.exitCode = 1;
@@ -187,7 +189,7 @@ if (word === "mcp" && (!once || npx)) {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
-else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "resume", "tell", "rules", "work", "plug", "rehearse"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
+else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "open", "resume", "tell", "rules", "work", "plug", "rehearse"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
 else if (person && word === "connect" && !flags.has("--yes") && (!rest.length || (wanted(place(), rest).here.length && !wanted(place(), rest).odd.length))) await screens({ at: "connect", only: wanted(place(), rest).here });
@@ -206,7 +208,7 @@ else if (word === "connect" || word === "disconnect") {
   if (word === "demo") await demo(live.routes, look, say, !process.stdout.isTTY); else process.exitCode = word === "do" ? await doOnce(process.argv.slice(3), x) : word === "run" ? await run(rest.join(" ") || undefined, x) : word === "left" ? await left(x, rest[0]) : showProof(x, version, flags.has("--share"));
 } else if (word === "now") {
   const rules = rulesFor(process.cwd()).rules, { job, only, odd } = nowJob(rest, flags, rules.business);
-  if (odd) { console.error(`  "${odd}" isn't a program Routes knows. It knows: ${plugs().map((x) => x.name).join(", ")}.`); process.exitCode = 2; }
+  if (odd) { console.error(`  "${odd}" isn't a program Routes knows. It knows: ${named()}.`); process.exitCode = 2; }
   else { const live = await open(); await live.settle(); const look_ = async () => whoCan(live.routes, await withLeft(live.routes), job, { rules, by: ranked, ...(only ? { only } : {}) }); let x = await look_(); if (json) show(x); else say(nowLines(x, look));
     // Nobody is questioned unless they ask to be: what a program here can say, it was asked. What only its owner can say is kept on this machine.
     if (!json && person && flags.has("--ask")) { const a = asking(), met: string[] = [], todo = new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).filter((s) => !/^(?:unset|key):/.test(s.code) && s.who === "person").map((s) => [s.code, s])); if (todo.size) say(""); for (const s of todo.values()) if (/^y/i.test((await a.ask!(`  ${wrap(`${s.ask}${s.where ? ` (${s.where})` : ""} [y/n]`, look.width - 2, "  ").trimStart()} `)).trim())) met.push(s.code); if (met.length) { a.save!(met); x = await look_(); say(`\n${nowLines(x, look)}`); } }
@@ -215,6 +217,8 @@ else if (word === "connect" || word === "disconnect") {
   if (rest[0] === "say" && rest[1]) await tellOwner(rest[1], rest[2] ?? "");
   else if (rest[0] === "codex-left") await noteCodex(fileLedger());
   else if (rest[0]) { const live = await open(); await act(rest[0], { routes: () => live.routes, mine: await withFound(live.routes), look: { ...look, colour: false }, json: false, say, note: () => {}, file: "", dry: false, again: false }); }
+} else if (word === "open") {
+  const ctx = { look, json, say, note: (s: string) => console.error(s), file: "", dry: false, again: false, ...asking() }; process.exitCode = await openAgent(process.argv.slice(3).filter((a) => !["--json", "--plain"].includes(a)), ctx as unknown as Ctx, async (id) => { const live = await open(); await live.settle(); return resume([id], { ...ctx, routes: () => live.routes, mine: await withLeft(live.routes) } as Ctx, false); });
 } else if (word === "resume") {
   const live = await open(); await live.settle();
   process.exitCode = await resume(process.argv.slice(3).filter((a) => !["--yes", "--dry", "--json", "--plain"].includes(a)), { routes: () => live.routes, mine: await withLeft(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: flags.has("--dry"), again: false, ...asking() }, flags.has("--yes"));

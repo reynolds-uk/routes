@@ -26,7 +26,13 @@ I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GL
 
 **The proof is a Routes tool in the activity,** and an answer with sources and days. An answer in general words didn't come from Routes.
 
-**Ready:** adding Routes. **Beta:** Grok Build asking Routes by itself.
+**Ready:** adding Routes, handing work on when Grok Build runs out, and taking work over. **Beta:** Grok Build asking Routes by itself.
+
+## When it runs out
+
+This is for Grok Build in the terminal, the program called `grok`. `routes connect grok` puts one file in `~/.grok/hooks`, so that it can say when it has run out. You are asked which AI may go on, Grok Build is closed, and the next one starts from a note in the same folder. Its conversation is kept. It works the other way round too.
+
+Now and then Grok Build tries again for up to two minutes before it says so. Routes can't see yet how much is left of its plan, so it hears at the limit and not before.
 
 ## Take it out
 

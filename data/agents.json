@@ -1,0 +1,22 @@
+{
+  "note": "The command that starts each agent, as its own package names it. Everything else about them is read from the open registry by tools/agents.mjs. Each one here has answered Routes in the real program. What it is for a whole job is in data/tools.json.",
+  "agents": [
+    { "id": "auggie", "command": "auggie", "name": "Auggie" },
+    { "id": "autohand", "command": "autohand" },
+    { "id": "bob", "command": "bob", "name": "IBM Bob" },
+    { "id": "codebuddy-code", "command": "codebuddy", "name": "CodeBuddy" },
+    { "id": "devin", "command": "devin" },
+    { "id": "dirac", "command": "dirac" },
+    { "id": "gemini", "command": "gemini" },
+    { "id": "goose", "command": "goose", "name": "Goose" },
+    { "id": "junie", "command": "junie" },
+    { "id": "kilo", "command": "kilo", "name": "Kilo Code" },
+    { "id": "kimchi", "command": "kimchi" },
+    { "id": "kimi-code", "command": "kimi" },
+    { "id": "kiro", "command": "kiro-cli" },
+    { "id": "mistral-vibe", "command": "vibe-acp" },
+    { "id": "qoder", "command": "qodercli" },
+    { "id": "qwen-code", "command": "qwen" },
+    { "id": "stakpak", "command": "stakpak" }
+  ]
+}

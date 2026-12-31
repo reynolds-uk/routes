@@ -8,11 +8,11 @@ import { fileURLToPath } from "node:url";
 import { ladder, type Job, type Way } from "./carry.ts";
 import { listening } from "./connect.ts";
 import { usd } from "./credits.ts";
-import { changeHandover, folder, handover, handovers, ownFolder, page, writePage, type Left } from "./handover.ts";
+import { changeHandover, folder, handover, handovers, ownFolder, page, TASK, writePage, type Left } from "./handover.ts";
 import type { Routes } from "./index.ts";
 import { fileLedger, type State } from "./ledger.ts";
 import type { Mine } from "./mine.ts";
-import { comes, fill, isOurs, OURS, ownServer, plug, SHARED, plugs, has as onPath, without } from "./plugs.ts";
+import { comes, fill, isOurs, OURS, ownServer, plug, SHARED, plugs, has as onPath, speaks, without } from "./plugs.ts";
 import { drives, oddModel } from "./programs.ts";
 import { nameOf, rulesFor, type Rules } from "./rules.ts";
 import { clock, judge, perform, plain, plan, tiersOf, type Ctx } from "./run.ts";
@@ -24,7 +24,6 @@ import { count, event, expect, forget, lately, note, results, times, work, type 
 import { background, close, hold, others, stands } from "./writer.ts";
 
 export interface Option { program: string; name: string; /** The word for the program's own --model. */ model?: string; way?: Way; /** Set when it can't be used now. */ shut?: string; until?: string; /** Allowed, as far as is known, but there is something its owner should know first. */ caution?: string; /** The bill isn't known: the program's own usual model may be on a plan or paid by use. */ unsure?: true }
-const TASK = "Read .routes/handover.md in this folder, and carry the work on as it says.";
 const has = (cmd: string) => onPath(cmd), CMD = (id: string) => plug(id)?.command ?? id, signedIn = (m: Mine, p: string) => p === "opencode" || !!m.found?.some((f) => f.by === nameOf(p));
 /** Of the others that come with Routes, only one that its owner has connected is offered unasked. */
 const joined = (cmd: string) => listening({ home: homedir(), path: "", run: [] }, cmd);
@@ -162,7 +161,7 @@ export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wan
   const c = pen(x.look), W = x.look.width - 2, line = (s: string) => x.note(`  ${wrap(s, W, "  ")}`), wanted = m.wanted && (plugs().find((p) => p.id === m.wanted || p.command === m.wanted)?.id ?? m.wanted);
   const all_ = choice(x.routes(), h, wanted && !rules.next.some((n) => n.program === wanted) && plug(wanted) ? { ...rules, next: [{ program: wanted }] } : rules, x.mine, fileLedger().read()), all = all_.all.filter((o) => !wanted || o.program === wanted), pick = all_.pick.filter((o) => !wanted || o.program === wanted); let o = wanted ? pick[0] : all_.first;
   x.note(""); line(`${m.rehearsal ? "For this rehearsal, " : ""}${nameOf(h.program)} ${why(h)} in ${folder(h)}${h.until && Date.parse(h.until) > Date.now() ? `. It opens again at ${clock(h.until)}` : ""}.`);
-  if (!pick.length) { x.note(`\n  Nothing else can go on now.${all.length ? `\n${all.map((y) => `  ${y.name}: ${y.shut ?? ""}${y.until ? ` Opens ${clock(y.until)}.` : ""}`).join("\n")}` : ` Sign in to ${OURS.filter((p) => p.id !== h.program).map((p) => p.name).join(" or ")}, or name what may be used: routes rules new`}\n`); return 75; }
+  if (!pick.length) { x.note(`\n  Nothing else can go on now.${all.length ? `\n${all.map((y) => `  ${y.name}: ${y.shut ?? ""}${y.until ? ` Opens ${clock(y.until)}.` : ""}`).join("\n")}` : ` Sign in to ${OURS.filter((p) => p.id !== h.program).map((p) => p.name).join(" or ")}, or name what may be used: routes rules new`}${((l) => l.length ? `\n\n  Here too, if you name one: ${l.map((p) => `routes resume --with ${p.command}`).join(", ")}` : "")(wanted ? [] : plugs().filter((p) => speaks(p.id) && p.id !== h.program && has(p.command)))}\n`); return 75; }
   if (!o) { if (!x.ask) { line(`${all_.why} Say which: ${pick.map((y) => `routes resume ${h.id} --with ${CMD(y.program)}`).join(", or ")}`); return 1; } line(all_.why); const a = (await x.ask(`\n${pick.map((y, i) => `  ${i + 1}  ${y.name}`).join("\n")}\n\n  Which should go on? [1-${pick.length}, or n] `)).trim(); o = pick[Number(a) - 1]; if (!o) { x.note("  Left as it is. It waits here: routes resume"); return 1; } m = { ...m, yes: true }; }
   if (o.caution) line(aside(o.caution));
   if (o.unsure) line(isOurs(o.program) ? "OpenCode's own usual model may be paid by use. To be sure, name one in your rules: opencode with glm-5.4" : comes(o.program) ? `What ${o.name} uses, and who pays for it, is as you have set it there. Routes can't see that yet.` : `${o.name} was added by you. Routes doesn't know its rules, or who pays for its use.`); if (o.way?.pays) line(`${o.name} is paid by use: ${usd(o.way.pays.row[1])} in and ${usd(o.way.pays.row[2])} out for a million tokens. In a window of its own nothing here can count or stop what it spends, so set a limit on the key at the seller too.`);

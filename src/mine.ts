@@ -11,7 +11,7 @@ import { clock, leftRows } from "./run.ts";
 import { accountName, findAccount, isMaker, keysHere, month, offers, priceLine, usd } from "./credits.ts";
 import type { Account } from "./myai.ts";
 import { nowJob, whoCan } from "./now.ts";
-import { plugs } from "./plugs.ts";
+import { named } from "./plugs.ts";
 import { ranked } from "./resume.ts";
 import { rulesFor } from "./rules.ts";
 import { and, heldPlans, modelSaid } from "./short.ts";
@@ -44,7 +44,7 @@ export function askWith(r: Routes, name: string, args: Record<string, unknown>, 
   }
   if (name === "who_can_work") {
     const bad = runTool(r, name, args); if (bad.error) return bad; const rules = rulesFor(process.cwd()).rules, { job, only, odd } = nowJob(typeof args.program === "string" ? [args.program] : [], new Set([...(args.unattended ? ["--alone"] : []), ...(args.business === true ? ["--work"] : args.business === false ? ["--me"] : []), ...(args.may_spend_more ? ["--may-spend"] : [])]), rules.business);
-    if (odd) return { ...bad, result: { found: false, answer: `${args.program} isn't a program Routes knows. It knows: ${and(plugs().map((p) => p.name))}.`, next: [] } };
+    if (odd) return { ...bad, result: { found: false, answer: `${args.program} isn't a program Routes knows. It knows: ${named()}.`, next: [] } };
     const x = whoCan(r, mine, job, { rules, by: ranked, ...(only ? { only } : {}) }), ask = [...new Map(x.workers.filter((w) => w.can === "check").flatMap((w) => w.settle ?? []).map((s) => [s.code, s])).values()];
     return { ...bad, result: { ...x, next: [...(x.pick ? [{ who: "app", do: `Work can go to ${x.workers.find((w) => w.program === x.pick!.program)!.name}, within what you were asked to do. Be ready for the company to refuse all the same.` }] : []), ...ask.map((s) => ({ who: s.who, do: `${s.ask}${s.where ? ` (${s.where})` : ""}`, code: s.code }))] } };
   }

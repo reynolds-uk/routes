@@ -1,6 +1,6 @@
 # Plug in a tool
 
-Any AI tool can take part in a handover: one from a company, an open one, or a harness you built for yourself. **It does four things, and none of them needs our code inside it.** Claude Code, Codex and OpenCode are described in the same form, and pass the same tests.
+Any AI tool can take part in a handover: one from a company, an open one, or a harness you built for yourself. **It does four things, and none of them needs our code inside it.** Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes are described in the same form, and pass the same tests.
 
 | It must | How |
 |---|---|
@@ -72,4 +72,4 @@ If your program makes the calls itself, it needn't be a plug. Let the [library](
 
 ## What this is not yet
 
-It is a draft, 0.1, and it may change. No company has agreed to it, and no tool but the three has been tried. If you make one, [tell us what was missing](https://github.com/reynolds-uk/routes/issues/new/choose).
+It is a draft, 0.1, and it may change. No company has agreed to it, and no tool but those that come with Routes has been tried. If you make one, [tell us what was missing](https://github.com/reynolds-uk/routes/issues/new/choose).

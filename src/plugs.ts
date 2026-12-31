@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import { SPEAKING } from "./agents.ts";
 import { check } from "./schema.ts";
 
 export type Words = (string | string[])[];
@@ -70,13 +71,17 @@ let kept: { at: string; plugs: Plug[] } | undefined;
 /** Ours, then any the owner has added. One that isn't sound is left out, as is one that takes a name already used. */
 export function plugs(): Plug[] {
   const d = dir(); if (kept?.at === d) return kept.plugs; const out = [...OURS, ...MORE]; let files: string[] = []; try { files = readdirSync(d).filter((f) => f.endsWith(".json")).sort(); } catch { /* none */ }
-  for (const f of files) try { const p = JSON.parse(readFileSync(join(d, f), "utf8")); if (!wrong(p).length && !out.some((x) => x.id === p.id || x.command === p.command)) out.push(p); } catch { /* not sound */ } kept = { at: d, plugs: out }; return out;
+  for (const f of files) try { const p = JSON.parse(readFileSync(join(d, f), "utf8")); if (!wrong(p).length && !out.some((x) => x.id === p.id || x.command === p.command)) out.push(p); } catch { /* not sound */ } for (const p of SPEAKING) if (!out.some((x) => x.id === p.id || x.command === p.command)) out.push(p); /* What the owner described comes first. */ kept = { at: d, plugs: out }; return out;
 }
 export const plug = (id: string) => plugs().find((p) => p.id === id);
 /** Those that Routes can also run with nobody there. */
 export const isOurs = (id: string) => OURS.some((p) => p.id === id);
 /** Those that come with Routes, and weren't added by the owner. */
-export const comes = (id: string) => isOurs(id) || MORE.some((p) => p.id === id);
+export const comes = (id: string) => isOurs(id) || MORE.some((p) => p.id === id) || speaks(id);
+/** One that Routes drives by the open protocol, in a window that Routes draws. One its owner described themselves isn't. */
+export const speaks = (id: string) => SPEAKING.includes(plugs().find((p) => p.id === id)!);
+/** Those to name to somebody who typed a name that isn't known. */
+export const named = () => { const l = plugs().filter((p) => !speaks(p.id)); return `${l.map((p) => p.name).join(", ")}, and ${plugs().length - l.length} more: routes plugs`; };
 export function addPlug(p: Plug): void { if (wrong(p).length || [...OURS, ...MORE].some((x) => x.id === p.id || x.command === p.command)) throw new Error("That can't be added."); mkdirSync(dir(), { recursive: true, mode: 0o700 }); writeFileSync(join(dir(), `${p.id}.json`), `${JSON.stringify(p, null, 2)}\n`, { mode: 0o600 }); kept = undefined; }
 export function dropPlug(id: string): boolean { const f = join(dir(), `${id}.json`); if (comes(id) || !/^[a-z0-9-]+$/.test(id) || !existsSync(f)) return false; rmSync(f); kept = undefined; return true; }
 /** The words of a command, with what is known put in. Each stays one word, whatever is in it: nothing goes through a shell. */
