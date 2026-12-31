@@ -5,11 +5,35 @@ concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
       - run: |
-          npx -y add-mcp "npx -y routes.sh mcp" --name routes -g -y -a zed -a amp -a openclaw -a factory-droid -a kiro-cli -a kimi-code -a goose 2>&1 | tail -30
-          cd; for f in .config/zed/settings.json .config/amp/settings.json .openclaw/openclaw.json .factory/mcp.json .kiro/settings/mcp.json .kimi-code/mcp.json .config/goose/config.yaml; do echo "== $f"; cat $f; done
-          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | timeout 60 npx -y routes.sh mcp | cut -c1-300
+          cat > /tmp/p.mjs <<'P'
+          import { spawn } from "node:child_process"; import { createInterface } from "node:readline"; import { mkdtempSync } from "node:fs";
+          const [cmd, ...args] = process.argv.slice(2), cwd = mkdtempSync("/tmp/w-"), p = spawn(cmd, args, { cwd, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, VT: "1" } }); let err = ""; p.stderr.on("data", (d) => { err += d; }); p.on("error", (e) => { console.log("  ERROR", e.message); process.exit(); }); p.on("exit", (c) => { console.log("  closed", c, err.slice(-300)); process.exit(); });
+          const put = (o) => p.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...o }) + "\n"); put({ id: 1, method: "initialize", params: { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "routes", title: "Routes", version: "1" } } });
+          createInterface({ input: p.stdout }).on("line", (l) => { let m; try { m = JSON.parse(l); } catch { console.log("  not json:", l.slice(0, 120)); return; } if (m.id === 1) { console.log("  initialize:", JSON.stringify(m.result ?? m.error).slice(0, 700)); put({ id: 2, method: "session/new", params: { cwd, mcpServers: [] } }); } else if (m.id === 2) { console.log("  session/new:", JSON.stringify(m.result ?? m.error).slice(0, 600)); p.removeAllListeners("exit"); p.kill("SIGTERM"); setTimeout(() => process.exit(), 800); } });
+          setTimeout(() => { console.log("  no answer in 40 s", err.slice(-300)); p.kill("SIGKILL"); process.exit(); }, 40000);
+          P
+          mkdir -p /tmp/t && cd /tmp/t
+          try() { P="$1"; shift; echo "=== $P"; npm view "$P" bin --json 2>/dev/null | tr -d '\n '; echo; N=$(echo "$P" | tr -c 'a-z0-9\n' _); (npm install --silent --prefix "/tmp/t/$N" "$P" >/dev/null 2>&1 || echo "  install failed"); PATH="/tmp/t/$N/node_modules/.bin:$PATH" timeout 60 node /tmp/p.mjs "$@"; }
+          try @augmentcode/auggie auggie --acp
+          try @ibm/bob bob acp
+          try cline cline --acp
+          try @tencent-ai/codebuddy-code codebuddy --acp
+          try dimcode dimcode acp
+          try dirac-cli dirac --acp
+          try droid droid exec --output-format acp-daemon
+          try @google/gemini-cli gemini --acp
+          try @kilocode/cli kilo acp
+          try @moonshot-ai/kimi-code kimi acp
+          try @compass-ai/nova nova acp
+          try @qoder-ai/qodercli qodercli --acp
+          try @qwen-code/qwen-code qwen --acp
+          try @smbcloud/sigit sigit
+          B() { U="$1"; shift; echo "=== $1"; D=$(mktemp -d); curl -fsSL "$U" -o $D/a && (tar -xf $D/a -C $D || unzip -q $D/a -d $D) 2>/dev/null; rm -f $D/a; find $D -maxdepth 3 -type f | head -8; X=$(find $D -type f -name "$1" | head -1); shift; chmod +x "$X"; timeout 60 node /tmp/p.mjs "$X" "$@"; }
+          curl -fsSL https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json -o /tmp/r.json || curl -fsSL https://github.com/agentclientprotocol/registry/releases/latest/download/registry.json -o /tmp/r.json
+          url() { node -p 'const a=JSON.parse(require("fs").readFileSync("/tmp/r.json")).agents.find((x)=>x.id===process.argv[1]);const b=a.distribution.binary;(b["linux-x86_64"]??{}).archive+" "+(b["linux-x86_64"]??{}).cmd+" "+(b["linux-x86_64"]?.args??[]).join(" ")' "$1"; }
+          for a in goose devin kiro mistral-vibe junie autohand stakpak kimchi harn muse-code poolside gitlab-duo antigravity-acp cortex-code crow-cli; do echo "### $a $(url $a)"; set -- $(url $a); U=$1; C=$(basename $2); shift 2; B "$U" "$C" "$@"; done
