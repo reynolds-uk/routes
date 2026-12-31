@@ -2,7 +2,7 @@
 // has run out. The three that come with Routes are written in the same form as anybody else's, and pass the same tests. None is preferred.
 // A plug runs commands, so only its owner can add one, at a terminal. A project or an AI can't.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { check } from "./schema.ts";
@@ -35,7 +35,7 @@ export const SHARED: Record<string, { flag: string; is: RegExp; stop: string }> 
 export const isShared = (program: string, command: string) => !!SHARED[program]?.is.test(command);
 const majors = new Map<string, number>();
 /** The first number of OpenCode's version. 1 and 2 are both in wide use, under two names on npm, and take different words. 0: it doesn't say. */
-export function openCodeIs(path = process.env.PATH ?? "", home?: string): number { if (!majors.has(path)) { const r = spawnSync("opencode", ["--version"], { cwd: tmpdir(), encoding: "utf8", timeout: 20_000, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, PATH: path, ...(home ? { HOME: home } : {}) } }); majors.set(path, Number(/(\d+)\.\d+\.\d+/.exec(r.stdout ?? "")?.[1] ?? 0)); } return majors.get(path)!; }
+export function openCodeIs(path = process.env.PATH ?? "", home?: string): number { if (!majors.has(path)) { const at = path.split(delimiter).map((d) => join(d || ".", "opencode")).find((f) => existsSync(f)); let real = at ?? ""; try { real = realpathSync(real); } catch { /* it says so itself, then */ } if (/[\\/](?:@opencode[\\/]cli|opencode-ai)[\\/]/.test(real)) return majors.set(path, /opencode-ai/.test(real) ? 1 : 2).get(path)!; const r = spawnSync("opencode", ["--version"], { cwd: tmpdir(), encoding: "utf8", timeout: 20_000, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, PATH: path, ...(home ? { HOME: home } : {}) } }); majors.set(path, Number(/(\d+)\.\d+\.\d+/.exec(r.stdout ?? "")?.[1] ?? 0)); } return majors.get(path)!; }
 const offers = new Map<string, boolean>();
 /** The same command with a server of its own, where the program here has that. It is asked once, by its own help. An older one has no such server, and is left as it is. */
 export function ownServer(program: string, cmd: string[], path = process.env.PATH ?? ""): string[] {

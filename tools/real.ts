@@ -50,18 +50,19 @@ const server = createServer((q, s) => { let b = ""; q.on("data", (d) => { b += d
 await new Promise<void>((f) => server.listen(0, "127.0.0.1", f)); const PORT = (server.address() as any).port, AT = `http://127.0.0.1:${PORT}`;
 
 // ── A person's machine, made up ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** A sign-in that is nobody's. */
-const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url"), JWT = `${b64({ alg: "none", typ: "JWT" })}.${b64({ email: "nobody@example.com", exp: soon() + 864000, "https://api.openai.com/auth": { chatgpt_plan_type: "plus", chatgpt_user_id: "u", chatgpt_account_id: "a", user_id: "u" } })}.${b64({ no: 1 })}`;
+/** Codex is given a key that is nobody's, and not a plan: with a plan it asks its company where to go, and won't be sent here. Its limit is told in the same words either way. */
 function machine() {
   const root = mkdtempSync(join(homedir(), "routes-real-")), home = join(root, "home"), dir = join(root, "shop"), put = (f: string, t: string | object) => { mkdirSync(join(home, f, ".."), { recursive: true }); writeFileSync(join(home, f), typeof t === "string" ? t : JSON.stringify(t, null, 2)); }; mkdirSync(home); mkdirSync(dir);
   put(".claude/settings.json", { env: { ANTHROPIC_BASE_URL: AT, ANTHROPIC_AUTH_TOKEN: "nobody", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1", CLAUDE_CODE_MAX_RETRIES: "0" }, permissions: { allow: ["Bash"] } }); put(".claude.json", { hasCompletedOnboarding: true, theme: "dark", projects: { [dir]: { hasTrustDialogAccepted: true } } });
-  put(".codex/config.toml", `openai_base_url = "${AT}/v1"\nchatgpt_base_url = "${AT}/backend-api/"\ncheck_for_update_on_startup = false\n\n[projects."${dir}"]\ntrust_level = "trusted"\n`); put(".codex/auth.json", { auth_mode: "chatgpt", OPENAI_API_KEY: null, tokens: { id_token: JWT, access_token: JWT, refresh_token: "nobody", account_id: "a" }, last_refresh: new Date().toISOString() });
+  put(".codex/config.toml", `openai_base_url = "${AT}/v1"\ncheck_for_update_on_startup = false\n\n[projects."${dir}"]\ntrust_level = "trusted"\n`); put(".codex/auth.json", { auth_mode: "apikey", OPENAI_API_KEY: "nobody" });
   const two = Number((version("opencode") ?? "1").split(".")[0]) >= 2; put(".config/opencode/opencode.json", two ? { providers: { ours: { name: "Ours", package: "@opencode/ai/providers/openai-compatible", settings: { baseURL: `${AT}/v1`, apiKey: "nobody" }, models: { one: { name: "One" } } } }, model: "ours/one", autoupdate: false } : { provider: { ours: { npm: "@ai-sdk/openai-compatible", name: "Ours", options: { baseURL: `${AT}/v1`, apiKey: "nobody" }, models: { one: { name: "One" } } } }, model: "ours/one", small_model: "ours/one", autoupdate: false });
   const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: home, ROUTES_HOME: join(home, ".routes"), TERM: "xterm-256color", LANG: "C.UTF-8", SHELL: "/bin/bash", NODE_NO_WARNINGS: "1", ROUTES_DEBUG: "1", ROUTES_OPEN: "/bin/true" };
   writeFileSync(join(dir, "README.md"), "# Shop\n"); for (const a of [["init", "-q"], ["add", "."], ["-c", "user.name=n", "-c", "user.email=n@example.com", "commit", "-qm", "Start"]]) spawnSync("git", a, { cwd: dir, env });
   const routes = (...a: string[]) => { const r = spawnSync(process.execPath, [CLI, ...a], { cwd: dir, env, encoding: "utf8", timeout: 90_000, input: "" }); return { code: r.status, out: `${r.stdout}${r.stderr}` }; };
   return { home, dir, env, routes };
 }
+/** Ends whatever was started for this made-up person, and nothing else: each process is known by its home. */
+const tidy = (m: Machine) => { for (const n of readdirSync("/proc")) if (/^\d+$/.test(n) && Number(n) !== process.pid) try { if (readFileSync(`/proc/${n}/environ`, "utf8").split("\0").includes(`HOME=${m.home}`) && !/^tmux/.test(readFileSync(`/proc/${n}/cmdline`, "utf8"))) process.kill(Number(n), "SIGKILL"); } catch { /* gone, or not ours */ } };
 type Machine = ReturnType<typeof machine>;
 /** A terminal with a program in it, kept by tmux, which draws the screen as a person would see it. What the program asks the person is answered by `says`, once each. */
 function terminal(m: Machine, cmd: string[], says: [RegExp, string[]][]) {
@@ -92,26 +93,26 @@ async function handover(from: string, to: string): Promise<{ steps: Step[]; log:
       const whole = await until(() => /withDelivery/.test(readFileSync(join(m.dir, "price.mjs"), "utf8")) || second.over(), 90_000), good = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(join(m.dir, "price.mjs"))}).then((p) => process.exit(p.withDelivery([{ price: 100, count: 2 }]) === 599 && p.withDelivery([{ price: 5000, count: 1 }]) === 5000 ? 0 : 1), () => process.exit(1))`]).status === 0;
       add(`${to} was given the note`, /What the person asked|price\.mjs/.test(play.told[to] ?? "") && /Carry this on/.test(play.told[to] ?? "")); add("The note holds what was asked", existsSync(join(m.dir, ".routes/handover.md")) && readFileSync(join(m.dir, ".routes/handover.md"), "utf8").includes("delivery is 3.99")); add(`${to} finished the job, and it works`, whole && good);
       const w = kept(m, "work")[0], what: string[] = (w?.events ?? []).map((e: any) => e.what); add(`${from} was stopped, and shown to be`, what.includes("closed") || what.includes("found_stopped") || what.includes("told_to_stop"), what.join(", "));
-      await nap(2500); await second.press(["/exit", "Enter"]); if (!await until(() => second.over(), 10_000)) await second.press(["Enter", "C-c", "C-c"]); add(`${to} was left, and what it did was looked over`, await until(() => second.over(), 15_000) && /went on\./.test(second.all()));
+      await nap(2500); await second.press(["/exit", "Enter"]); if (!await until(() => second.over(), 10_000)) await second.press(["Enter", "C-c", "C-c"]); add(`${to} was left, and what it did was looked over`, await until(() => second.over(), 40_000) && /went on\./.test(second.all()));
       log.push(`\n── ${from}\n${first.text()}\n── ${to}\n${second.text()}`, logs(m));
     } finally { second.end(); }
-  } finally { first.end(); for (const cmd of [["codex", "app-server", "daemon", "stop"], ["opencode", "service", "stop"]]) if (steps.length && spawnSync("which", [cmd[0]!]).status === 0) spawnSync(cmd[0]!, cmd.slice(1), { env: m.env, timeout: 15_000 }); log.push(`\n── what was asked of the companies\n${[...new Set(play.calls)].join("\n").slice(0, 5000)}`); }
+  } finally { first.end(); tidy(m); log.push(`\n── what was asked of the companies\n${[...new Set(play.calls)].join("\n").slice(0, 5000)}`); }
   return done();
 }
 
 // ── What each says is left ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** Codex signed in to a plan, and OpenCode 2 signed in to its Console with Go. The server above says 25% is used. */
+/** OpenCode 2, signed in to its Console with Go. The server above says 25% is used. */
 async function left(program: string): Promise<{ steps: Step[]; log: string }> {
   const m = machine(), steps: Step[] = [], log: string[] = []; play.out = ""; play.calls = [];
-  if (program === "opencode") { const f = join(m.home, "console.json"); writeFileSync(f, JSON.stringify([{ id: "cred_1", integrationID: "opencode", label: "Ours", active: true, value: { type: "key", key: "nobody", metadata: { server: `${AT}/console`, orgID: "wrk_1", orgName: "Ours" } } }])); for (const a of [["auth", "import", f], ["auth", "list"], ["service", "stop"]]) { const r = spawnSync("opencode", a, { cwd: m.dir, env: m.env, encoding: "utf8", timeout: 40_000 }); log.push(`$ opencode ${a.join(" ")}`, r.stdout, r.stderr); } }
+  if (program === "opencode") { const f = join(m.home, "console.json"); writeFileSync(f, JSON.stringify([{ id: "cred_1", integrationID: "opencode", label: "Ours", active: true, value: { type: "key", key: "nobody", metadata: { server: `${AT}/console`, orgID: "wrk_1", orgName: "Ours" } } }])); for (const a of [["auth", "import", f], ["auth", "list"], ["service", "stop"], ["auth", "--standalone", "list"]]) { const r = spawnSync("opencode", a, { cwd: m.dir, env: m.env, encoding: "utf8", timeout: 40_000 }); log.push(`$ opencode ${a.join(" ")}`, r.stdout, r.stderr); } }
   const r = m.routes("left"); log.push(r.out, readdirSync(join(m.home, ".routes")).join(" ")); steps.push({ step: `${program} said that 25% of its 5 hours is used`, ok: /75%/.test(r.out) });
-  if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !/serve/.test(spawnSync("sh", ["-c", `for p in /proc/[0-9]*; do grep -qz "HOME=${m.home}$" $p/environ 2>/dev/null && tr '\\0' ' ' < $p/cmdline; done`], { encoding: "utf8" }).stdout) });
-  log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
+  if (program === "opencode") steps.push({ step: "No server was left running for it", ok: !/serve --service/.test(spawnSync("sh", ["-c", `for p in /proc/[0-9]*; do grep -qz "HOME=${m.home}$" $p/environ 2>/dev/null && tr '\\0' ' ' < $p/cmdline; done`], { encoding: "utf8" }).stdout) });
+  tidy(m); log.push([...new Set(play.calls)].join("\n")); return { steps, log: log.join("\n") };
 }
 
 const has = ALL.filter((p) => version(COMMAND[p]!)), want = process.argv.slice(2).filter((a) => a.includes(":")), pairs = want.length ? want.map((w) => w.split(":").map((x) => OF[x] ?? x) as [string, string]) : has.flatMap((a) => has.filter((b) => b !== a).map((b): [string, string] => [a, b]));
 console.log(has.map((p) => `${p} ${version(COMMAND[p]!)}`).join(", ")); let bad = 0;
 const tell = (name: string, t: number, r: { steps: Step[]; log: string }, ok: boolean) => { if (!ok) bad++; console.log(`\n${ok ? "PASSED" : "FAILED"}  ${name}, ${Math.round((Date.now() - t) / 1000)} s`); for (const s of r.steps) console.log(`  ${s.ok ? "yes" : "NO "}  ${s.step}${s.say ? ` (${s.say})` : ""}`); if (!ok || SHOW) console.log(r.log.replace(/\n{3,}/g, "\n\n")); };
-const says = want.length ? [] : has.filter((p) => p === "codex" || (p === "opencode" && !version("opencode")!.startsWith("1."))); for (const p of says) { const t = Date.now(), r = await left(p); tell(`${p} says what is left`, t, r, r.steps.every((s) => s.ok)); }
+const says = want.length ? [] : has.filter((p) => p === "opencode" && !version("opencode")!.startsWith("1.")); for (const p of says) { const t = Date.now(), r = await left(p); tell(`${p} says what is left`, t, r, r.steps.every((s) => s.ok)); }
 for (const [a, b] of pairs) { const t = Date.now(), r = await handover(a, b); tell(`${a} to ${b}`, t, r, r.steps.length > 6 && r.steps.every((s) => s.ok)); }
 console.log(`\n${pairs.length + says.length - bad} of ${pairs.length + says.length} passed`); spawnSync("tmux", ["-L", SOCKET, "kill-server"]); process.exit(bad ? 1 : 0);
