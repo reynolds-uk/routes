@@ -24,10 +24,10 @@ export const connectPage = () => `<div class="wrap joins"><h1>Connect your AI to
 ${words(lineFor(FIRST), "join-line")}<p class="quiet">For a Mac or Linux terminal, with Node.js 22.18 or later. <a href="/install">Read the script</a></p>
 <ul class="join-does">${DOES.map((x) => `<li>${esc(x).replace("routes disconnect", "<code>routes disconnect</code>")}</li>`).join("")}</ul>
 <h2>Or say it to your AI</h2>${words(SPOKEN)}<p class="quiet">It does the steps, and asks before it changes anything.</p>
-<h2>${REST.length} more can ask</h2><p>These can look up which of your AIs may do a job and what is left. They can't hand work over yet. The line uses <a href="${MORE.source}" rel="noopener">add-mcp</a>, an open tool by ${MORE.maker} that knows where each keeps its settings. It isn't ours.</p>
+<h2>${REST.length} more can ask</h2><p>These can look up which of your AIs may do a job and what is left. Many of these can take work over as well: <a href="/docs/acp/">begin it with <code>routes open</code></a>. The line uses <a href="${MORE.source}" rel="noopener">add-mcp</a>, an open tool by ${MORE.maker} that knows where each keeps its settings. It isn't ours.</p>
 <form class="join rest" data-line="rest-line" data-none="" data-some="${esc(ADD)}" data-each=" -a "><fieldset><legend class="hide">More tools</legend><div>${REST.map((t) => `<label><input type="checkbox" name="more" value="${t.id}"${t.id === REST[0]!.id ? " checked" : ""}><span>${esc(t.name)}</span></label>`).join("")}</div></fieldset></form>
 ${words(restLine([REST[0]!.id]), "rest-line")}
-<h2>Add it with a click</h2><p>These open the app itself, which asks you first. They ask Routes, and can't hand work over yet. Each needs Node.js.</p><p class="clicks">${by("link").map((t) => `<a href="${esc(linkOf(t))}" rel="noopener">Add to ${esc(t.name)}</a>`).join("")}</p>
+<h2>Add it with a click</h2><p>These open the app itself, which asks you first. They can then ask Routes. Each needs Node.js.</p><p class="clicks">${by("link").map((t) => `<a href="${esc(linkOf(t))}" rel="noopener">Add to ${esc(t.name)}</a>`).join("")}</p>
 <h2>Nothing to connect</h2><p>Routes works on its own. Whatever can run a command can use it, with no integration at all.</p><table class="stack"><thead><tr><th scope="col">Using it from</th><th scope="col">What to run</th><th scope="col"></th></tr></thead><tbody>${by("native").map((t) => `<tr><th scope="row">${esc(t.name)}</th><td data-l="What to run"><code>${esc(t.code!)}</code></td><td><a href="${t.guide}">How</a></td></tr>`).join("")}</tbody></table>
 <h2>What each can do</h2><dl class="does">${(["hand_over", "ask"] as const).map((d) => `<div><dt>${JOINS.depths[d][0]}</dt><dd>${esc(JOINS.depths[d][1])}</dd></div>`).join("")}</dl><p><a href="/works-with/">Every tool, part by part</a>. Yours isn't here? <a href="/docs/plug/">Plug it in</a>, or <a href="https://github.com/reynolds-uk/routes/blob/main/data/integrations.json" rel="noopener">add it to the list</a>.</p></div>`;
 export const connectMd = () => `# Connect your AI tools
@@ -48,7 +48,7 @@ What it changes is listed as it goes. To take it out: \`routes disconnect\`.
 
 ## ${REST.length} more can ask
 
-They can look things up, and can't hand work over yet. The line uses [add-mcp](${MORE.source}), an open tool by ${MORE.maker} (${MORE.licence}), which knows where each keeps its settings. Put only the ones they use:
+They can look things up. Many of these can take work over as well: [begin it with \`routes open\`](/docs/acp.md). The line uses [add-mcp](${MORE.source}), an open tool by ${MORE.maker} (${MORE.licence}), which knows where each keeps its settings. Put only the ones they use:
 
 \`\`\`sh by-hand
 ${restLine(REST.slice(0, 2).map((t) => t.id))}

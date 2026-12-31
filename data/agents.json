@@ -1,23 +1,25 @@
 {
-  "note": "The command that starts each agent, as its own package names it. Everything else about them is read from the open registry by tools/agents.mjs. Each one here has answered Routes in the real program. What it is for a whole job is in data/tools.json.",
+  "note": "The command that starts each agent, as its own package names it. Everything else about them is read from the open registry by tools/agents.mjs. Each one here has answered Routes with the real program. whole_job: the day a half-done job was first passed to it and from it.",
   "agents": [
     { "id": "auggie", "command": "auggie", "name": "Auggie" },
     { "id": "autohand", "command": "autohand" },
     { "id": "bob", "command": "bob", "name": "IBM Bob" },
+    { "id": "cline", "command": "cline" },
     { "id": "codebuddy-code", "command": "codebuddy", "name": "CodeBuddy" },
     { "id": "devin", "command": "devin" },
     { "id": "dirac", "command": "dirac" },
+    { "id": "factory-droid", "command": "droid" },
     { "id": "gemini", "command": "gemini" },
-    { "id": "goose", "command": "goose", "name": "Goose" },
+    { "id": "goose", "command": "goose", "name": "Goose", "whole_job": "2026-12-31" },
     { "id": "junie", "command": "junie" },
-    { "id": "kilo", "command": "kilo", "name": "Kilo Code" },
+    { "id": "kilo", "command": "kilo", "name": "Kilo Code", "whole_job": "2026-12-31" },
     { "id": "kimchi", "command": "kimchi" },
-    { "id": "kimi-code", "command": "kimi" },
+    { "id": "kimi-code", "command": "kimi", "whole_job": "2026-12-31" },
     { "id": "kiro", "command": "kiro-cli" },
     { "id": "mistral-vibe", "command": "vibe-acp" },
     { "id": "muse-code", "command": "muse" },
     { "id": "qoder", "command": "qodercli" },
-    { "id": "qwen-code", "command": "qwen" },
+    { "id": "qwen-code", "command": "qwen", "whole_job": "2026-12-31" },
     { "id": "stakpak", "command": "stakpak" }
   ]
 }

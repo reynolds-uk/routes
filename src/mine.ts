@@ -12,6 +12,7 @@ import { accountName, findAccount, isMaker, keysHere, month, offers, priceLine, 
 import type { Account } from "./myai.ts";
 import { nowJob, whoCan } from "./now.ts";
 import { named } from "./plugs.ts";
+import { recall } from "./recall.ts";
 import { ranked } from "./resume.ts";
 import { rulesFor } from "./rules.ts";
 import { and, heldPlans, modelSaid } from "./short.ts";
@@ -42,6 +43,7 @@ export function askWith(r: Routes, name: string, args: Record<string, unknown>, 
     const rows = leftRows(r, mine, mine.state), out = rows.filter((x) => x.out_until), known = rows.filter((x) => x.left !== undefined && !x.out_until), x = runTool(r, name, args); if (x.error) return x;
     return { ...x, result: { answer: rows.length ? [...out.map((o) => `${o.name} is shut until ${clock(o.out_until!)}.`), ...known.map((k) => `${k.name}: ${Math.round(k.left! * 100)}% left of the ${k.window}${k.resets ? `, which starts again at ${clock(k.resets)}` : ""}.`), ...(rows.length > out.length + known.length ? [`Not known on this machine: ${and(rows.filter((y) => !out.includes(y) && !known.includes(y)).map((y) => y.name))}.`] : [])].join(" ") : "No plans are known on this machine yet.", plans: rows, next: x.result.next } };
   }
+  if (name === "recall") { const x = runTool(r, name, args); return x.error ? x : { ...x, result: { ...recall(process.cwd(), String(args.about)), next: [] } }; }
   if (name === "who_can_work") {
     const bad = runTool(r, name, args); if (bad.error) return bad; const rules = rulesFor(process.cwd()).rules, { job, only, odd } = nowJob(typeof args.program === "string" ? [args.program] : [], new Set([...(args.unattended ? ["--alone"] : []), ...(args.business === true ? ["--work"] : args.business === false ? ["--me"] : []), ...(args.may_spend_more ? ["--may-spend"] : [])]), rules.business);
     if (odd) return { ...bad, result: { found: false, answer: `${args.program} isn't a program Routes knows. It knows: ${named()}.`, next: [] } };

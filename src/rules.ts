@@ -17,20 +17,22 @@ export interface Rules {
   may: "read" | "change";
   /** Warn once this share of a plan is used. 0: never. */
   warn: number;
+  /** Once work is well under way, ask the AI to keep a short note of decisions and dead ends beside it. */
+  note: boolean;
   check?: string;
   /** Sellers of credits that may be used, and the most to spend with each in a month, in US dollars. */
   credits: Record<string, number>;
   /** Ways in to use although the company doesn't say. */
   accept: string[];
 }
-export const DEFAULT: Rules = { when: "ask", next: [], business: false, may: "read", warn: 80, credits: {}, accept: [] };
+export const DEFAULT: Rules = { when: "ask", next: [], business: false, may: "read", warn: 80, note: true, credits: {}, accept: [] };
 export interface Held { rules: Rules; /** Where they came from. Not there: nobody wrote any, and the default holds. */ file?: string; /** The settings are there, but not agreed to on this machine. They are left alone. */ unagreed?: true; faults: string[] }
 
 /** A program by the name people know it by. */
 export const nameOf = (id: string) => plug(id)?.name ?? id;
 const program = (s: string) => ({ claude: "claude-code", "claude code": "claude-code", "claude-code": "claude-code", codex: "codex", chatgpt: "codex", opencode: "opencode", "open code": "opencode" })[s.trim().toLowerCase()] ?? plugs().find((p) => [p.id, p.name.toLowerCase(), p.command.toLowerCase()].includes(s.trim().toLowerCase()))?.id;
 const list = (v: string) => v.split(/\s*(?:,|;|\bthen\b)\s*/i).map((x) => x.trim()).filter(Boolean);
-const KNOWN = ["when it runs out", "go on with", "for", "may", "warn me at", "check", "credits", "use although it isn't said"];
+const KNOWN = ["when it runs out", "go on with", "for", "may", "warn me at", "keep a note", "check", "credits", "use although it isn't said"];
 
 /** Reads the block. Every line it can't read is told, with its number. */
 export function parse(text: string): { rules?: Rules; faults: string[]; block: string } {
@@ -46,6 +48,7 @@ export function parse(text: string): { rules?: Rules; faults: string[]; block: s
     else if (k === "for") { if (/^(?:me|myself)$/.test(low)) rules.business = false; else if (/^(?:work|business|a business)$/.test(low)) rules.business = true; else bad('"for" is one of: me, work.'); }
     else if (k === "may") { if (/^(?:only )?read$/.test(low)) rules.may = "read"; else if (/^change files$/.test(low)) rules.may = "change"; else bad('"may" is one of: read, change files.'); }
     else if (k === "warn me at") { const n = /^never$/.test(low) ? 0 : Number(/^(\d{1,2})\s*%$/.exec(low)?.[1] ?? NaN); if (Number.isNaN(n)) bad('"warn me at" is a share such as 80%, or never.'); else rules.warn = n; }
+    else if (k === "keep a note") { if (/^(?:yes|on)$/.test(low)) rules.note = true; else if (/^(?:no|never|off)$/.test(low)) rules.note = false; else bad('"keep a note" is one of: yes, no.'); }
     else if (k === "check") rules.check = v;
     else if (k === "use although it isn't said") for (const x of list(v)) /^[a-z0-9-]+\/[a-z0-9-]+$/.test(x) ? rules.accept.push(x) : bad(`"${x}" isn't a way in, such as opencode-go/opencode.`);
     else if (k === "credits" && !/^(?:never|no|none)$/.test(low)) for (const x of list(v)) { const c = /^([\w.-]+)\s+up to\s+\$\s?(\d+(?:\.\d{1,2})?)\s+a month$/i.exec(x); if (!c || !(Number(c[2]) > 0)) bad(`"${x}" should read like: openrouter up to $5 a month.`); else rules.credits[c[1]!.toLowerCase()] = Number(c[2]); }
@@ -88,19 +91,19 @@ export function explain(r: Rules): string[] {
   if (r.when === "go") out.push(r.may === "change" ? "The next AI may change files in this folder with nobody there." : "With nobody there, the next AI may only read, so it can plan and answer but not change files.");
   if (r.check) out.push(`The work counts as done when this ends well: ${r.check}`);
   if (r.accept.length) out.push(`Used although the company doesn't say it may be: ${r.accept.join(", ")}.`);
-  out.push(`This is for ${r.business ? "work" : "yourself"}.`, r.warn ? `At ${r.warn}% used, the AI is asked to write down where it has got to, and you are told.` : "Nobody is warned before the end.");
+  out.push(`This is for ${r.business ? "work" : "yourself"}.`, r.warn ? `At ${r.warn}% used, the AI is asked to write down where it has got to, and you are told.` : "Nobody is warned before the end.", r.note ? "Once work is well under way, the AI is asked to keep a short note of what was decided and what didn't work, for whoever goes on." : "The AI isn't asked to keep a note as it works.");
   return out;
 }
 /** The same file with other settings: every word its owner wrote around them stays. */
 export function rewrite(text: string, r: Rules): string { const block = /```routes\n[\s\S]*?\n```/, next = block.exec(write(r))![0], old = /^[ \t]*(```|~~~)[ \t]*routes[ \t]*\r?\n[\s\S]*?^[ \t]*\1[ \t]*$/im; return old.test(text) ? text.replace(old, () => next) : `${text.trimEnd()}\n\n${next}\n`; }
 /** A ROUTES.md to begin from. */
 export function write(r: Rules): string {
-  const s = [["when it runs out", { tell: "tell me", ask: "ask me", go: "go on" }[r.when]], ["go on with", r.next.map((n) => n.program ? `${{ "claude-code": "claude code" }[n.program] ?? n.program}${n.model ? ` with ${n.model}` : ""}` : n.model!).join(", ")], ["for", r.business ? "work" : "me"], ["may", r.may === "change" ? "change files" : "read"], ["warn me at", r.warn ? `${r.warn}%` : "never"], ["credits", Object.entries(r.credits).map(([k, n]) => `${k} up to $${n} a month`).join(", ") || "never"], ["check", r.check ?? ""], ["use although it isn't said", r.accept.join(", ")]].filter(([, v]) => v);
+  const s = [["when it runs out", { tell: "tell me", ask: "ask me", go: "go on" }[r.when]], ["go on with", r.next.map((n) => n.program ? `${{ "claude-code": "claude code" }[n.program] ?? n.program}${n.model ? ` with ${n.model}` : ""}` : n.model!).join(", ")], ["for", r.business ? "work" : "me"], ["may", r.may === "change" ? "change files" : "read"], ["warn me at", r.warn ? `${r.warn}%` : "never"], ["keep a note", r.note ? "yes" : "no"], ["credits", Object.entries(r.credits).map(([k, n]) => `${k} up to $${n} a month`).join(", ") || "never"], ["check", r.check ?? ""], ["use although it isn't said", r.accept.join(", ")]].filter(([, v]) => v);
   return `# When an AI runs out here
 
 For whoever works in this folder, people and AIs alike.
 
-- If you are told that little of a plan is left, write where you have got to in \`.routes/note.md\`: what was asked, what is done, what is decided, what is left, and how to check it. Then go on, and keep it up to date.
+- When you are asked to, keep a short note in \`.routes/note.md\`: what is wanted, what was decided and why, what was tried and didn't work, what is left, and how to check it. Then go on, and keep it up to date.
 - If you begin and there is a \`.routes/handover.md\`, another AI was here before you. Read it, look at what is already done, and don't do it twice.
 - Leave the settings below to the owner.
 

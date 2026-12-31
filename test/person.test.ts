@@ -67,7 +67,7 @@ test("an old entry that points at something gone is put right", () => {
   const s = connect({ home: h, path: `${bin}:/usr/bin:/bin`, run: ["/n/node", "/r/cli.js", "mcp"] }, ["claude"])[0]!; assert.equal(s.do(), undefined); assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map((l) => l.split(" ")[1]), ["add", "remove", "add"]);
 });
 test("the install file is the same each time, and what doesn't match its fingerprint is refused", () => {
-  const a = pack(reg); assert.equal(a.sha256, pack(reg).sha256); assert.ok(a.tgz.length < 300_000, String(a.tgz.length)); const h = home(), sh = join(h, "bin"); mkdirSync(sh);
+  const a = pack(reg); assert.equal(a.sha256, pack(reg).sha256); assert.ok(a.tgz.length < 320_000, String(a.tgz.length)); const h = home(), sh = join(h, "bin"); mkdirSync(sh);
   const inside = spawnSync("tar", ["-tz"], { input: a.tgz, encoding: "utf8" }).stdout.split("\n"); for (const v of Object.values(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).exports) as any[]) { const f = String(v.default ?? v).replace("./", "routes/"); assert.ok(inside.includes(f), `${f} is offered, and isn't in what people install`); }
   mkdirSync(join(h, "get")); writeFileSync(join(h, "get/routes.tgz"), a.tgz);
   const run = (sum: string) => spawnSync("sh", ["-c", installer(`file://${h}`, sum)], { env: { ...process.env, HOME: h, ROUTES_HOME: join(h, ".routes") }, encoding: "utf8" });

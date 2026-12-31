@@ -12,9 +12,11 @@ export const AGENTS: Agent[] = [
   // agents
   {id: "auggie", name: "Auggie", command: "auggie", args: ["--acp"], env: {AUGMENT_DISABLE_AUTO_UPDATE: "1"}, site: "https://www.augmentcode.com/"},
   {id: "autohand", name: "Autohand Code", command: "autohand", args: ["--acp"], site: "https://github.com/autohandai/code-cli/blob/main/docs/guides/ACP.md"},
+  {id: "cline", name: "Cline", command: "cline", args: ["--acp"], site: "https://cline.bot/cli"},
   {id: "codebuddy-code", name: "CodeBuddy", command: "codebuddy", args: ["--acp"], site: "https://www.codebuddy.cn/cli/"},
   {id: "devin", name: "Devin", command: "devin", args: ["acp"], site: "https://docs.devin.ai/cli"},
   {id: "dirac", name: "Dirac", command: "dirac", args: ["--acp"], site: "https://dirac.run"},
+  {id: "factory-droid", name: "Factory Droid", command: "droid", args: ["exec", "--output-format", "acp-daemon"], env: {DROID_DISABLE_AUTO_UPDATE: "true",FACTORY_DROID_AUTO_UPDATE_ENABLED: "false"}, site: "https://factory.ai/product/cli"},
   {id: "gemini", name: "Gemini CLI", command: "gemini", args: ["--acp"], site: "https://geminicli.com"},
   {id: "goose", name: "Goose", command: "goose", args: ["acp"], site: "https://block.github.io/goose/"},
   {id: "bob", name: "IBM Bob", command: "bob", args: ["acp"], site: "https://bob.ibm.com"},

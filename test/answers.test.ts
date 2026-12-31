@@ -134,5 +134,5 @@ test("news an app fails to take is told again; a job that didn't change is left 
 test("our own words match the code: tools, statuses and the plans we say we hold", () => {
   const read = (p: string) => readFileSync(new URL(/^(v2|data)\//.test(p) ? `./held/${p}` : `../${p}`, import.meta.url), "utf8"), readme = read("README.md");
   for (const s of ["ready", "requires_configuration", "uncertain", "incompatible"]) assert.match(readme, new RegExp(`\\| \`${s}\` \\|`));
-  assert.match(readme, new RegExp(`holds ${registry.plans.length} plans`)); assert.equal(registry.plans.some((p) => p.routes.some((r) => r.proof.state === "tested")), !/No way into a plan has a recorded test with a real account yet/.test(read("TESTING.md")));
+  assert.match(readme, new RegExp(`holds ${JSON.parse(readFileSync(new URL("../v2/registry.json", import.meta.url), "utf8")).plans.length} plans`)); assert.equal(registry.plans.some((p) => p.routes.some((r) => r.proof.state === "tested")), !/No way into a plan has a recorded test with a real account yet/.test(read("TESTING.md")));
 });

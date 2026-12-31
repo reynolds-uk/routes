@@ -95,13 +95,18 @@ It runs wherever the work runs: a laptop, a machine of your own that is always o
 | Grok Build | Ready | Not yet | Ready | Ready |
 | Hermes | Ready | Not yet | Ready | You confirm |
 | Your own | Any tool that does these four things can join |  |  |  |
+
+**20 more coding agents** can take work over through one open way in, the Agent Client Protocol. Begin work in one with `routes open`, and Routes knows when it runs out. [How it works](https://routes.sh/docs/acp/)
+
+- **Ready:** Goose, Kilo Code, Kimi Code, Qwen Code
+- **Beta:** Auggie, Autohand Code, Cline, CodeBuddy, Devin, Dirac, Factory Droid, Gemini CLI, IBM Bob, Junie, Kimchi, Kiro CLI, Mistral Vibe, Muse Code, Qoder CLI, Stakpak
 <!-- /tools -->
 
 Ready means that it works with the real tool. All of them are tested together, every day. [Tool by tool](https://routes.sh/works-with/), and [how each part is tested](TESTING.md).
 
 ## No tool is preferred
 
-Your rules first, then what each company allows. Then your own results, by your own check. Until there are enough of those, you pick. Every choice says why. Nobody can pay to be placed higher. Every tool passes the same tests, and the three that come with Routes are described in [the same file](src/plugs.ts) as anybody else's would be: [Plug in a tool](https://routes.sh/docs/plug/).
+Your rules first, then what each company allows. Then your own results, by your own check. Until there are enough of those, you pick. Every choice says why. Nobody can pay to be placed higher. Every tool passes the same tests, and those that come with Routes are described in [the same file](src/plugs.ts) as anybody else's would be: [Plug in a tool](https://routes.sh/docs/plug/).
 
 ## Your rules
 
@@ -124,6 +129,7 @@ Those settings count only once you have agreed to them on your machine. A projec
 | `routes mine` | My AI: your plans, their cost, what each allows, what is left, and what you pay for twice |
 | `routes connect` | Let Claude Code, Codex, OpenCode, GitHub Copilot, Grok Build and Hermes say when they run out, and let those and Gemini CLI ask Routes. Name some to do only those: `routes connect claude codex` |
 | `routes resume` | Go on, in another AI, with what one had to leave |
+| `routes open goose "Fix the tests"` | Work in one of 20 more agents, so that Routes hears when it runs out |
 | `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too |
 | `routes rules` | What happens here when one runs out: tell me, ask me, or go on |
 | `routes tell` | How you are told, on your computer and your phone |
@@ -189,7 +195,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 - It doesn't get round a limit. It moves work between AIs you signed in to yourself, each used under its own company's rules.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 16 plans, not the whole market. **It isn't the authority on prices:** they come from [open projects that keep them](THIRD-PARTY.md), second-hand and dated, wherever one does. It has no evidence of its own on how well any model performs. What people report is [counted apart](https://routes.sh/v2/reports.json).
+- It holds 30 plans, not the whole market. **It isn't the authority on prices:** they come from [open projects that keep them](THIRD-PARTY.md), second-hand and dated, wherever one does. It has no evidence of its own on how well any model performs. What people report is [counted apart](https://routes.sh/v2/reports.json).
 
 ## The software and the registry change separately
 

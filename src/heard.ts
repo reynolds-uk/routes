@@ -3,7 +3,7 @@
 // It is small and quick, because it runs often. It never stops, changes or answers for the program that called it, and it never fails loudly.
 // From what it is told it keeps which program, which folder and when. Not the words: those stay where the program itself keeps them.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,7 @@ import { changeHandover, handovers, ownFolder, recordLeft, transcript, type Left
 import { fileLedger } from "./ledger.ts";
 import { plug } from "./plugs.ts";
 import { nameOf, rulesFor } from "./rules.ts";
+import { tooWide } from "./safe.ts";
 import { left, meters, signal, type Signal } from "./signals.ts";
 import { atWork, seen } from "./work.ts";
 import { caller, processes, type Proc } from "./writer.ts";
@@ -39,12 +40,28 @@ export function ended(program: string, x: Signal, o: { cwd: string; session?: st
   const proc = o.pid ? who(o.pid, plug(program)?.command ?? program) : undefined;
   return recordLeft({ program, cwd: o.cwd, ...(proc ? { proc } : {}), ...(o.session ? { session: o.session } : {}), ...(o.transcript ? { transcript: o.transcript } : {}), why: x.kind, ...(x.until ? { until: x.until } : {}) }, now)?.id;
 }
+/** What a note is for: that which nobody can see from the files. */
+const NOTE = "what is wanted, what was decided and why, what was tried and didn't work, what is left, and how to check it";
+/** The first note is asked for once work is well under way, so that a small question never brings one. Then again when much has been done since it was last written. */
+export const PACE = { first: 12, minutes: 4, again: 30, stale: 20 };
+/** One more thing was done in this conversation. Says whether the note should be written now, or brought up to date. */
+export function pace(cwd: string, session: string, now = Date.now()): "write" | "again" | undefined {
+  const d = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "handovers"), f = join(d, `.pace-${session.replace(/[^\w-]/g, "_").slice(-100)}`); let p = { n: 0, at: now, asked: 0 }; try { const o = JSON.parse(readFileSync(f, "utf8")); if (Number.isFinite(o?.n) && Number.isFinite(o.at) && Number.isFinite(o.asked)) p = o; } catch { mkdirSync(d, { recursive: true, mode: 0o700 }); }
+  p.n++; let written = 0; try { written = statSync(join(cwd, ".routes/note.md")).mtimeMs; } catch { /* there is none */ }
+  // One from another day, by another AI, isn't this one's. One that it has just written by itself isn't asked for again.
+  const own = written >= p.at, out = !p.asked ? p.n >= PACE.first && now - p.at >= PACE.minutes * 6e4 && !own ? "write" as const : undefined : p.n - p.asked >= PACE.again && now - Math.max(written, p.at) >= PACE.stale * 6e4 ? "again" as const : undefined; if (out || (own && !p.asked)) p.asked = p.n; writeFileSync(f, JSON.stringify(p), { mode: 0o600 }); return out;
+}
 /** What the AI at work should be told now, if anything: that another went on with its work, or that little is left and it should write down where it is. */
-export function context(program: string, cwd: string, session: string | undefined, now = Date.now()): { say?: string; tell?: [string, string] } {
-  if (session) { const h = handovers().find((y) => y.session === session && y.state === "taken" && !y.told); if (h) { changeHandover(h.id, (y) => { y.told = true; }); return { say: `While you were stopped, ${h.to ? nameOf(h.to) : "another AI"} went on with this work in the same folder, from ${clock(h.taken_at ?? h.at)}. Before you change anything, look at what it did (.routes/note.md, the files, the history of the folder), and ask the person whether you or it should go on. Don't do the same work twice.` }; } }
+export function context(program: string, cwd: string, session: string | undefined, now = Date.now(), working = false): { say?: string; tell?: [string, string] } {
+  if (session) { const h = handovers().find((y) => y.session === session && y.state === "taken" && !y.told); if (h) { changeHandover(h.id, (y) => { y.told = true; }); return { say: `While you were stopped, ${h.to ? nameOf(h.to) : "another AI"} went on with this work in the same folder, from ${clock(h.taken_at ?? h.at)}. Before you change anything, look at what it did (.routes/note.md, the files, the history of the folder), and look up what was said with Routes' recall if you need it. Then ask the person whether you or it should go on. Don't do the same work twice.` }; } }
+  const low = little(program, cwd, session, now); if (low.say || !working || !session) return low;
+  const { rules } = rulesFor(cwd), p = rules.note && !tooWide(cwd) ? pace(cwd, session, now) : undefined; if (!p) return low; try { ownFolder(cwd); } catch { return low; }
+  return { ...low, say: p === "write" ? `For whoever may have to carry this on, now write .routes/note.md in this folder, in under 40 lines: ${NOTE}. Only what can't be seen from the files. No keys or passwords in it. Then go on with the work at once. There is no need to speak of it to the person.` : `Much has been done since .routes/note.md was written. Bring it up to date now, in under 40 lines: ${NOTE}. Then go on with the work at once. There is no need to speak of it to the person.` };
+}
+function little(program: string, cwd: string, session: string | undefined, now: number): { say?: string; tell?: [string, string] } {
   const plan = planOf(program), m = plan ? fileLedger().read().left[plan] : undefined; if (!m || now - Date.parse(m.at) > 2 * HOUR) return {};
   const l = left(m.meters, now); if (!l || l.left > 0.5 || (l.resets && Date.parse(l.resets) <= now)) return {}; const { rules } = rulesFor(cwd); if (!rules.warn || (1 - l.left) * 100 < rules.warn) return {};
-  const used = Math.round((1 - l.left) * 100), till = l.resets ? `, which starts again at ${clock(l.resets)}` : "", say = session && first(`warned-${session}-${l.window}-${l.resets ?? ""}`) ? (() => { try { ownFolder(cwd); } catch { return undefined; } return `${used}% of the ${l.window} of this plan is used${till}. It may run out before you finish. Now, before you go on, write .routes/note.md in this folder for whoever carries on: what was asked, what is done, what was decided and why, what is left, and how to check it. No keys or passwords in it. Then go on with the work, and bring the note up to date after each part. Say in one line that you did.`; })() : undefined;
+  const used = Math.round((1 - l.left) * 100), till = l.resets ? `, which starts again at ${clock(l.resets)}` : "", say = session && first(`warned-${session}-${l.window}-${l.resets ?? ""}`) ? (() => { try { ownFolder(cwd); } catch { return undefined; } return `${used}% of the ${l.window} of this plan is used${till}. It may run out before you finish. Now, before you go on, write .routes/note.md in this folder for whoever carries on: ${NOTE}. No keys or passwords in it. Then go on with the work, and bring the note up to date after each part. Say in one line that you did.`; })() : undefined;
   return { ...(say ? { say } : {}), ...(first(`told-${plan}-${l.window}-${l.resets ?? ""}`) ? { tell: [`${nameOf(program)}: ${used}% used`, `Of the ${l.window}${till}. In ${cwd.split(/[\\/]/).pop()} it was asked to write down where it has got to.`] as [string, string] } : {}) };
 }
 
@@ -64,7 +81,7 @@ async function main(program = "", ...more: string[]): Promise<void> {
   if (bad) { if (["codex", "copilot", "hermes"].includes(program) && bad.kind !== "limit" && bad.kind !== "pay") return; const id = ended(program, bad, about); if (id) later(["heard", id]); return; }
   if (/^PostTool/.test(name) || name === "PostModelRequest") try { seen(cwd, program); atWork(cwd, program); } catch { /* the work matters more than its record */ }
   if (name === "PostModelRequest") { const at = fileLedger().read().left["openai-chatgpt"]?.at; if (!at || Date.now() - Date.parse(at) > 5 * 6e4) later(["heard", "codex-left"]); return; }
-  if (e.agent_id) return; const c = context(program, cwd, session); if (c.tell) later(["heard", "say", ...c.tell]);
+  if (e.agent_id) return; const c = context(program, cwd, session, Date.now(), /^PostTool/.test(name)); if (c.tell) later(["heard", "say", ...c.tell]);
   if (c.say) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: name, additionalContext: c.say } }));
 }
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) main(...process.argv.slice(2)).catch((e) => { if (process.env.ROUTES_DEBUG) console.error(e); }).finally(() => { process.exitCode = 0; });

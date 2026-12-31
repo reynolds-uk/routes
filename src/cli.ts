@@ -19,6 +19,7 @@ import { clock, demo, isRun, jobRows, left, leftLines, leftRows, askPrograms, no
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
 import { plugsLeft } from "./programs.ts";
+import { recall } from "./recall.ts";
 import { nowJob, nowLines, whoCan } from "./now.ts";
 import { named, plugs } from "./plugs.ts";
 import { act, outlook, ranked, resume, unsettled, why } from "./resume.ts";
@@ -63,6 +64,7 @@ When an AI runs out
   routes connect [claude codex ...]  let the AIs on this machine say when they run out, and ask Routes for themselves
   routes resume                     go on, in another AI, with what one had to leave
   routes open goose "Fix the tests" work in an agent that speaks the open protocol (ACP), so that Routes hears when it runs out
+  routes recall "the login error"   look through what an earlier AI said and tried in this folder
   routes work                       what happened at each handover; routes work back <number> puts the files back
   routes rules                      what happens here when one runs out, and changing it
   routes tell                       how you are told: on this computer, and on your phone
@@ -227,6 +229,9 @@ else if (word === "connect" || word === "disconnect") {
   const mine_ = live ? await withFound(live.routes) : { tiers: [], met: [] }; if (word === "doctor" || word === "rehearse") await askPrograms(fileLedger(), mine_.found, ["codex"]);
   const x: Ctx = { routes: () => live!.routes, mine: mine_, look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() };
   process.exitCode = word === "work" ? await showWork(words, x) : word === "plugs" ? await plugCommand([], x) : word === "plug" ? await plugCommand(words, x) : word === "rehearse" ? await rehearse(words, x, flags.has("--yes")) : doctor(x, place(), version);
+} else if (word === "recall") { // For the AI that carries on, and for the person. An AI sees only what it was let go on with.
+  if (!rest.length) stop('  Say what to look for, in a few words: routes recall "the login error"');
+  const x = recall(process.cwd(), rest.join(" "), { person }), c = pen(look); if (json) show(x); else say(`\n${x.found.map((f) => `  ${c.bold(`${f.from}, ${f.day}${f.when ? ` at ${f.when} UTC` : ""}: ${f.what}`)}\n${f.words.split("\n").map((l) => `    ${l}`).join("\n")}\n`).join("\n")}${x.found.length ? "\n" : ""}  ${wrap(x.answer, look.width - 2, "  ")}\n`); process.exitCode = x.found.length ? 0 : 1;
 } else if (word === "rules") {
   const file = rulesFile(process.cwd()), own = join(process.env.ROUTES_HOME ?? join(homedir(), ".routes"), "ROUTES.md"), short = (f: string) => f.replace(homedir(), "~");
   if (rest[0] === "new") {

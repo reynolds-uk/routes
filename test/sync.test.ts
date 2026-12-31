@@ -10,7 +10,7 @@ import { MORE, OURS } from "../src/plugs.ts";
 import { DOES, PROMISE, WHAT } from "../src/say.ts";
 import { TOOLS } from "../src/tools.ts";
 import { Routes } from "../src/index.ts";
-import { KNOWN, meaning, readmeTable, STATUS, testing, WORD } from "../tools/works.ts";
+import { DRIVEN, drivenMd, KNOWN, meaning, readmeTable, STATUS, testing, WORD } from "../tools/works.ts";
 import { build } from "../tools/site.ts";
 
 const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), flat = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/[*_`#>]/g, "").replace(/\s+/g, " "), pkg = JSON.parse(read("package.json"));
@@ -47,7 +47,8 @@ test("what it does, and how the next one is chosen, are the same on the first pa
 });
 test("what works with each tool is said once, fits what the program can do, and is never called ready without the real program", () => {
   assert.deepEqual(KNOWN.tools.map((t) => t.id), [...OURS, ...MORE].map((p) => p.id)); for (const t of KNOWN.tools) { const p = [...OURS, ...MORE].find((x) => x.id === t.id)!; assert.equal(t.name, p.name); assert.equal(t.stops === "person", p.stop === "person", t.id); assert.equal(t.left === "no", !p.tells?.includes("left") && !p.left, t.id); assert.equal(t.ran_out === "no", !p.tells?.includes("ran_out"), t.id); assert.ok(t.tried! <= reg.built.slice(0, 10)); for (const [k] of KNOWN.parts) assert.ok(t[k]! in KNOWN.levels, `${t.id} ${k}`); }
-  assert.ok(read("README.md").includes(readmeTable()), "node tools/build.ts --ours writes it");
+  assert.ok(read("README.md").includes(readmeTable()) && read("README.md").includes(drivenMd("https://routes.sh/docs/acp/")), "node tools/build.ts --ours writes it");
+  const acp = read("site/docs/acp.md"), N = DRIVEN.ready.length + DRIVEN.beta.length; for (const [w, l] of [["Ready", DRIVEN.ready], ["Beta", DRIVEN.beta]] as const) assert.ok(acp.includes(`| **${w}** | ${l.join(", ")} |`), `the guide names those that are ${w}`); assert.equal(N, 20, "twenty is written out in the guides: change it there too"); assert.ok(page("works-with/index.html").includes(DRIVEN.beta.join(", ")));
   // A visitor is told ready, beta or not yet. What stands behind each word is in TESTING.md, and nowhere else is our own testing the subject.
   assert.equal(read("TESTING.md"), testing(), "node tools/build.ts --ours writes it"); for (const [l, w] of Object.entries(STATUS)) assert.equal(w === "ready", l === "real" || l === "program", l);
   for (const t of [page("works-with/index.html"), page("index.html")]) for (const x of KNOWN.tools) for (const [k, w] of KNOWN.parts) assert.ok(t.includes(`<td data-l="${w}" class="${STATUS[x[k] as keyof typeof STATUS]}">${WORD[STATUS[x[k] as keyof typeof STATUS]]}</td>`), `${x.id} ${k}`); for (const t of [page("index.html"), read("README.md")]) assert.ok(t.includes(meaning()), "what the words in the table mean");
