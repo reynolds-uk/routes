@@ -2,7 +2,7 @@
 // process on this machine. Nothing is closed that wasn't recorded by number and by the moment it began, because numbers are used again.
 import { createHash } from "./later.ts";
 import { spawnSync } from "./later.ts";
-import { mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, sep } from "node:path";
 import { isShared } from "./plugs.ts";
