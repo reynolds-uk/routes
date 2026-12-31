@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { add, type Found } from "./found.ts";
-import { runTool, TOOLS } from "./tools.ts";
+import { mine as myAiAnswer, runTool, TOOLS } from "./tools.ts";
 import type { Routes } from "./index.ts";
 import type { State } from "./ledger.ts";
 import { clock, leftRows } from "./run.ts";
@@ -21,6 +21,10 @@ export function askWith(r: Routes, name: string, args: Record<string, unknown>, 
   if (name === "whats_left" && mine.state && args.owned_tiers === undefined) {
     const rows = leftRows(r, mine, mine.state), out = rows.filter((x) => x.out_until), known = rows.filter((x) => x.left !== undefined && !x.out_until), x = runTool(r, name, args); if (x.error) return x;
     return { ...x, result: { answer: rows.length ? [...out.map((o) => `${o.name} is shut until ${clock(o.out_until!)}.`), ...known.map((k) => `${k.name}: ${Math.round(k.left! * 100)}% left of the ${k.window}${k.resets ? `, which starts again at ${clock(k.resets)}` : ""}.`), ...(rows.length > out.length + known.length ? [`Not known on this machine: ${and(rows.filter((y) => !out.includes(y) && !known.includes(y)).map((y) => y.name))}.`] : [])].join(" ") : "No plans are known on this machine yet.", plans: rows, next: x.result.next } };
+  }
+  if (name === "my_ai" || name === "start_here") {
+    const x = runTool(r, "my_ai", args); if (x.error) return x;
+    return { ...x, result: { ...myAiAnswer(r, { owned_tiers: args.owned_tiers ?? mine.tiers }, { met: mine.met, found: mine.found ?? [], ...(mine.state ? { left: leftRows(r, mine, mine.state), seen: mine.state.seen } : {}) }), ...(args.owned_tiers === undefined && mine.tiers.length ? { plans_from_this_machine: mine.tiers } : {}) } };
   }
   if (name === "can_i_use" && (args.owned_tiers === undefined || Array.isArray(args.owned_tiers))) {
     const said = (args.owned_tiers as string[] | undefined) ?? mine.tiers, more = add(r, said, mine.found ?? []), all = [...said, ...more.map((f) => f.tier)], x = runTool(r, name, all.length ? { ...args, owned_tiers: all } : args);

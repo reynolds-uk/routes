@@ -4,6 +4,7 @@ import { costOf, offers, priceLine, some, type Row } from "./credits.ts";
 import { against, alternatives, findTier, tierName, traits, TRAITS, type Trait } from "./alternatives.ts";
 import { MATERIAL, type Answer, type Need, type Plan, type Reason, type Routes, type Standing, type Tier, type ToConfirm } from "./index.ts";
 
+import { myAi, type Seen } from "./myai.ts";
 import { heldPlans, mayDo, modelSaid, short } from "./short.ts";
 
 type Args = Record<string, unknown>;
@@ -94,6 +95,16 @@ function overlap(a: Plan, b: Plan) {
   return { shared: A.filter((m) => B.includes(m)).length, ...(full(b, B) ? { only_a: A.filter((m) => !B.includes(m)).length } : {}), ...(full(a, A) ? { only_b: B.filter((m) => !A.includes(m)).length } : {}), ...(full(a, A) && full(b, B) ? {} : { say: "One of the lists isn't held in full." }) };
 }
 
+/** My AI, with what this machine has seen where there is a machine. The one answer behind the screen, the page, the library and the AI's question. */
+export function mine(r: Routes, a: Args, seen: Seen = {}): Record<string, unknown> {
+  const held = heldBy(r, a), ids = held.plans.flatMap((h) => h.tiers ?? [`plan:${h.plan}`]), x = myAi(r, ids, seen);
+  if (!x.plans.length) return { ...x, ...held.extra, plans_held: r.registry.plans.map((p) => ({ plan: nameOf(p), tiers: p.tiers.map((t) => t.name) })), next: [{ who: "person", do: "Which AI subscriptions do you pay for now?" }, call("my_ai", { owned_tiers: ["<what they said>"] }, "Ask again with their answer.")] satisfies Next[] };
+  const end = TOOLS.find((t) => t.name === "whats_ending")!.run(r, { owned_tiers: x.plans.map((p) => r.registry.plans.find((y) => y.id === p.plan)!.tiers[0]!.id) }) as { ending: { name: string }[] }, shut = new Set(x.plans.flatMap((p) => r.registry.plans.find((y) => y.id === p.plan)!.routes.filter((w) => w.tiers && held.plans.some((h) => h.plan === p.plan && h.tiers && !h.tiers.some((t) => w.tiers!.includes(t)))).map((w) => w.name)));
+  return { ...x, ...held.extra, ...oldWords(x.plans.map((p) => r.standing(p.plan)!)), twice: x.twice.map((t) => ({ ...t, models: t.models.slice(0, 8) })), ending: end.ending.filter((e) => !shut.has(e.name)).slice(0, 12),
+    meaning: { yes: "The company's words allow it.", once_set: "Allowed once `settle` is true. Ask the person only the 'person' ones.", not_known: "The company doesn't say, or nobody has checked. Not a yes.", ready: "Whether it could start this minute: signed in, something left, nothing to check." },
+    next: [...x.settle.filter((s) => s.who === "person").slice(0, 4).map((s): Next => ({ who: "person", do: s.where ? `${s.say} (${s.where})` : s.say, ...(s.code ? { code: s.code } : {}) })), call("can_i_use", { model: "<the model>" }, "If they name a model.")], note: "Worked out for the person's own use. Work is a question of its own, in `can`. Facts, not advice on what to keep or drop." };
+}
+
 export const TOOLS: readonly Tool[] = [
   { name: "can_i_use", title: "Answer now", description: "Use FIRST for any question like 'which of my plans can run this model', 'can I use X for this' or 'can this run overnight'. Call it at once with only what the person said, and ask them nothing beforehand: whatever is left out is worked through, and the answer says if it matters. It finds the plans signed in to on this machine by itself. Gives a short answer to pass on.",
     inputSchema: input({ model: text("The model, as the person said it."), application: text("The program, only if they said one: 'opencode', 'claude-code', 'codex', 'grok-build', or 'custom' for their own."), unattended: yes("true for overnight, scheduled or nobody there; false if a person is there. Leave out if not said."), business: yes("true for work, false for personal. Leave out if not said."), no_extra_spend: yes("true only if they said it must never cost extra."), owned_tiers: list("Plans the person named, in their words. Leave out if they named none: don't ask.") }, ["model"]),
@@ -107,20 +118,8 @@ export const TOOLS: readonly Tool[] = [
       return { answer: `${x.answer}${paid ? ` Without a plan it can be paid by use. ${paid}.` : ""}${odd.length ? ` Not held here, so not counted: ${odd.join(", ")}.` : ""}`, can: x.can, ...(x.instead ? { instead: x.instead } : {}), your_plans: x.yours.filter((o) => o.answer !== "no_model"), ...(x.yours.some((o) => o.answer === "no_model") ? { your_plans_without_it: x.yours.filter((o) => o.answer === "no_model").map((o) => o.name) } : {}), ...(x.assumed ? { left_out: x.assumed } : {}), ...held.extra, others_that_can: known, ...(rest.length ? { others_no_help: `${plural(rest.length, "other plan")} held with this model: none known to allow it. Only if they ask: find_routes.` } : {}), ...oldWords(r.registry.plans.filter((p) => [...x.yours, ...known].some((o) => o.plan === p.id)).map((p) => r.standing(p.id)!)),
         next: [{ who: "app", do: "Pass on `answer` now, in two to four short sentences: which of their plans can, or that none is known to; then what could, first what they already pay for (`instead`). Link the page behind each. No table, no list of plans that don't have the model, no form, no questions first." }, ...(x.ask ? [{ who: "person" as const, do: `Only if it helps them, and after the answer: ${x.ask}` }] : []), ...(pick ? [call("check_use", { ...job, model, application: a.application ?? "<the program>", unattended: a.unattended ?? "<true or false>", business: a.business ?? "<true or false>", no_extra_spend: true }, `Not now. Only before something is really run on ${pick.name}.`)] : [])], note: NOTE };
     } },
-  { name: "start_here", title: "Start here", description: "What the plans somebody pays for allow, when no model is in question. Give the plans they pay for and get, for each: what it may be used for, what happens at its limit, and what to check. Give none to get the list to ask about.",
-    inputSchema: input({ owned_tiers: OWNED }),
-    run(r, a) {
-      const mine = owned(r, a), plans = r.registry.plans.map((p) => ({ plan: nameOf(p), tiers: p.tiers.map((t) => t.name) }));
-      if (!mine.ids.length) return { answer: "Tell Routes what the person already pays for, and it can say what those plans allow and what else is like them.", ...mine.extra, plans_held: plans, next: [{ who: "person", do: "Which AI subscriptions do you pay for now?" }, call("start_here", { owned_tiers: ["<what they said>"] }, "Ask again with their answer.")] satisfies Next[] };
-      const rows = mine.ids.map((id) => {
-        const { plan: p, tier: t } = findTier(r, id)!, word = (k: "own_software" | "unattended" | "business") => { const f = p.rules[k]; return f?.is === "limited" ? `limited: ${f.text}` : !f || f.is === "not_checked" ? "not checked" : f.is === "not_said" ? "the company doesn't say" : f.is; };
-        return { tier: id, name: tierName(p, t), price: price(t), allowance: p.allowance.text ?? "not held", own_software: word("own_software"), unattended: word("unattended"), business: word("business"),
-          routes: p.routes.map((x) => { const q = r.one(x.id, { mine: [{ tier: id }], ...(x.spending.prevent?.length ? { noExtraSpend: true } : {}) })!; return { route: x.id, name: x.name, may_spend_more: q.may_spend_more, ...(q.to_confirm.some((c) => c.kind !== "unasked") ? { to_confirm: q.to_confirm.filter((c) => c.kind !== "unasked").map(settle) } : {}) }; }), trust: trust(r.standing(p.id)!) };
-      });
-      const spend = rows.flatMap((x) => x.routes.filter((y) => y.may_spend_more === "unless_set").flatMap((y) => (y.to_confirm ?? []).filter((c) => c.code.startsWith("set:"))));
-      return { answer: `${plural(rows.length, "plan")} recognised.${spend.length ? " Some can spend beyond the plan unless a setting is made: see next." : ""}`, ...mine.extra, ...oldWords(mine.ids.map((id) => r.standing(findTier(r, id)!.plan.id)!)), plans: rows,
-        next: [...[...new Map(spend.map((c) => [c.code, c])).values()].map((c): Next => ({ who: c.who, do: c.ask, code: c.code })), call("find_alternatives", { to: mine.ids.at(-1)!, owned_tiers: mine.ids }, "To see what else is like one of them."), call("check_use", { owned_tiers: mine.ids, only_owned: true, application: "<tool, or custom>", unattended: false, business: false, no_extra_spend: true }, "To check one real use against these plans.")], note: NOTE };
-    } },
+  { name: "my_ai", title: "What you have, and what you can do", description: "Everything about the AI plans a person pays for, in one answer: what they have and what it costs, and for each use (a coding agent, one left running alone, their own program, work, never paying extra, sharing, training) which plan allows it. Also the models they pay for twice, what has changed, and what is ending. Use for 'what can I do with my subscriptions', 'am I paying twice' or 'can I run an agent overnight', when no model is named. On the person's own machine it finds the plans by itself. Four things are kept apart: allowed by the company, signed in, what is left, and ready now.",
+    inputSchema: input({ owned_tiers: list("Plans the person named, in their words. Leave out if they named none.") }), run: (r, a) => mine(r, a) },
   { name: "check_use", title: "Check a job before it runs", description: "The full check, for the moment before something is really set up or run on a plan. For a question, use can_i_use instead: it needs no details. Give all five parts of the job: model, application, unattended, business, no_extra_spend. With any left out, nothing is ever ready. Only status 'ready' means go. At a limit, ask again with used_up. Never tell the person 'yes' for the others.",
     inputSchema: input({ ...USE, owned_tiers: OWNED, used_up: USED, only_owned: yes("Only routes on what they pay for."), conditions_met: MET, conditions_not_met: NOT_MET, ask_person: yes("Put the questions only the person can answer to them in a short form, if this program can show one. Leave out when nobody is there, or when you already know the answers.") }),
     run(r, a) {
@@ -233,6 +232,7 @@ export const TOOLS: readonly Tool[] = [
 
 /** Checks the arguments, then runs. Never throws for what a caller sent. */
 export function runTool(r: Routes, name: string, args: unknown): { known: boolean; error: boolean; result: Record<string, unknown> } {
+  if (name === "start_here") name = "my_ai"; // its name until 0.11
   const t = TOOLS.find((x) => x.name === name);
   if (!t) return { known: false, error: true, result: none(`There is no tool called that. There are: ${TOOLS.map((x) => x.name).join(", ")}.`) };
   const a = args ?? {}, bad = (say: string) => ({ known: true, error: true, result: none(say) });

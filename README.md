@@ -1,13 +1,24 @@
 # Routes
 
-**Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.**
+**More from the AI you already have.**
+
+Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.
+
+| | |
+|---|---|
+| **Know what you have** | Your plans and what they cost, which ones you're signed in to, what is left, and which models you pay for twice. |
+| **Know what you can do** | Which plan may run an agent overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that. |
+| **Keep your work going** | When one AI runs out, the work goes on in the next, under your rules, and your own check says whether it is good. |
+
+**Never open a terminal?** Tick what you pay for at [routes.sh/my-ai](https://routes.sh/my-ai/). It is worked out in your browser, and nothing is sent.
 
 Claude Code hits its limit in the middle of a job. Routes hears it, and asks whether Codex may go on. You say yes. Claude Code is closed, your files are copied, Codex picks up in the same folder from a note, and your own tests say whether the work is good. It works for any AI tool that does four small things, and none is preferred.
 
-[routes.sh](https://routes.sh) · [How it works](https://routes.sh/docs/how-it-works/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
+[routes.sh](https://routes.sh) · [My AI](https://routes.sh/my-ai/) · [How it works](https://routes.sh/docs/how-it-works/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
 ```sh
 curl -fsSL https://routes.sh/install | sh     # macOS or Linux, Node.js 22.18 or later
+routes mine                                   # what you have, and what you can do with it
 routes connect                                # let your AIs say when they run out
 routes rehearse                               # try a handover on a small made-up job
 ```
@@ -32,7 +43,27 @@ $ routes work
 
 That is a real record, from the real Claude Code with a server of ours in place of Anthropic's, and a stand-in for Codex.
 
-## What it does
+## My AI
+
+```
+$ routes mine
+
+  What you have
+  ━━━ ChatGPT Plus  $20 a month         signed in (Codex), 62% left of the 5 hours
+  ━━━ Claude Max    $100 a month        signed in (Claude Code), what's left: not reported
+
+  Leave an agent running with nobody there
+    ● ChatGPT Plus  Codex
+    ○ Claude Max    Claude Code. Check first: Is this no more than one person would ordinarily do?
+
+  Use it from your own program
+    ○ ChatGPT Plus  Check first: Is the app open source? Does the app run on its owner's own machine?
+    ┫ Claude Max    Other makers' apps may not offer Claude sign-in or send requests on a person's plan.
+```
+
+A part of it, with a made-up amount left. Allowed, signed in, what is left and ready to run are four different things, and are told apart. What nobody has said is never a yes. An AI asks the same with `my_ai`, and a program with `routes mine --json`: [My AI](https://routes.sh/docs/my-ai/).
+
+## How it keeps work going
 
 | | |
 |---|---|
@@ -79,9 +110,10 @@ Those settings count only once you have agreed to them on your machine. A projec
 | Type | What it does |
 |---|---|
 | `routes` | Open it. Move with the arrow keys, or type a model or a plan |
+| `routes mine` | My AI: your plans, their cost, what each allows, what is left, and what you pay for twice |
 | `routes connect` | Let Claude Code, Codex and OpenCode say when they run out, and let those, Gemini CLI and Grok Build ask Routes |
 | `routes resume` | Go on, in another AI, with what one had to leave |
-| `routes work` | What happened at each handover, and putting the files back |
+| `routes work` | What happened at each handover and job, how long it took, and whether it passed your check. It puts the files back too |
 | `routes rules` | What happens here when one runs out: tell me, ask me, or go on |
 | `routes tell` | How you are told, on your computer and your phone |
 | `routes rehearse`, `routes doctor` | Try a handover before it matters, and see what is ready here |
@@ -90,7 +122,7 @@ Those settings count only once you have agreed to them on your machine. A projec
 | `routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"` | Do a job on the plans you pay for, and carry it on when one runs out or the work doesn't pass your check |
 | `routes run tidy-tests`, `routes demo` | The same for a job written down in `routes.json`, and a showing of it with made-up limits |
 | `routes glm-5.4 in opencode overnight` | Whether a job is allowed, on what you pay for, and where it would stop |
-| `routes mine`, `plans`, `like`, `ending`, `credits` | What you pay for, and looking things up |
+| `routes plans`, `like`, `ending`, `credits` | Looking things up |
 | `routes check`, `routes proof`, `routes read example.com` | Check the jobs in `routes.json`, what has really answered here, and [a company's own file about its plans](https://routes.sh/docs/plan-file/) |
 
 ## Jobs that carry on by themselves

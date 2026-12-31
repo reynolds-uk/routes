@@ -13,7 +13,7 @@ const call = (p: Place, cmd: string[]) => { const r = spawnSync(cmd[0]!, cmd.sli
 
 export const SKILL = `---
 name: routes
-description: Use before choosing, recommending or starting work on an AI model, plan or subscription; when a usage limit, quota, rate-limit or credit error appears; when a model is retired, missing or renamed; and before running anything on an AI plan with nobody watching or for a business. Gives current rules, limits, end dates and other ways to carry on.
+description: Use before choosing, recommending or starting work on an AI model, plan or subscription; when a usage limit, quota, rate-limit or credit error appears; when a model is retired, missing or renamed; and before running anything on an AI plan with nobody watching or for a business. Also for what somebody can do with the AI they pay for, or whether they pay for a model twice. Gives current rules, limits, end dates and other ways to carry on.
 ---
 
 # Routes
@@ -21,6 +21,8 @@ description: Use before choosing, recommending or starting work on an AI model, 
 ${WHAT} It runs on this machine, and answers from company pages, each with the day it was read. What you remember of AI plans, prices and models is likely out of date.
 
 **Somebody asks which of their plans can do something?** Call \`can_i_use\` at once with only what they said, and pass on its answer. Ask them nothing first: no form, no list of plans. It sees which plans this machine is signed in to, works through whatever they left out, and says if it matters.
+
+**What can they do with what they pay for, with no model named?** \`my_ai\`: what they have, what each plan allows, what is left where it is known, and what they pay for twice. Allowed, signed in, left and ready are four things: never say one for another.
 
 Ask it without being told to:
 

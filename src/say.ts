@@ -6,10 +6,17 @@ import { rgb, shade, type Depth } from "./screen.ts";
 
 export interface Look { colour: boolean; width: number; /** How many colours; all of them unless said. */ depth?: Depth }
 export interface Job { model: string; application?: string; unattended?: boolean; business?: boolean; no_extra_spend?: boolean }
-export const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", custom: "my own program" };
+export const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", antigravity: "Antigravity", custom: "my own program" };
 export const HOME = "https://routes.sh", REPO = "https://github.com/reynolds-uk/routes";
 /** What Routes is, in one sentence. The program, its package, the skill, the README, the guides and the site all say this, word for word, and a test sees to it. */
 export const WHAT = "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.";
+/** The promise, and the three things that keep it. Every place that says them takes them from here. */
+export const PROMISE = "More from the AI you already have.";
+export const DOES: [string, string][] = [
+  ["Know what you have", "Your plans and what they cost, which ones you're signed in to, what is left, and which models you pay for twice."],
+  ["Know what you can do", "Which plan may run an agent overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that."],
+  ["Keep your work going", "When one AI runs out, the work goes on in the next, under your rules, and your own check says whether it is good."],
+];
 export const pen = (o: Look) => ({ bold: (s: string) => o.colour ? `\x1b[1m${s}\x1b[22m` : s, dim: (s: string) => o.colour ? s.split("\n").map((l) => `\x1b[2m${l}\x1b[22m`).join("\n") : s, of: (plan: string, s: string) => { const h = COLOURS[plan]; const on = o.colour && h ? shade(rgb(h), o.depth ?? 24) : ""; return on ? `${on}${s}\x1b[39m` : s; } });
 const cut = (s: string, n: number) => s.length > n ? `${s.slice(0, Math.max(1, n - 1)).trimEnd()}…` : s;
 export function wrap(s: string, width: number, indent = ""): string { const out: string[] = []; let l = ""; for (const w of s.split(/\s+/)) { if (l && `${l} ${w}`.length + indent.length > width) { out.push(l); l = w; } else l = l ? `${l} ${w}` : w; } out.push(l); return out.join(`\n${indent}`); }
@@ -19,7 +26,7 @@ const usd = (s: string) => s.replace(/USD (?=\d)/g, "$");
 const days = (s: string) => s.replace(/\b20\d\d-\d\d-\d\d\b/g, (d) => day(d));
 
 const PLAIN: [RegExp, Partial<Job>][] = [[/\b(?:un-?attended|overnight|at night|all night|alone|(?:with )?(?:nobody|no one) (?:there|here|watching)|while i(?: a|')?m? ?(?:sleep(?:ing)?|away|out|asleep)|on a (?:timer|schedule)|scheduled|in the background)\b/, { unattended: true }], [/\b(?:attended|with me(?: (?:there|here|watching))?|while i(?: a|')?m? ?(?:watch(?:ing)?|there|here|working))\b/, { unattended: false }], [/\b(?:for|at) (?:a |my |our |the )?(?:business|work|company)\b|\b(?:business|commercial|work) (?:use|job|project)\b|\bbusiness\b/, { business: true }], [/\bfor me\b|\b(?:for )?(?:myself|personal(?: use)?)\b/, { business: false }], [/\b(?:may|can) spend(?: extra| more)?\b/, { no_extra_spend: false }], [/\b(?:no|never|without)(?: spending| spend)?(?: extra| more)(?: spending| spend)?\b/, { no_extra_spend: true }]];
-const TOOL: [RegExp, string][] = [[/\bmy own (?:program|software|app|code)\b|\bcustom\b|\bmy app\b/, "custom"], [/\bopen ?code\b/, "opencode"], [/\bclaude[ -]code\b/, "claude-code"], [/\bcodex\b/, "codex"], [/\bgrok[ -]build\b|\bcursor\b/, "grok-build"]];
+const TOOL: [RegExp, string][] = [[/\bmy own (?:program|software|app|code)\b|\bcustom\b|\bmy app\b/, "custom"], [/\bopen ?code\b/, "opencode"], [/\bclaude[ -]code\b/, "claude-code"], [/\bcodex\b/, "codex"], [/\bgrok[ -]build\b|\bcursor\b/, "grok-build"], [/\bantigravity\b/, "antigravity"]];
 /** "glm-5.4 in opencode overnight for work" -> a job. Only what was really said is filled in; what wasn't understood is given back. */
 const FILL = new Set("in on with for and use used using a an the to can could may might will would should i we you it is are am be do does did my our your me us which what how who whose where of plan plans subscription subscriptions model models ai run runs running work works allow allowed allows have has get if so please tell show that this there from by at any one go job jobs task ok okay possible able still just let make".split(" "));
 /** A question in ordinary words that is really one of the commands. Only plain cases: anything else is looked up as a model or a plan. */

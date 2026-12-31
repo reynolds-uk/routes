@@ -8,9 +8,24 @@ Plain words for a person, JSON for software, and the same facts in both. Every q
 routes
 ```
 
-Type part of a model or a plan to find it, or move through the list with the arrow keys. From here you can also say what you pay for, see what is left of it, carry a job on, choose what happens when an AI runs out, and connect your AI. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
+Type part of a model or a plan to find it, or move through the list with the arrow keys. From here you can also see what you have and what you can do with it, see what is left, carry a job on, choose what happens when an AI runs out, and connect your AI. Enter opens, Esc goes back, and the keys for each screen are along its foot. What you looked at last stays in your terminal when you leave, with the words that ask for it again.
 
 Only a person at a terminal gets screens. In a script, a pipe or a build, and with `--plain` or `--json`, it only prints. Set `ROUTES_STILL=1` for no movement, or `NO_COLOR=1` for no colour.
+
+## What you have, and what you can do
+
+```sh
+routes mine
+```
+
+[My AI](/docs/my-ai/): your plans and their cost, which are signed in, what is left, what each allows, which models you pay for twice, and what is ending. With `--json`, the same for software. At a terminal it opens as a screen, and `c` changes what you pay for. In a script:
+
+```sh
+routes mine add "OpenCode Go Plus"
+routes mine remove "OpenCode Go Plus"
+```
+
+What you say is kept in `~/.routes/mine.json`, on your machine only. Your AI gets it too, so it needn't ask. `routes left` gives only what is left.
 
 ## When an AI runs out
 
@@ -18,7 +33,7 @@ Only a person at a terminal gets screens. In a script, a pipe or a build, and wi
 |---|---|
 | `routes connect` | Let the AIs on this machine say when they run out, and ask Routes for themselves. It shows each change first |
 | `routes resume` | Go on with what an AI had to leave in this folder, in another. `--with codex` names it. `--dry` shows what it would be given |
-| `routes work` | What happened at each handover, step by step. `routes work back <its number>` [puts the files back](/docs/protection/) |
+| `routes work` | What happened at each handover and each job: what did it, how long it took, whether it passed your check, and whether you had to step in. `routes work back <its number>` [puts the files back](/docs/protection/) |
 | `routes rehearse` | Move a small made-up job to your real next AI, before it matters. `--with codex` names it |
 | `routes doctor` | What is ready on this machine, and what isn't. It changes nothing |
 | `routes rules` | What happens here when one runs out, and what it could use now. `routes rules new` writes your own |
@@ -60,16 +75,6 @@ routes models gemini
 A plan comes on one screen, with what it costs, what it allows, what happens at the limit, and where that was read:
 
 <terminal run="routes opencode go">
-
-## Your own plans
-
-```sh
-routes mine
-routes mine add "OpenCode Go Plus"
-routes mine remove "OpenCode Go Plus"
-```
-
-The first gives a list to tick. The others are for scripts. They are kept in `~/.routes/mine.json`, on your machine only. Your AI gets them too, so it needn't ask.
 
 ## What else is like it, and what is ending
 

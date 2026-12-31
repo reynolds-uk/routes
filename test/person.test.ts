@@ -50,7 +50,7 @@ test("the program fetches its own newer self only by the checked install file", 
   const h = home(), bad = spawnSync(process.execPath, [cli, "update"], { env: { ...process.env, HOME: h, ROUTES_FROM: "http://example.test" }, encoding: "utf8" }); assert.equal(bad.status, 1); assert.match(bad.stderr, /Only an https address/); assert.ok(!existsSync(join(h, ".routes/app")));
 });
 test("saved plans are used only when the caller names none, and it is said", () => {
-  const m = { tiers: ["opencode-go-plus"], met: ["set:opencode-use-balance-off"] }; assert.deepEqual((askWith(R, "start_here", {}, m).result as any).plans_from_this_machine, ["opencode-go-plus"]); assert.equal((askWith(R, "start_here", { owned_tiers: ["ollama-pro"] }, m).result as any).plans_from_this_machine, undefined);
+  const m = { tiers: ["opencode-go-plus"], met: ["set:opencode-use-balance-off"] }; assert.deepEqual((askWith(R, "my_ai", {}, m).result as any).plans_from_this_machine, ["opencode-go-plus"]); assert.equal((askWith(R, "start_here", { owned_tiers: ["ollama-pro"] }, m).result as any).plans_from_this_machine, undefined);
   assert.ok(!JSON.stringify(askWith(R, "check_use", { model: "glm-5.4" }, m).result).includes('"ready"' + ',"connection"'));
 });
 test("connecting shows every step first, touches only its own entry, and can be undone", () => {

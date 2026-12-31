@@ -23,7 +23,8 @@ export function assemble(plans: any[], upstream: any, needs: Registry["needs"], 
       if (!r.id.startsWith(`${p.id}/`)) bad(`${r.id}: must begin with ${p.id}/`);
       const from = r.models_from ?? p.models_from;
       if (from && !upstream.providers[from]) bad(`${r.id}: ${from} is not in upstream.json`);
-      r.models = p.models.ids && !r.models_from ? p.models.ids : upstream.providers[from] ?? {};
+      for (const t of r.tiers ?? []) if (!p.tiers.some((x: any) => x.id === t)) bad(`${r.id}: ${t} is not a size of this plan`);
+      r.models = r.models ? r.models : p.models.ids && !r.models_from ? p.models.ids : upstream.providers[from] ?? {};
       const out = (p.models.ids && !r.models_from ? [] : upstream.leaving?.[from] ?? []).filter((m: string) => m in r.models); if (out.length) r.leaving = out;
       r.proof = proof[r.id] ?? { state: "documented" };
       if (r.from && r.until && r.from > r.until) bad(`${r.id}: ends before it starts`);

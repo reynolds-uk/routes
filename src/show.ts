@@ -9,13 +9,14 @@ import { recordLeft } from "./handover.ts";
 import { ended, later } from "./heard.ts";
 import { fileLedger } from "./ledger.ts";
 import { addPlug, dropPlug, fill, has, isOurs, plug, plugs, wrong, type Plug, type Words } from "./plugs.ts";
+import { evidence, jobsDone, sums } from "./evidence.ts";
 import { goOn, short } from "./resume.ts";
 import { DEFAULT, nameOf, rulesFor } from "./rules.ts";
 import { clock, type Ctx } from "./run.ts";
 import { putBack } from "./safe.ts";
 import { day, HOME, pen, wrap } from "./say.ts";
 import { telling } from "./tell.ts";
-import { event, note, results, seen, times, work, works, type Event, type Work } from "./work.ts";
+import { event, note, seen, times, work, works, type Event, type Work } from "./work.ts";
 import { hold, others, processes } from "./writer.ts";
 
 const text = async (s: NodeJS.ReadableStream) => { let t = ""; for await (const d of s) { t += d; if (t.length > 1_000_000) break; } return t; };
@@ -27,8 +28,13 @@ export const story = (w: Work, x: Pick<Ctx, "look">) => { const c = pen(x.look),
 /** `routes work [id]`, `routes work back <id>`. */
 export async function showWork(rest: string[], x: Ctx): Promise<number> {
   const c = pen(x.look), back = rest[0] === "back", id = back ? rest[1] : rest[0];
-  if (!id && !back) { const l = works(); if (x.json) { x.say(JSON.stringify(l, null, 2)); return 0; } if (!l.length) { x.say("  No handover has happened here yet. To see one before it matters: routes rehearse"); return 0; }
-    x.say(`\n${l.slice(0, 15).map((w) => `  ${c.bold(w.id)}  ${day(w.events[0]!.at)}, ${clock(w.events[0]!.at).slice(0, 5)}  ${nameOf(w.from)} to ${w.to ? nameOf(w.to) : "nobody"}, in ${basename(w.folder)}${w.rehearsal ? " (rehearsal)" : ""}${w.check ? `. Check ${w.check.passed ? "passed" : "not passed"}` : ""}`).join("\n")}\n${Object.entries(results()).map(([p, r]) => `\n  ${nameOf(p)} has passed your own check ${r.passed} times of ${r.of}.`).join("")}\n  One of them, step by step: ${c.bold("routes work <its number>")}\n`); return 0; }
+  if (!id && !back) {
+    const l = works(), jobs = jobsDone().reverse(), all = evidence(), mins = (n?: number) => n === undefined ? "" : n < 1 ? ", under a minute" : `, ${Math.round(n)} minute${Math.round(n) === 1 ? "" : "s"}`; if (x.json) { x.say(JSON.stringify({ handovers: l, evidence: all, counts: sums(all) }, null, 2)); return 0; } if (!l.length && !jobs.length) { x.say("  No handover has happened here yet, and no job. To see one before it matters: routes rehearse"); return 0; }
+    const at = (d: string) => `${day(d)}, ${clock(d).slice(0, 5)}`, SAY: Record<string, string> = { passed: ". Check passed", not_passed: ". Check not passed", none: "" }, END: Record<string, string> = { done: "", not_good_enough: ". None passed the check", no_way_open: ". No way was open", nothing_allowed: ". Nothing was allowed", stopped: ". Stopped", not_known: "" };
+    x.say([...(l.length ? ["", `  ${c.bold("Handovers")}`, ...l.slice(0, 15).map((w) => `  ${c.bold(w.id)}  ${at(w.events[0]!.at)}  ${nameOf(w.from)} to ${w.to ? nameOf(w.to) : "nobody"}, in ${basename(w.folder)}${w.rehearsal ? " (rehearsal)" : ""}${w.check ? `. Check ${w.check.passed ? "passed" : "not passed"}` : ""}`)] : []),
+      ...(jobs.length ? ["", `  ${c.bold("Jobs")}`, ...jobs.slice(0, 15).map((d) => `  ${at(d.at)}  ${d.program ? `${nameOf(d.program)}${d.model ? `, ${d.model.split("/").pop()}` : ""}` : "not finished"}${d.tries.length > 1 ? `, after ${d.tries.length - 1} other${d.tries.length > 2 ? "s" : ""}` : ""}${mins(d.minutes)}${SAY[d.check]}${d.program ? "" : END[d.ended]}`)] : []),
+      ...(all.some((d) => d.program) ? ["", `  ${c.bold("By your own check, on this machine")}`, ...sums(all).map((s) => `  ${nameOf(s.program).padEnd(14)}${s.checked ? `passed ${s.passed} of ${s.checked}` : "never checked"}${mins(s.minutes).replace(", ", ", about ").replace("about under", "under")}${s.asked ? `, and you were asked ${s.asked} time${s.asked === 1 ? "" : "s"}` : ", and you were never asked"}`), `  ${c.dim("Counts, not a verdict: different work is a different test.")}`] : []), "", ...(l.length ? [`  One handover, step by step: ${c.bold("routes work <its number>")}`, ""] : [])].join("\n")); return 0;
+  }
   const w = id ? work(id) : undefined; if (!w) { x.note(`  ${id ? `No handover called "${id}" is known here.` : "Say which: routes work back <its number>."} All of them: routes work`); return 1; }
   if (!back) { x.say(x.json ? JSON.stringify(w, null, 2) : story(w, x)); return 0; }
   if (!w.copy || w.copy.kind === "none") { x.note("  No copy of the files was made then, so there is nothing to put back."); return 1; }

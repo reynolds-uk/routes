@@ -14,6 +14,7 @@ import { and, heldPlans } from "./short.ts";
 import { left as leastLeft, meters } from "./signals.ts";
 import type { Mine } from "./mine.ts";
 import { nameOf } from "./rules.ts";
+import { did } from "./evidence.ts";
 import { hold } from "./writer.ts";
 
 export interface RunJob { id: string; models: string[]; task?: string; check?: string; kind?: string; unattended: boolean; business: boolean; no_extra_spend?: boolean; programs?: string[]; accept?: string[]; prefer?: string[]; conditions_met?: string[]; credits?: Record<string, number>; keep?: number; wait_minutes?: number; quiet_minutes?: number; check_minutes?: number; args?: Record<string, string[]>; with?: Record<string, string[]> }
@@ -71,8 +72,10 @@ export async function run(id: string | undefined, x: Ctx): Promise<number> {
   const bad = wrongWith(j); if (bad) { x.note(`  ${bad}`); return 1; }
   return perform(j, x, dirname(resolve(x.file)));
 }
+const named = (m: string) => m.startsWith("program:") ? {} : { model: m };
 /** One job, and what to do if the file doesn't say. */
 export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Promise<number> {
+  let asked = 0; if (x.ask) { const real = x.ask; x = { ...x, ask: (q) => { asked++; return real(q); } }; }
   const c = pen(x.look), ledger = fileLedger(), runner: Runner = { cwd: at, ...(j.args ? { args: j.args } : {}), ...(j.with ? { with: j.with } : {}), ...(j.quiet_minutes ? { quiet: j.quiet_minutes } : {}), onLeft: (p, m) => noteLeft(ledger, p, m), onSpend: (s, n) => { if (Number.isNaN(n)) { silent.add(s); return; } bill += n; ledger.change((l) => { const m = l.spent[s] ??= {}, k = month(Date.now()); m[k] = Math.round(((m[k] ?? 0) + n) * 1e6) / 1e6; }); } };
   let bill = 0; const silent = new Set<string>();
   // The owner says something was put right: forget what was only guessed, and keep the times a company gave.
@@ -93,6 +96,8 @@ export async function perform(j: RunJob, x: Ctx, at: string, given?: string): Pr
       only: (w) => drives(w, runner),
       ledger, signal: halt.signal, ...(j.check ? { check: () => judge(j.check!, at, (j.check_minutes ?? 30) * 6e4) } : {}), onStep: (s) => { x.note(stepLine(s, x.look)); if (s.words) x.note(c.dim(`             It said: ${wrap(s.words, x.look.width, " ".repeat(13))}`)); }, onWait: (u) => x.note(c.dim(`  Everything is shut. Waiting until ${clock(u)}.`)), onTry: (w) => x.note(c.dim(`  ${short(w.model)} on ${plain(w.name)}, in ${w.program}`)),
     });
+    // Kept for this machine alone: what did it, how long it took, and what the check said. A handover keeps its own record.
+    if (!x.held) did({ id: j.id, at: new Date(started).toISOString(), tries: r.steps.map((s) => ({ program: s.way.program, ...named(s.way.model), ended: s.went })), ...(r.ok && r.way ? { program: r.way.program, ...named(r.way.model) } : {}), minutes: Math.round((Date.now() - started) / 6000) / 10, check: !j.check ? "none" : r.ok ? "passed" : r.steps.some((s) => s.went === "not_good_enough") ? "not_passed" : "none", asked, ended: r.why });
     if (halt.signal.aborted) { x.note("  Stopped."); return 130; }
     x.done?.(r);
     // Nothing said what it cost, so the limit can't be kept: that seller waits until its owner has looked.

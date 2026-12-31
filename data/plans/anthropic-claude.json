@@ -10,7 +10,7 @@
     "is": "stated",
     "text": "Pro is $200 when paid by the year. Tax is extra.",
     "source": "https://claude.com/pricing",
-    "read": "2026-12-30"
+    "read": "2026-12-31"
   },
   "tiers": [
     {
@@ -89,13 +89,13 @@
     "is": "stated",
     "text": "No fixed number is published. Chat, Claude Code and the rest share one pool. The top model, Fable, is limited to half the week on Max and Ultra, and paid for separately on Pro.",
     "source": "https://claude.com/pricing",
-    "read": "2026-12-30"
+    "read": "2026-12-31"
   },
   "resets": {
     "is": "stated",
     "text": "Rolling 5 hours, and weekly.",
     "source": "https://claude.com/pricing",
-    "read": "2026-12-30"
+    "read": "2026-12-31"
   },
   "models": {
     "is": "stated",
@@ -130,18 +130,21 @@
     },
     "business": {
       "is": "not_said",
-      "source": "https://code.claude.com/docs/en/legal-and-compliance",
-      "read": "2026-12-30",
-      "text": "Personal plans fall under the consumer terms, which were not read."
+      "text": "Anthropic's consumer terms hold no general ban on work use, and no plain yes either. An account under an employer's email may be joined to the employer's own.",
+      "source": "https://www.anthropic.com/legal/consumer-terms",
+      "read": "2026-12-30"
     },
     "sharing": {
-      "is": "not_checked"
+      "is": "no",
+      "text": "The account and its sign-in are for one person.",
+      "source": "https://www.anthropic.com/legal/consumer-terms",
+      "read": "2026-12-30"
     }
   },
   "data": {
     "is": "stated",
-    "text": "Training on chats can be turned off by the person.",
-    "source": "https://claude.com/pricing",
+    "text": "What you send may be used for training unless you opt out in your account settings. Feedback, and what is flagged for a safety review, may be used all the same.",
+    "source": "https://www.anthropic.com/legal/consumer-terms",
     "read": "2026-12-30"
   },
   "offers": [
@@ -199,7 +202,7 @@
           "is": "stated",
           "text": "Wait, move up, or turn on usage credits, which are charged at API prices.",
           "source": "https://claude.com/pricing",
-          "read": "2026-12-30"
+          "read": "2026-12-31"
         },
         "prevent": [
           {
@@ -216,7 +219,7 @@
         "is": "stated",
         "text": "The person looks in Settings, Usage. No address for software was found on the pages read.",
         "source": "https://claude.com/pricing",
-        "read": "2026-12-30"
+        "read": "2026-12-31"
       },
       "steps": [
         {

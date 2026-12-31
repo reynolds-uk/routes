@@ -8,10 +8,11 @@ import type { Plan, Routes } from "./index.ts";
 import { askWith, writeMine, type Mine } from "./mine.ts";
 import { explain, type Next, type Rules } from "./rules.ts";
 import { alike, APPS, card, day, HOME, jobWords, modelsNamed, planName, plansNamed, waysIn, WHAT, wrap, type Job, type Way } from "./say.ts";
+import { myLines } from "./mylines.ts";
 import { clip, mark, pad, rgb, shade, until, view, wide, wordmark, type Key, type Screen } from "./screen.ts";
 import { COLOURS } from "./colours.ts";
 
-export interface World { /** The newest facts held. Asked for each time, because they may move on while a screen is open. */ readonly routes: Routes; mine: Mine; /** Plans the programs here say they are signed in to. */ signedIn?: Found[]; version: string; newer?: string; place: Place; /** What only the command line can find out. Left out, those lines aren't shown. */ extra?: { left: (width: number) => Promise<string[]>; jobs: () => { id: string; side: string; lines: string[]; open: boolean }[]; demo: (width: number) => Promise<string[]>;
+export interface World { /** The newest facts held. Asked for each time, because they may move on while a screen is open. */ readonly routes: Routes; mine: Mine; /** Plans the programs here say they are signed in to. */ signedIn?: Found[]; version: string; newer?: string; place: Place; /** What only the command line can find out. Left out, those lines aren't shown. */ extra?: { left: (width: number) => Promise<string[]>; /** My AI, with what this machine has seen. */ my?: (width: number) => Promise<string[]>; jobs: () => { id: string; side: string; lines: string[]; open: boolean }[]; demo: (width: number) => Promise<string[]>;
     /** What happens when an AI runs out: the rules that hold here, what waits, and the choices for writing them. */
     out?: { now: () => { file?: string; agreed: boolean; faults: string[]; words: string[]; rules: Rules; waits: { id: string; label: string; side: string }[]; tells: string; hears: string[]; done: { id: string; label: string; side: string }[] }; story: (id: string, width: number) => string[]; page: (id: string) => string[]; sellers: () => { id: string; name: string }[]; nexts: () => { label: string; next: Next }[]; outlook: (r: Rules, width: number) => string[]; unsettled: (r: Rules) => { code: string; ask: string; name: string; where?: string }[]; met: (codes: string[]) => void; save: (r: Rules, everywhere: boolean) => string; agree: () => void; test: () => Promise<string[]> } }; /** Nobody has used it on this machine yet. */ first?: boolean; /** Run once from routes.sh/try, so it offers to stay. */ trying?: boolean; save?: (m: Mine) => void; open?: (url: string) => void }
 /** What was last looked at, to be left on the ordinary screen afterwards; and whether the newer program was asked for. */
@@ -121,6 +122,16 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
   const tiers = () => w.routes.registry.plans.flatMap((plan) => plan.tiers.map((tier) => ({ plan, tier, name: tierName(plan, tier) }))), nameOf = (id: string) => tiers().find((t) => t.tier.id === id)?.name ?? id;
   const look = (width: number) => ({ colour: s.depth > 0, width: width - 2, depth: s.depth });
   const browse = w.open ?? ((url: string) => { if (!/^https:\/\//.test(url)) return; const [cmd, ...a] = process.platform === "darwin" ? ["open", url] : process.platform === "win32" ? ["cmd", "/c", "start", "", url] : ["xdg-open", url]; const p = spawn(cmd!, a, { stdio: "ignore", detached: true }); p.on("error", () => {}); p.unref(); });
+
+  /** My AI: what is paid for, and what can be done with it. The first time, and on "c", the plans are picked. */
+  async function my(): Promise<void> {
+    if (!w.mine.tiers.length && !w.signedIn?.length && !await pays()) return;
+    for (;;) {
+      const width = Math.min(s.cols, 110) - 2, x = { ...w.mine, ...(w.signedIn ? { found: w.signedIn } : {}) }, l = w.extra?.my ? await w.extra.my(width) : myLines(askWith(w.routes, "my_ai", {}, x).result as any, look(width)).split("\n");
+      const k = await read(s, "My AI", () => l, [["c", "change what you pay for", "change"]]);
+      if (k === "change") await pays(); else return;
+    }
+  }
 
   /** Which plans are paid for. */
   async function pays(only?: Plan, first = false): Promise<boolean> {
@@ -285,7 +296,7 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
       if (r === "leave") return; if (r === "update") { after.update = true; return; }
       if (r === "model") { const m = await list(s, { where: "Models", say: [ink(s).bold("Which model?")], items: (t) => t.trim() ? modelsNamed(w.routes, t).map((x) => ({ label: tail(x.model), side: `on ${x.plans} plan${x.plans === 1 ? "" : "s"}`, value: { model: x.model } })) : every(), typing: "Type part of its name" }); if (m) await toModel(m.model); }
       else if (r === "plan") for (let last = 0;;) { const all = [...w.routes.registry.plans].sort((a, b) => planName(a).localeCompare(planName(b))), p = await list(s, { where: "Plans", say: [ink(s).bold("Every plan held"), ink(s).quiet("In order of name, not of merit, and not the whole market.")], at: last, items: () => all.map((x) => { const a = x.tiers.map((t) => t.price.amount).filter((n): n is number => n !== null); return { label: `${ink(s).of(x.id, "━━")} ${planName(x)}`, side: `${a.length ? `$${Math.min(...a)}${a.length > 1 ? ` to $${Math.max(...a)}` : ""} a month` : "price not held"}${x.tiers.some((t) => w.mine.tiers.includes(t.id)) ? ", yours" : ""}`, value: x }; }), enter: "open" }); if (!p) break; last = all.indexOf(p); await about(p); }
-      else if (r === "mine") await pays(); else if (r === "ending") await ending(); else if (r === "left") { const l = await w.extra!.left(Math.min(s.cols, 110) - 2); await read(s, "What is left of your plans", () => [...(l.some((x) => x.trim()) ? l : ["  No plans are known here yet. Say what you pay for first."]), "", `  ${ink(s).quiet("Codex says so itself. Limits that jobs ran into are remembered. For the others: routes left <plan>")}`], []); } else if (r === "out") { await runsOut(); if (after.resume) return; } else if (r === "jobs") { await jobs(); if (after.run) return; } else if (r === "connect") await join(); else if (r?.model) await toModel(r.model); else if (r?.plan) await about(r.plan);
+      else if (r === "mine") await my(); else if (r === "ending") await ending(); else if (r === "left") { const l = await w.extra!.left(Math.min(s.cols, 110) - 2); await read(s, "What is left of your plans", () => [...(l.some((x) => x.trim()) ? l : ["  No plans are known here yet. Say what you pay for first."]), "", `  ${ink(s).quiet("Codex says so itself. Limits that jobs ran into are remembered. For the others: routes left <plan>")}`], []); } else if (r === "out") { await runsOut(); if (after.resume) return; } else if (r === "jobs") { await jobs(); if (after.run) return; } else if (r === "connect") await join(); else if (r?.model) await toModel(r.model); else if (r?.plan) await about(r.plan);
     }
   }
   /** The jobs written down in this folder, and how one is carried on. */
@@ -329,9 +340,9 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
     return [
       ...(!w.trying ? (w.extra?.out?.now().waits ?? []).slice(0, 1).map((x) => ({ label: `Go on: ${x.label}`, side: x.side, value: "out" })) : []),
       ...(w.extra?.out && !w.trying ? [{ label: "When an AI runs out", side: { tell: "you are told", ask: "you are asked, and it goes on in another", go: "it goes on in another by itself" }[w.extra.out.now().rules.when], value: "out" }] : []),
+      { label: "My AI", side: own.length ? `what you can do with ${own.slice(0, 2).join(", ")}${own.length > 2 ? ` and ${own.length - 2} more` : ""}` : "say what you pay for, and see what you can do with it", value: "mine" },
       w.trying ? { label: "Keep Routes on this machine", side: "then your AI can say when it runs out", value: "update" } : { label: "Connect your AIs", side: on.length ? `connected: ${on.map((h) => h.name).join(", ")}` : here.length ? `${here.map((h) => h.name).join(", ")} found` : "no AI program found here", value: "connect" },
       ...(w.extra && !w.trying ? [{ label: "See what's left", side: "of the plans you pay for", value: "left" }, { label: "Carry a job on", side: "when a plan runs out, the work goes on", value: "jobs" }] : []),
-      { label: "Say what you pay for", side: own.length ? `${own.slice(0, 2).join(", ")}${own.length > 2 ? ` and ${own.length - 2} more` : ""}` : "nothing said yet", value: "mine" },
       { label: "Check a job before it begins", side: "pick a model, and see what allows it", value: "model" }, { label: "Look up a plan", side: `${reg.plans.length} held, with prices and rules`, value: "plan" },
       { label: "See what's ending", side: next ? `next: ${next.what === "model" ? tail(next.name) : `an offer on ${next.stops_at}`}, ${day(next.on).replace(/ 20\d\d$/, "")}` : "", value: "ending" },
       ...(w.newer && !w.trying ? [{ label: "Update Routes", side: `${w.newer} is out`, value: "update" }] : []),
@@ -340,7 +351,7 @@ export async function app(s: Screen, w: World, start: Start, after: After = {}):
 
   if (start.at === "job") { await toModel(start.job.model, start.job); return after; }
   if (start.at === "rules") { await writeRules(); return after; }
-  if (start.at === "mine") { await pays(); return after; }
+  if (start.at === "mine") { await my(); return after; }
   if (start.at === "connect") { await join(start.only); return after; }
   if (start.at === "disconnect") { const all = disconnect(w.place); if (!all.length) await read(s, "Take it out", () => ["  Nothing of Routes was found in an AI program here."], []); else if (await change("Take it out", all)) { w.mine.connected = []; keep(); } return after; }
   const first = !!w.first; if (first) await welcome();

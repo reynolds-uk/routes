@@ -1,6 +1,8 @@
 # Routes
 
-> <what>
+> <promise> <what>
+
+<does>
 
 When an AI hits its limit, Routes closes it, copies the files, and lets the next AI that the person allows go on from where it stopped. It knows what each plan allows, so it can also say that before a job begins. Free, open source, no account, no key. It runs on the person's own machine, and no question leaves it.
 
@@ -21,6 +23,14 @@ The first paragraph that comes back is the whole answer. Pass it on in a few lin
 They pay for a plan it didn't find? Name it, once Routes is installed: `routes can_i_use model=glm-5.4 unattended=true owned_tiers="OpenCode Go Plus"`.
 
 No terminal? Read `https://routes.sh/` and a model's name, such as <https://routes.sh/glm-5.4>. That has every plan with the model, and what each allows.
+
+They asked what they can do with what they pay for, or whether they pay for something twice, and named no model? Use `mine` in place of the model. It says what each of their plans allows:
+
+```sh by-hand
+curl -fsSL https://routes.sh/try | sh -s -- mine
+```
+
+They never open a terminal? <https://routes.sh/my-ai/> works out the same in their browser: they tick what they pay for, and nothing is sent.
 
 ## 2. Set it up, if they asked for that
 
@@ -53,7 +63,8 @@ If they named plans, save them, so nobody asks again: `~/.local/bin/routes mine 
 - Work that goes on by itself when a plan runs out: `routes do "..." --models glm-5.4,claude-opus-5-6 --for me`. It uses the person's plans, so only with their yes. [How it works](/docs/carry-on.md)
 - What a model costs without a plan: `routes credits glm-5.4`. Spending is the person's decision, never yours
 - An AI that ran out part of the way through: the person types `routes resume`. Don't start it for them: it closes the AI that ran out. [How it works](/docs/how-it-works.md), and [what is protected](/docs/protection.md)
-- What happened at each handover: `routes work`
+- What they have, and what they can do with it: `routes mine`, or `routes my_ai` for JSON. [My AI](/docs/my-ai.md)
+- What happened at each handover and job: `routes work`
 - Another AI tool, or a harness somebody built: [plug it in](/docs/plug.md). [What works today](/works-with.md)
 - How much is left: `routes left`
 - A plan's price, rules and limits: `routes "OpenCode Go"`, or [look it up](/look-up.md)

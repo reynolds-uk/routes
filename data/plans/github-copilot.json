@@ -106,15 +106,23 @@
       "read": "2026-12-30"
     },
     "business": {
-      "is": "not_checked",
-      "text": "Business and Enterprise plans exist."
+      "is": "not_said",
+      "text": "GitHub's terms don't forbid work use of a personal account, and don't plainly allow it. Copilot is also sold for businesses, as separate plans.",
+      "source": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+      "read": "2026-12-23"
     },
     "sharing": {
-      "is": "not_checked"
+      "is": "no",
+      "text": "One sign-in may be used by one person only.",
+      "source": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+      "read": "2026-12-23"
     }
   },
   "data": {
-    "is": "not_checked"
+    "is": "stated",
+    "text": "What you send may be used to train models, unless 'Allow GitHub to use my data for AI model training' is set to Disabled, in Copilot settings.",
+    "source": "https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies",
+    "read": "2026-12-28"
   },
   "models_from": "github-copilot",
   "routes": [
@@ -193,7 +201,7 @@
     }
   ],
   "privacy": {
-    "trains_on_it": "not_held",
+    "trains_on_it": "can_turn_off",
     "keeps_it": "not_held"
   }
 }

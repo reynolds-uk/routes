@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { SKILL } from "../src/connect.ts";
 import { OURS } from "../src/plugs.ts";
-import { WHAT } from "../src/say.ts";
+import { DOES, PROMISE, WHAT } from "../src/say.ts";
+import { TOOLS } from "../src/tools.ts";
+import { Routes } from "../src/index.ts";
 import { KNOWN, readmeTable } from "../tools/works.ts";
 import { build } from "../tools/site.ts";
 
@@ -21,6 +23,16 @@ test("one sentence says what Routes is, word for word, everywhere", () => {
   assert.ok(page("index.html").includes(`"description":${JSON.stringify(WHAT)}`), "for machines that read the page"); assert.ok(page("index.html").includes(`<meta name="description" content="${WHAT}`));
   // What it used to be called, and what it isn't.
   for (const [where, text] of [["README", read("README.md")], ["help", help], ["skill", SKILL], ...[...site].filter(([f]) => /\.(html|md|txt)$/.test(f)).map(([f, t]) => [f, String(t)])] as [string, string][]) { assert.ok(!/Which AI your software may use|Every route to AI|comparison (?:site|tool)|<what>|Tells you which AI plans can do a job/i.test(text), where); }
+});
+test("the promise, and the three things that keep it, are the same words on GitHub, on the site and in the program", () => {
+  assert.equal(PROMISE, "More from the AI you already have."); assert.ok(page("index.html").includes(`<h1>${PROMISE}</h1>`)); for (const [where, t] of Object.entries({ README: read("README.md"), help, intro: page("docs/intro.md"), "first page, plain": page("index.md"), "llms.txt": page("llms.txt") })) assert.ok(flat(t).includes(PROMISE), where);
+  for (const [a, b] of DOES) for (const [where, t] of Object.entries({ README: read("README.md"), "first page": page("index.html"), "first page, plain": page("index.md"), intro: page("docs/intro.md"), "how it works": page("docs/how-it-works.md") })) { const f = flat(t); assert.ok(f.includes(a) && f.includes(b), `${where}: ${a}`); }
+});
+test("My AI is one answer: the same questions in the terminal, on the page, in the guide's place and for an AI", () => {
+  const html = page("my-ai/index.html"), md = page("my-ai.md"), x = JSON.parse(/```json\n(\{[\s\S]*?)\n```/.exec(page("docs/my_ai.md"))![1]!); assert.equal(x.name, "my_ai"); assert.ok(TOOLS.some((t) => t.name === "my_ai"));
+  const can = (TOOLS.find((t) => t.name === "my_ai")!.run(new Routes(reg), x.arguments) as any).can as any[]; assert.equal(can.length, 7); for (const c of can) { assert.ok(html.includes(`<h3>${c.ask}</h3>`), c.ask); assert.ok(md.includes(c.ask), c.ask); for (const w of c.ways) if (w.source) assert.ok(html.includes(w.source.replaceAll("&", "&amp;")), w.source); }
+  for (const t of reg.plans.flatMap((p: any) => p.tiers)) assert.ok(html.includes(`value="${t.id}"`), `${t.id} can be ticked`); for (const t of [read("README.md"), help, SKILL.replace("`my_ai`", "my_ai routes mine"), page("docs/agents.md").replace("`my_ai`", "my_ai routes mine"), page("docs/cli.md"), page("docs/quickstart.md"), page("index.md")]) assert.match(t, /routes mine/); assert.match(page("index.html"), /href="\/my-ai\/"/);
+  assert.match(html, /can't tell whether you're signed in, or how much is left/); for (const [f, t] of site) if (/\.(html|md|txt)$/.test(f)) assert.ok(!/start_here/.test(String(t)), `${f} still names start_here`);
 });
 test("every command is in the help, the README and the guide, and none is there that doesn't exist", () => {
   const src = read("src/cli.ts"), known = new Set([...src.matchAll(/word === "([a-z]+)"/g)].map((m) => m[1]!).concat([...src.matchAll(/\[((?:"[a-z]+",? ?)+)\]\.includes\(word\)/g)].flatMap((m) => m[1]!.match(/[a-z]+/g)!)).concat(["models", "plans", "like", "ending"])), hidden = new Set(["heard", "h", "plug"]), says = (t: string) => new Set([...t.matchAll(/routes ([a-z]+)/g)].map((m) => m[1]!));

@@ -101,15 +101,22 @@
     },
     "business": {
       "is": "not_said",
-      "source": "https://developers.openai.com/siwc/token-sharing-open-source",
+      "text": "OpenAI's terms for individuals don't forbid work use, and don't plainly allow it. An account under an employer's email may be moved into the employer's own.",
+      "source": "https://openai.com/policies/terms-of-use/",
       "read": "2026-12-30"
     },
     "sharing": {
-      "is": "not_checked"
+      "is": "no",
+      "text": "The account and its sign-in are for one person.",
+      "source": "https://openai.com/policies/terms-of-use/",
+      "read": "2026-12-30"
     }
   },
   "data": {
-    "is": "not_checked"
+    "is": "stated",
+    "text": "What you send may be used to improve OpenAI's models. You can opt out.",
+    "source": "https://openai.com/policies/terms-of-use/",
+    "read": "2026-12-30"
   },
   "routes": [
     {
@@ -280,7 +287,7 @@
     }
   ],
   "privacy": {
-    "trains_on_it": "not_held",
+    "trains_on_it": "can_turn_off",
     "keeps_it": "not_held"
   }
 }

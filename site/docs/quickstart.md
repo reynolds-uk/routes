@@ -12,7 +12,15 @@ It opens by itself the first time, and offers to set itself up in two steps: wha
 
 It needs Node.js 22.18 or later, on macOS or Linux. It uses no sudo, and puts everything in `~/.routes` with one command in `~/.local/bin`. [Read the script](/install) first if you like: it's short.
 
-## 2. Connect your AIs
+## 2. See what you have
+
+```sh
+routes mine
+```
+
+Tick what you pay for with the space bar. Plans that Claude Code, Codex or OpenCode say you're signed in to are marked, and Claude's size is ticked for you. Then you see [what each lets you do](/docs/my-ai/), what is left, and what you pay for twice. It stays in one file on your machine, and your AI needn't ask you.
+
+## 3. Connect your AIs
 
 ```sh by-hand
 routes connect
@@ -22,7 +30,7 @@ It finds Claude Code, OpenCode, Codex, Gemini CLI and Grok Build (which was Curs
 
 Start your AI again. From now on it can ask for itself: before a job, at a limit, and when a model is on its way out.
 
-## 3. Rehearse it
+## 4. Rehearse it
 
 ```sh by-hand
 routes doctor
@@ -31,7 +39,7 @@ routes rehearse
 
 The first says what is ready here, and changes nothing. The second makes up a small half-done job, with a stand-in for the AI that ran out, and moves it to your real next AI. You see each step, and a check at the end says whether the job was finished. It uses a little of that AI's plan.
 
-## 4. Say what should happen
+## 5. Say what should happen
 
 ```sh by-hand
 routes tell test
@@ -39,14 +47,6 @@ routes rules new
 ```
 
 The first shows how you are told. The second asks a few questions, and writes your rules down: tell me, ask me, or go on by itself, and with what. [When an AI runs out](/docs/when-it-runs-out/) has the rest.
-
-## 5. Say what you pay for
-
-```sh
-routes mine
-```
-
-Tick them with the space bar. Plans that Claude Code, Codex or OpenCode say you're signed in to are marked, and Claude's size is ticked for you. It stays in one file on your machine. Your own plans then come first, and your AI needn't ask you.
 
 ## 6. Let a job carry itself on
 

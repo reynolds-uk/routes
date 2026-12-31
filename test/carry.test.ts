@@ -140,3 +140,10 @@ test("Codex is asked what is left in its own way, and no answer is no harm", asy
   const b = box(); b.put("codex", `while read -r l; do case "$l" in *initialize\\"*) echo '{"id":1,"result":{}}';; *rateLimits*) echo '{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":40,"windowDurationMins":300,"resetsAt":1999999999},"secondary":{"usedPercent":90,"windowDurationMins":10080}}}}';; esac; done`);
   const m = await codexLeft(`${join(b.d, "bin")}:/usr/bin:/bin`); assert.deepEqual(m.map((x) => [x.window, x.used]), [["5 hours", 0.4], ["week", 0.9]]); b.put("codex", "exit 1"); assert.deepEqual(await codexLeft(`${join(b.d, "bin")}:/usr/bin:/bin`), []); assert.deepEqual(await codexLeft("/nowhere", 500), []);
 });
+test("every job leaves evidence: what did it, how long, what your check said, whether you were asked, and none of the work", async () => {
+  const b = box(); b.jobs({ check: "test -f good" }); b.opencode(`echo '{"type":"text","part":{"text":"a secret answer"}}'`); b.claude(`touch good; ${GOOD}`); assert.equal(b.run(["run"]).status, 0);
+  const kept = readFileSync(join(b.d, "home/.routes/did.jsonl"), "utf8"), one = JSON.parse(kept.trim()); assert.equal(one.program, "claude-code"); assert.equal(one.check, "passed"); assert.equal(one.asked, 0); assert.equal(one.ended, "done"); assert.ok(one.model.endsWith("claude-opus-5-6")); assert.ok(one.minutes >= 0); assert.deepEqual(one.tries.map((t: any) => [t.program, t.ended]), [["opencode", "not_good_enough"], ["claude-code", "passed"]]);
+  assert.doesNotMatch(kept, /secret|Written by Claude/); assert.ok(!kept.includes(b.d), "not even the folder's name");
+  const said = b.run(["work"]).stdout; assert.match(said, /Jobs[\s\S]*Claude Code, claude-opus-5-6, after 1 other[\s\S]*Check passed/); assert.match(said, /Claude Code +passed 1 of 1.*never asked/); assert.match(said, /not a verdict/); assert.doesNotMatch(said, /\b(?:best|winner|recommend)/i);
+  const j = JSON.parse(b.run(["work", "--json"]).stdout); assert.equal(j.evidence.length, 1); assert.deepEqual(j.counts.map((s: any) => [s.program, s.passed, s.checked]), [["claude-code", 1, 1]]); assert.equal(j.handovers.length, 0);
+});

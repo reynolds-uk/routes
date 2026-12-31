@@ -16,3 +16,5 @@ export function ruledOut(because: Why[]): string {
 /** The questions a job must pass, in order: the model, the program, nobody there, a business, spending, then what is left to set up. A line runs as far as the first it doesn't pass. */
 const STOP: Record<string, number> = { route: 0, model: 0, plan: 0, tool: 1, own_software: 1, unattended: 2, business: 3, spending: 4, allowance: 4 };
 export const reach = (state: State, why: { about: string }[]) => state === "ready" ? 6 : state === "if" || state === "stopped" ? 5 : Math.min(...why.map((w) => STOP[w.about] ?? 0));
+/** What a change was to. */
+export const WHAT_CHANGED: Record<string, string> = { price: "The price", allowance: "How much you get", models: "The models", rules: "What is allowed", connect: "How to connect", spending: "What happens at the limit", offers: "An offer", dates: "The day it starts or stops", words: "The wording", added: "Added", removed: "Gone" };

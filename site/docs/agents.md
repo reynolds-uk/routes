@@ -1,6 +1,6 @@
 # Agent guide
 
-For an AI that uses Routes. <what> You can ask it what is left, what is allowed and what could go on. Your own knowledge of AI prices and rules is probably out of date; this is looked up.
+For an AI that uses Routes. <what> You can ask it what somebody has, what they can do with it, what is left, and what could go on. Your own knowledge of AI prices and rules is probably out of date; this is looked up.
 
 **Not set up yet?** [The first page](/index.md) says how to ask once with nothing installed, and how to keep it. Ask for any page here as `text/markdown` and you get it without the furniture. `routes.sh/` and a model's name is that model, such as <https://routes.sh/glm-5.4>.
 
@@ -9,6 +9,7 @@ For an AI that uses Routes. <what> You can ask it what is left, what is allowed 
 ## When to use it
 
 - "Which plan or model should I use?"
+- "What can I do with what I pay for?" "Am I paying for anything twice?"
 - "What else is like the plan I have?"
 - "Am I allowed to use this plan for that?"
 - "I've hit my limit."
@@ -17,7 +18,7 @@ For an AI that uses Routes. <what> You can ask it what is left, what is allowed 
 ## What to call
 
 - **A question from a person: `can_i_use`, at once, with only what they said.** Don't ask them anything first. It sees which plans this machine is signed in to, works through what was left out, and says if it matters. Pass on its `answer`.
-- What do the plans they pay for allow, with no model in question? `start_here`. Their own words are understood: "Claude Ultra".
+- **What can I do with my subscriptions, with no model named? `my_ai`.** It gives what they have, what each plan allows, what is left where that is known, and which models they pay for twice. Pass on its `answer`, then only the part of `can` they asked about. `allowed`, signed in, left and `ready` are four things: never say one for another. Their own words are understood: "Claude Ultra".
 - Before something is really set up or run: `check_use`. Give **the whole job**: model, application, unattended, business, no_extra_spend. With one left out, nothing is ever ready. Add owned_tiers.
 - At a limit: `check_use` again, with the plan in `used_up`. `whats_left` says when each plan opens again.
 - Work that should go on by itself, through limits and models that go: offer `routes do`, in one line, or write a job for `routes run`. Both use up the person's plans, so only with a yes. With nobody at the terminal it asks nothing: show the person what `--dry` says is unsettled, and add a code with `--met` only once they have said so. [How](/docs/carry-on/).

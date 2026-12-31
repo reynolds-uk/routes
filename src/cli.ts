@@ -7,14 +7,14 @@ import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { app, type Start } from "./app.ts";
-import { tierName } from "./alternatives.ts";
+import { findTier, tierName } from "./alternatives.ts";
 import { connect, disconnect, found, listening, type Place, type Step } from "./connect.ts";
 import { add as notSaid, look as lookHere } from "./found.ts";
 import type { Need, Routes, Workflow } from "./index.ts";
 import { session } from "./mcp.ts";
 import { askWith, mineFile, readMine, writeMine, type Mine } from "./mine.ts";
 import { open } from "./open.ts";
-import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, WHAT, type Job } from "./say.ts";
+import { alike, asked, card, day, ending, HOME, map, meant, modelLines, modelsNamed, pen, planLine, planName, plansNamed, readJob, REPO, wrap, PROMISE, WHAT, type Job } from "./say.ts";
 import { clock, demo, isRun, jobRows, left, leftLines, leftRows, once as doOnce, run, showProof, toJob, wrongWith, type Ctx } from "./run.ts";
 import { ladder } from "./carry.ts";
 import { fileLedger } from "./ledger.ts";
@@ -30,6 +30,7 @@ import { depthOf, onScreen } from "./screen.ts";
 import { doctor, plugCommand, rehearse, showWork, story } from "./show.ts";
 import { work, works } from "./work.ts";
 import { and, heldPlans } from "./short.ts";
+import { myLines } from "./mylines.ts";
 import { TOOLS } from "./tools.ts";
 
 const version: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -44,7 +45,13 @@ const person = !!process.stdin.isTTY && !!process.stdout.isTTY && !json && !flag
 /** Run once by routes.sh/try, so nothing here will last: "new" if this machine has no Routes of its own. */
 const once = process.env.ROUTES_TRY, KEEP = `curl -fsSL ${HOME}/install | sh`;
 const HELP = `routes ${version}
+${PROMISE}
 ${wrap(WHAT, 90, "")}
+
+What you have, and what you can do
+  routes mine                       My AI: your plans, their cost, what each allows, what is left, what you pay for twice
+  routes mine add "Claude Max"      say what you pay for; routes mine remove takes it off
+  routes left                       only what is left of your plans
 
 When an AI runs out
   routes connect                    let the AIs on this machine say when they run out, and ask Routes for themselves
@@ -54,7 +61,6 @@ When an AI runs out
   routes tell                       how you are told: on this computer, and on your phone
   routes rehearse                   try a handover on a small made-up job, before it matters
   routes doctor                     what is ready on this machine, and what isn't
-  routes left                       what is left of your plans
 
 A job that carries on by itself
   routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"
@@ -72,7 +78,6 @@ Before you begin
   routes glm-5.4 in opencode overnight for work
                                     whether a job is allowed, on what you pay for, and where it would stop
   routes glm-5.4 | claude           every way to reach a model; a family of models, or a plan by its name
-  routes mine                       the plans you pay for; add or remove them
   routes plans | ending             every plan held | which models and offers stop, and when
   routes like "OpenCode Go Plus"    what else is like a plan
   routes credits glm-5.4            who sells a model by use, and for how much
@@ -123,7 +128,7 @@ const runOut = (r: Routes, signedIn: NonNullable<Mine["found"]>) => {
 /** Opens the screens. The last answer looked at is left on the ordinary screen afterwards, with the words that ask for it again. */
 async function screens(start: Start): Promise<void> {
   const live = await open(); void live.settle(); const mine = readMine(), signedIn = (await lookHere(live.routes, undefined, 1500)); let after: Awaited<ReturnType<typeof app>> | undefined; const seen: Awaited<ReturnType<typeof app>> = {};
-  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; }, out: runOut(live.routes, signedIn) }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
+  after = await onScreen((s) => app(s, { get routes() { return live.routes; }, get newer() { const v = live.routes.registry.software; return v && later(v, version) ? v : undefined; }, mine, signedIn, version, place: place(), extra: { my: async (width) => myLines(askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result as any, { ...look, width }).split("\n"), left: async (width) => { const m = await withLeft(live.routes); return leftLines(leftRows(live.routes, m, m.state!), { ...look, width }).split("\n"); }, jobs: () => jobRows({ routes: () => live.routes, mine: { ...readMine(), found: signedIn }, look, file: "routes.json" }), demo: async (width) => { const l: string[] = []; await demo(live.routes, { ...look, width }, (s = "") => { l.push(...s.split("\n")); }, true); return l; }, out: runOut(live.routes, signedIn) }, first: !once && !existsSync(mineFile()), trying: !!once }, start, seen));
   if (after?.update) { if (once === "new" && existsSync(mineFile())) { const home = join(homedir(), ".routes"); if (!existsSync(join(home, "mine.json"))) writeMine(mine, join(home, "mine.json")); } delete process.env.ROUTES_TRY; if (once === "new") delete process.env.ROUTES_HOME; return update(); }
   if (seen.rehearse) { process.exitCode = await rehearse([], { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() }, false); process.exit(); }
   if (seen.resume) { process.exitCode = await resume([seen.resume], { routes: () => live.routes, mine: await withFound(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: false, again: false, ...asking() }, true); process.exit(); }
@@ -160,7 +165,7 @@ async function steps(all: Step[], done: string) {
 
 if (word === "mcp" && !once) {
   const live = await open(); void live.settle(); void withFound(live.routes);
-  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, (name) => name === "whats_left" ? withLeft(live.routes) : withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const talk = session(live, version, (m) => void process.stdout.write(`${JSON.stringify(m)}\n`), undefined, (name) => name === "whats_left" || name === "my_ai" ? withLeft(live.routes) : withFound(live.routes)), lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     if (!line.trim()) continue;
     let message: unknown;
@@ -261,11 +266,11 @@ else if (word === "connect" || word === "disconnect") {
     args[key] = q?.type === "boolean" ? value === "" || value === "true" || value === "yes" : q?.type === "number" ? Number(value) : q?.type === "array" ? value.split(",").filter(Boolean) : value;
   }
   const live = await open(); await live.settle();
-  const r = askWith(live.routes, name, args, name === "whats_left" ? await withLeft(live.routes) : name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
+  const r = askWith(live.routes, name, args, name === "whats_left" || name === "my_ai" ? await withLeft(live.routes) : name === "can_i_use" ? await withFound(live.routes) : readMine()); show(r.result);
   if (r.error || r.result.found === false) process.exitCode = 1;
 } else {
   const live = await open(); await live.settle(); const mine = readMine(), q = (n: string, a: Record<string, unknown>) => askWith(live.routes, n, a, mine).result as any;
-  const add = (names: string[]) => { const x = askWith(live.routes, "start_here", { owned_tiers: names }, { tiers: [], met: [] }).result as any; for (const n of x.not_recognised ?? []) say(`  "${n}" wasn't recognised. See the names: routes list_plans`); return ((x.plans ?? []) as any[]).map((t) => t.tier as string); };
+  const add = (names: string[]) => names.flatMap((n) => { const id = findTier(live.routes, n)?.tier.id; if (!id) say(`  "${n}" wasn't recognised. See the names: routes list_plans`); return id ?? []; });
   if (word === "" || word === "mine") {
     let [verb, ...names] = word === "mine" ? rest : []; names = names.join(" ").split(",").map((s) => s.trim()).filter(Boolean);
     if (verb === "add" || verb === "remove") { const ids = add(names); if (ids.length) {
@@ -275,13 +280,12 @@ else if (word === "connect" || word === "disconnect") {
         const full = (t: string) => tierName(planOf(t), planOf(t).tiers.find((y) => y.id === t)!); if (!json) { if (out.length) say(`  In place of ${and(out.map(full))}.`); if (verb === "add") for (const t of ids) if (planOf(t).tiers.length > 1 && full(t) === planName(planOf(t))) say(`  Saved as the size called ${planOf(t).tiers.find((y) => y.id === t)!.name}. If it's another, say which: ${planOf(t).tiers.filter((y) => y.id !== t).map((y) => `routes mine add "${full(y.id)}"`).join(" or ")}`); }
       } else if (!names.length) stop(`  Say which: routes mine ${verb} "OpenCode Go Plus"`); if (!ids.length) process.exitCode = 1; }
     else if (verb) stop('  Use: routes mine, routes mine add "OpenCode Go Plus", or routes mine remove "OpenCode Go Plus"');
-    if (json) show(mine);
-    else if (!mine.tiers.length) { const f = word === "" ? [] : (await withFound(live.routes)).found ?? []; say(word === "" ? HELP : `  No plans saved yet.${f.length ? ` You're signed in to ${and(f.map((x) => `${heldPlans(live.routes, [x.tier])[0]!.name} (${x.by})`))}.` : ""}\n  Add what you pay for: routes mine add "OpenCode Go Plus"`); }
+    if (json) show(verb ? mine : { ...mine, ...askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result });
+    else if (word === "" && !mine.tiers.length) say(HELP);
     else {
-      say(); for (const t of (askWith(live.routes, "start_here", {}, mine).result as any).plans) { const plan = live.routes.registry.plans.find((x) => x.tiers.some((y) => y.id === t.tier))!.id; say(`  ${p.of(plan, "━━━")} ${p.bold(t.name)}  ${String(t.price).replace(/USD (?=\d)/, "$")}`); for (const [k, w] of [["own_software", "your own program"], ["unattended", "nobody there"], ["business", "for a business"]] as const) say(`      ${w.padEnd(18)}${wrap(t[k], look.width, " ".repeat(24))}`); }
-      const e = (askWith(live.routes, "whats_ending", {}, mine).result as any).ending as any[]; if (e.length) say(`\n  Next to end: ${e[0].what === "model" ? e[0].name.split("/").pop() : `an offer on ${e[0].stops_at}`}, on ${day(e[0].on)}. See all: ${p.bold("routes ending")}`);
-      const more = notSaid(live.routes, mine.tiers, (await withFound(live.routes)).found ?? []); if (more.length) say(`\n  You're also signed in to ${and(more.map((f) => `${heldPlans(live.routes, [f.tier])[0]!.name} (${f.by})`))}. Pay for it? ${p.bold("routes mine add")}`);
-      say(`\n  Kept only on this machine, in ${mineFile().replace(homedir(), "~")}. Ask about a model: ${p.bold("routes glm-5.4")}`);
+      const x = askWith(live.routes, "my_ai", {}, await withLeft(live.routes)).result as any;
+      if (!x.plans.length) say('  No plans saved yet.\n  Add what you pay for: routes mine add "OpenCode Go Plus"');
+      else say(`\n${myLines(x, look)}\n\n  Kept only on this machine, in ${mineFile().replace(homedir(), "~")}. Change it: ${p.bold('routes mine add "Claude Max"')}, or ${p.bold("remove")}. Ask about a model: ${p.bold("routes glm-5.4")}`);
     }
   } else if (word === "ending") { const x = q("whats_ending", rest.length ? { model: rest.join("-") } : {}); if (json) show(x); else say(`\n${ending(x, look)}`); }
   else if (word === "plans" && !rest.length) { if (json) show(q("list_plans", {})); else say(`\n${[...live.routes.registry.plans].sort((a, b) => planName(a).localeCompare(planName(b))).map((x) => planLine(x, look)).join("\n")}\n\n  In order of name, not of merit, and not the whole market. One of them: ${p.bold('routes "OpenCode Go"')}`); }

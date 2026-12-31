@@ -7,7 +7,7 @@ export interface Setting { code: string; ask: string; by: "person" | "agent"; wh
 export interface Amount { unit: string; amount: number; per: string }
 export interface Tier { id: string; name: string; price: { amount: number | null; currency: string; per: string; tax: string; note?: string; secondhand?: { source: string; read: string } }; allowance?: { unit: string; amount: number | null; amount_is: string; note?: string; windows: Record<string, unknown>[] }; by_model?: Record<string, Amount> }
 export interface Route {
-  id: string; name: string; status?: string; from?: string; until?: string; models: Record<string, string | null>; leaving?: string[]; rules?: Partial<Record<RuleName, Fact>>; tools: Fact;
+  id: string; name: string; /** Only these sizes of the plan have this way in. Left out: all of them. */ tiers?: string[]; status?: string; from?: string; until?: string; models: Record<string, string | null>; leaving?: string[]; rules?: Partial<Record<RuleName, Fact>>; tools: Fact;
   connect: { sign_in: string; fact: Fact; endpoints: { style: string; base: string }[]; scopes?: string[]; headers?: { name: string; value: string }[]; must_send?: Record<string, unknown>; must_not_send?: string[]; list_models?: string; usage_url?: string };
   spending: { at_limit: "stops" | "spends" | "unknown"; fact: Fact; prevent?: Setting[]; needs?: string[] }; usage: Fact; steps: { who: string; do: string }[]; proof: { state: "documented" | "tested"; day?: string; by?: string; what?: string };
 }
@@ -194,7 +194,9 @@ export class Routes {
       else { weigh("spending", f, "spending"); must_do.push(...(s.prevent ?? [])); }
       conditions("spending", s.needs, f);
     }
-    const tiers = plan.tiers.map((t) => { const mine = need.mine?.find((m) => m.tier === t.id); return { id: t.id, name: t.name, price: t.price, ...(model && t.by_model?.[model] ? { for_model: t.by_model[model] } : {}), ...(mine ? { mine: mine.left === undefined ? {} : { left: mine.left } } : {}) }; });
+    const sizes = route.tiers ? plan.tiers.filter((t) => route.tiers!.includes(t.id)) : plan.tiers;
+    if (sizes.length < plan.tiers.length && plan.tiers.some((t) => need.mine?.some((m) => m.tier === t.id)) && !sizes.some((t) => need.mine?.some((m) => m.tier === t.id))) no.push({ about: "plan", why: "not_owned", say: `Only for ${sizes.map((t) => t.name).join(" and ")}.` });
+    const tiers = sizes.map((t) => { const mine = need.mine?.find((m) => m.tier === t.id); return { id: t.id, name: t.name, price: t.price, ...(model && t.by_model?.[model] ? { for_model: t.by_model[model] } : {}), ...(mine ? { mine: mine.left === undefined ? {} : { left: mine.left } } : {}) }; });
     const held = tiers.filter((t) => t.mine);
     if (need.onlyMine && !held.length) no.push({ about: "plan", why: "not_owned", say: "Not among the plans the owner pays for." });
     if (need.onlyMine && held.length && held.every((t) => t.mine!.left !== undefined && t.mine!.left <= 0)) no.push({ about: "allowance", why: "used_up", say: "Nothing is left on the owner's own plan." });

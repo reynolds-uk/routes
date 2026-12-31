@@ -1,6 +1,10 @@
 # How it works
 
-<what> An AI hits its limit, and the job it was doing is carried on by the next one you allow. You say yes, or you write down beforehand that it may.
+<what> It does three things for you:
+
+<does>
+
+The first two are [My AI](/docs/my-ai/). The rest of this page is the third. An AI hits its limit, and the job it was doing is carried on by the next one you allow. You say yes, or you write down beforehand that it may.
 
 ## One handover, step by step
 
@@ -19,7 +23,7 @@ Try all of it on a small made-up job, before it matters:
 routes rehearse
 ```
 
-## The five things it does
+## The five things behind it
 
 | It | That means |
 |---|---|

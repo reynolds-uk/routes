@@ -1,6 +1,6 @@
 {
   "id": "google-ai",
-  "name": "Google AI Ultra",
+  "name": "Google AI",
   "company": "Google",
   "kind": "allowance",
   "models_dev": [
@@ -8,11 +8,61 @@
   ],
   "price": {
     "is": "stated",
-    "text": "Two sizes, 5x and 20x. In the UK they are £79.99 and £189.99 a month. Billed monthly only.",
+    "text": "Pro is $19.99 a month, or $199.99 a year. Ultra comes in two sizes and is billed monthly only. In the UK, Ultra is £79.99 and £189.99.",
     "source": "https://one.google.com/about/google-ai-plans/",
     "read": "2026-12-30"
   },
   "tiers": [
+    {
+      "id": "google-ai-plus",
+      "name": "Plus",
+      "price": {
+        "amount": 4.99,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "on Google's page of the 4th December"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": null,
+        "amount_is": "not_said",
+        "note": "Twice the free limits in the Gemini app. In Antigravity, the free weekly limit.",
+        "windows": [
+          {
+            "name": "5 hours"
+          },
+          {
+            "name": "week"
+          }
+        ]
+      }
+    },
+    {
+      "id": "google-ai-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 19.99,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "or $199.99 a year"
+      },
+      "allowance": {
+        "unit": "relative",
+        "amount": null,
+        "amount_is": "not_said",
+        "note": "Four times the free limits in the Gemini app. In Antigravity, a limit that refreshes every 5 hours, up to one for the week.",
+        "windows": [
+          {
+            "name": "5 hours"
+          },
+          {
+            "name": "week"
+          }
+        ]
+      }
+    },
     {
       "id": "google-ai-ultra",
       "name": "Ultra 5x",
@@ -27,7 +77,7 @@
         "unit": "relative",
         "amount": 5,
         "amount_is": "relative",
-        "note": "5 times Google AI Pro in Gemini itself. The allowance for other apps is separate, and its size isn't given.",
+        "note": "5 times Google AI Pro in the Gemini app. In Antigravity, the highest limits. The allowance for other apps is separate, and its size isn't given.",
         "windows": [
           {
             "name": "month"
@@ -39,17 +89,17 @@
       "id": "google-ai-ultra-20x",
       "name": "Ultra 20x",
       "price": {
-        "amount": null,
+        "amount": 199.99,
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "£189.99 in the UK"
+        "note": "on Google's page of the 4th December; £189.99 in the UK"
       },
       "allowance": {
         "unit": "relative",
         "amount": 20,
         "amount_is": "relative",
-        "note": "20 times Google AI Pro in Gemini itself. The allowance for other apps is separate, and its size isn't given.",
+        "note": "20 times Google AI Pro in the Gemini app. In Antigravity, the highest limits. The allowance for other apps is separate, and its size isn't given.",
         "windows": [
           {
             "name": "month"
@@ -59,42 +109,211 @@
     }
   ],
   "allowance": {
-    "is": "secondhand",
-    "text": "In other apps: one monthly allowance shared by all the Gemini models, separate from the limits in Google's own apps. Said by OpenCode, which offers it.",
-    "source": "https://opencode.ai/docs/providers/",
+    "is": "stated",
+    "text": "Google gives no numbers. In Antigravity the limit refreshes every 5 hours, up to one for the week; Ultra's is the highest.",
+    "source": "https://antigravity.google/docs/plans",
     "read": "2026-12-30"
   },
   "resets": {
-    "is": "secondhand",
-    "text": "Monthly. Said by OpenCode, which offers it.",
-    "source": "https://opencode.ai/docs/providers/",
+    "is": "stated",
+    "text": "In Antigravity every 5 hours, up to a weekly limit. On Plus, weekly.",
+    "source": "https://antigravity.google/docs/plans",
     "read": "2026-12-30"
   },
   "models": {
-    "is": "secondhand",
-    "text": "A smaller list than Google's ordinary API.",
-    "source": "https://github.com/anomalyco/models.dev/blob/dev/providers/google-ai-plan/provider.toml",
-    "read": "2026-12-30"
+    "is": "stated",
+    "text": "By size of plan. Google's own page lists them, with a model of its own called Orchestrator, which isn't held here.",
+    "source": "https://antigravity.google/docs/models",
+    "read": "2026-12-30",
+    "complete": true,
+    "makers": [
+      "google",
+      "anthropic"
+    ]
   },
   "rules": {
     "unattended": {
-      "is": "not_checked"
+      "is": "not_said",
+      "text": "Google lets Antigravity's own command line run without a window, and also says you must supervise its agents. Whether nobody need be there isn't said.",
+      "source": "https://antigravity.google/terms",
+      "read": "2026-12-30"
     },
     "business": {
-      "is": "not_checked"
+      "is": "not_said",
+      "text": "Only a personal Google Account that you manage yourself can sign up. Google's terms for it say nothing of work use.",
+      "source": "https://one.google.com/about/google-ai-plans/",
+      "read": "2026-12-30"
     },
     "sharing": {
-      "is": "not_checked"
+      "is": "no",
+      "text": "The allowance in Antigravity may not be shared or pooled. A Google family group can share storage, and some AI benefits on Pro.",
+      "source": "https://antigravity.google/terms",
+      "read": "2026-12-30"
     }
   },
   "data": {
-    "is": "secondhand",
-    "text": "In other apps Google logs prompts, code, tool calls and answers to improve its models, and people may read them. Said by OpenCode, which offers it. A paid Gemini key has other terms.",
-    "source": "https://opencode.ai/docs/providers/",
+    "is": "stated",
+    "text": "What you do in Antigravity is used to improve Google's products and models, unless you change that in its settings. Some other makers' models need it left on.",
+    "source": "https://antigravity.google/terms",
     "read": "2026-12-30"
   },
-  "models_from": "google-ai-plan",
   "routes": [
+    {
+      "id": "google-ai/antigravity",
+      "name": "Google's own Antigravity",
+      "tiers": [
+        "google-ai-pro",
+        "google-ai-ultra",
+        "google-ai-ultra-20x"
+      ],
+      "models": {
+        "google/gemini-4-neon": null,
+        "google/gemini-4-carbon": null,
+        "google/gemini-helium": null,
+        "google/gemini-4-hydrogen": null,
+        "anthropic/claude-sonnet-5-5": null,
+        "anthropic/claude-opus-5-5": null
+      },
+      "rules": {
+        "own_software": {
+          "is": "no",
+          "text": "Antigravity's sign-in may not be used in other software. Running the unmodified program through its own command line, or in an editor that supports it, is allowed.",
+          "source": "https://antigravity.google/terms",
+          "read": "2026-12-30"
+        },
+        "sharing": {
+          "is": "no",
+          "text": "Sharing or pooling one person's allowance is forbidden.",
+          "source": "https://antigravity.google/terms",
+          "read": "2026-12-30"
+        }
+      },
+      "tools": {
+        "is": "limited",
+        "text": "Antigravity itself: the app, the web, its command line, and its add-ons for editors.",
+        "source": "https://antigravity.google/docs/plans",
+        "read": "2026-12-30",
+        "names": [
+          "antigravity"
+        ],
+        "names_complete": true
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "stated",
+          "text": "Sign in inside Antigravity, with the Google account that has the plan.",
+          "source": "https://antigravity.google/docs/plans",
+          "read": "2026-12-30"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Requests wait until the limit refreshes, unless AI credit overages are on. Then AI credits are used by themselves.",
+          "source": "https://antigravity.google/docs/plans",
+          "read": "2026-12-30"
+        },
+        "prevent": [
+          {
+            "by": "person",
+            "where": "Antigravity, Settings, Usage, Model Credits",
+            "setting": "Enable AI credit overages",
+            "value": "off",
+            "code": "set:antigravity-overages-off",
+            "ask": "In Antigravity, are AI credit overages off?"
+          }
+        ]
+      },
+      "usage": {
+        "is": "stated",
+        "text": "The person looks in Antigravity: Settings, Usage.",
+        "source": "https://antigravity.google/docs/plans",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Install Antigravity from Google, and sign in with the Google account that has the plan."
+        },
+        {
+          "who": "agent",
+          "do": "Run Antigravity itself, unmodified. Never ask for, copy or keep its sign-in."
+        }
+      ]
+    },
+    {
+      "id": "google-ai/antigravity-plus",
+      "name": "Google's own Antigravity, on Plus",
+      "tiers": [
+        "google-ai-plus"
+      ],
+      "models": {
+        "google/gemini-helium": null,
+        "google/gemini-4-hydrogen": null
+      },
+      "rules": {
+        "own_software": {
+          "is": "no",
+          "text": "Antigravity's sign-in may not be used in other software. Running the unmodified program through its own command line, or in an editor that supports it, is allowed.",
+          "source": "https://antigravity.google/terms",
+          "read": "2026-12-30"
+        },
+        "sharing": {
+          "is": "no",
+          "text": "Sharing or pooling one person's allowance is forbidden.",
+          "source": "https://antigravity.google/terms",
+          "read": "2026-12-30"
+        }
+      },
+      "tools": {
+        "is": "limited",
+        "text": "Antigravity itself: the app, the web, its command line, and its add-ons for editors.",
+        "source": "https://antigravity.google/docs/plans",
+        "read": "2026-12-30",
+        "names": [
+          "antigravity"
+        ],
+        "names_complete": true
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "stated",
+          "text": "Sign in inside Antigravity, with the Google account that has the plan.",
+          "source": "https://antigravity.google/docs/plans",
+          "read": "2026-12-30"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "stops",
+        "fact": {
+          "is": "stated",
+          "text": "Requests wait until the week's limit refreshes. Overages aren't sold on this size.",
+          "source": "https://antigravity.google/docs/plans",
+          "read": "2026-12-30"
+        }
+      },
+      "usage": {
+        "is": "stated",
+        "text": "The person looks in Antigravity: Settings, Usage.",
+        "source": "https://antigravity.google/docs/plans",
+        "read": "2026-12-30"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Install Antigravity from Google, and sign in with the Google account that has the plan."
+        },
+        {
+          "who": "agent",
+          "do": "Run Antigravity itself, unmodified. Never ask for, copy or keep its sign-in."
+        }
+      ]
+    },
     {
       "id": "google-ai/sign-in-with-google",
       "name": "Google plan, inside another app",
@@ -110,6 +329,9 @@
             "app:google-eligible"
           ],
           "via": "secondhand"
+        },
+        "business": {
+          "is": "not_checked"
         }
       },
       "tools": {
@@ -151,7 +373,7 @@
       "steps": [
         {
           "who": "agent",
-          "do": "Say plainly that this is a trial that ends on the 9th of January 2027, and that Google uses what is sent to improve its models."
+          "do": "Say plainly that this is a trial that ends on the 9th of January 2027, only for Ultra, and that Google uses what is sent to improve its models."
         },
         {
           "who": "person",
@@ -161,11 +383,16 @@
           "who": "person",
           "do": "Read https://aistudio.google.com/docs/google-ai-plan-in-other-apps while signed in to Google. That page doesn't open without it, so we haven't read it."
         }
-      ]
+      ],
+      "tiers": [
+        "google-ai-ultra",
+        "google-ai-ultra-20x"
+      ],
+      "models_from": "google-ai-plan"
     }
   ],
   "privacy": {
-    "trains_on_it": "yes",
+    "trains_on_it": "can_turn_off",
     "keeps_it": "not_held"
   }
 }

@@ -1,5 +1,5 @@
 // What makes the pages answer. The engine and the registry load only when something needs them; no question leaves the page.
-import { useHtml, wayHtml, ways, likeHtml, sideHtml, endingHtml, esc, TRAIT } from "./view.js";
+import { useHtml, wayHtml, ways, likeHtml, sideHtml, endingHtml, myAiHtml, esc, TRAIT } from "./view.js";
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
 let engine; const load = () => engine ??= (async () => { const [{ Routes, affected }, tools, { tierName }, r, credits] = await Promise.all([import("./engine/index.js"), import("./engine/tools.js"), import("./engine/alternatives.js"), fetch("/v2/registry.json").then((x) => x.json()), fetch("/v2/credits.json").then((x) => x.json()).catch(() => undefined)]); const make = (reg) => { const routes = new Routes(reg); if (credits) routes.credits = credits; return (n, a) => tools.runTool(routes, n, a); }; return { r, tierName, affected, make, TOOLS: tools.TOOLS, ask: make(r), tiers: r.plans.flatMap((p) => p.tiers.map((t) => ({ id: t.id, plan: p.id, name: tierName(p, t) }))).sort((a, b) => a.name.localeCompare(b.name)) }; })();
 const say = (s) => { const t = $("#toast"); t.textContent = s; clearTimeout(say.t); say.t = setTimeout(() => { t.textContent = ""; }, 1800); };
@@ -7,7 +7,7 @@ const copy = (s) => navigator.clipboard.writeText(s).then(() => say("Copied"), (
 const json = (v) => JSON.stringify(v, null, 2);
 const data = (name, args, out) => `<details class="data"><summary>See the request and the answer as data</summary><p class="cap">Request <button type="button" class="copy" data-text="${esc(json({ name, arguments: args }))}">Copy</button></p><pre tabindex="0">${esc(json({ name, arguments: args }))}</pre><p class="cap">Answer</p><pre tabindex="0">${esc(json(out))}</pre></details>`;
 const query = new URLSearchParams(location.search), pick = (v, w, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(w)}</option>`;
-const APPS = [["custom", "my own program"], ["opencode", "OpenCode"], ["claude-code", "Claude Code"], ["codex", "Codex"], ["grok-build", "Grok Build"]];
+const APPS = [["custom", "my own program"], ["opencode", "OpenCode"], ["claude-code", "Claude Code"], ["codex", "Codex"], ["grok-build", "Grok Build"], ["antigravity", "Antigravity"]];
 /** A select as wide as the words it shows, so the sentence reads as one. */
 const fit = (s) => { const c = fit.c ??= document.createElement("canvas").getContext("2d"), t = s.tagName === "SELECT" ? s.selectedOptions[0]?.text ?? "" : s.value || s.placeholder; { const g = getComputedStyle(s); c.font = `${g.fontWeight} ${g.fontSize} ${g.fontFamily}`; } s.style.width = `${Math.ceil(c.measureText(t).width + parseFloat(getComputedStyle(s).paddingLeft) * 2) + 6}px`; };
 
@@ -65,6 +65,23 @@ async function like(el) {
   const f = $("form", el), draw = () => { $$("select,[name=most]", f).forEach(fit); const k = $$("[name=keep]:checked", f).map((x) => x.value), n = Number(f.most.value), args = { to: f.to.value, ...(k.length ? { keep: k } : {}), ...(f.most.value.trim() !== "" && n >= 0 ? { most_usd_a_month: n } : {}) }, x = ask("find_alternatives", args).result; $(".out", el).innerHTML = likeHtml({ ...x, reference_name: tiers.find((t) => t.id === f.to.value).name }) + data("find_alternatives", args, x); };
   f.onsubmit = (e) => { e.preventDefault(); draw(); }; f.onchange = draw; draw();
 }
+/** My AI: plans are ticked, and the engine answers here. What is ticked is kept in this browser and sent nowhere. */
+async function mine(el) {
+  const out = $(".out", el), form = $("form", el), bar = $(".mybar", el), example = out.innerHTML, KEY = "routes-my-ai", boxes = $$("[name=plan]", form); let E;
+  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value), draw = async (focus) => {
+    const ids = chosen(); try { if (ids.length) localStorage.setItem(KEY, JSON.stringify(ids)); else localStorage.removeItem(KEY); } catch { /* then only for this visit */ }
+    el.classList.toggle("own", ids.length > 0); $(".clear", el).hidden = !ids.length; if (!ids.length) { bar.hidden = true; out.innerHTML = example; return; }
+    E ??= await load(); if (ids.join() !== chosen().join()) return; const open = new Set($$(".can details[open]", out).map((d) => d.closest(".can").firstChild.textContent)), args = { owned_tiers: ids }, x = E.ask("my_ai", args).result;
+    out.innerHTML = myAiHtml(x) + data("my_ai", args, x); $$(".can", out).forEach((c) => { if (open.has(c.firstChild.textContent)) $("details", c).open = true; }); bar.hidden = false; $("span", bar).textContent = `${x.plans.length} plan${x.plans.length === 1 ? "" : "s"}, $${x.cost.month} a month`; which();
+  };
+  // One size of a plan at a time: another takes its place, and the same one again takes it off.
+  form.addEventListener("change", (e) => { const b = e.target; if (b.name !== "plan") return; if (b.checked) boxes.forEach((o) => { if (o !== b && o.dataset.of === b.dataset.of) o.checked = false; }); draw(); });
+  form.addEventListener("submit", (e) => e.preventDefault()); $(".clear", el).onclick = () => { boxes.forEach((b) => { b.checked = false; }); draw(); boxes[0].focus(); };
+  const pickOne = $("[name=has]", el), told = $(".has", el), which = async () => { const m = pickOne.value.trim(); if (m.length < 3) { told.textContent = ""; return; } E ??= await load(); const ids = chosen(), x = E.ask("can_i_use", { model: m, business: false, ...(ids.length ? { owned_tiers: ids } : {}) }).result; told.textContent = x.answer; };
+  pickOne.oninput = () => { clearTimeout(which.t); which.t = setTimeout(which, 250); };
+  try { const had = JSON.parse(localStorage.getItem(KEY) ?? "[]"); if (Array.isArray(had)) boxes.forEach((b) => { b.checked = had.includes(b.value); }); } catch { /* nothing kept */ }
+  if (chosen().length) await draw(); else boxes.forEach((b) => { b.checked = false; });
+}
 async function side(el) {
   const { ask, tiers } = await load(), has = (v) => tiers.some((t) => t.id === v) && v, a = has(query.get("a")) || el.dataset.a, b = has(query.get("b")) || el.dataset.b;
   el.innerHTML = `<form class="sentence"><label>Set <select name="a">${tiers.map((t) => pick(t.id, t.name, t.id === a)).join("")}</select></label> <label>beside <select name="b">${tiers.map((t) => pick(t.id, t.name, t.id === b)).join("")}</select></label>.</form><div class="out"></div>`;
@@ -80,7 +97,7 @@ async function play(el) {
 /** A live check far down a page waits until somebody is near it, so a phone doesn't fetch the engine for nothing. */
 const near = (el, q, go) => { if (q !== ".try-check" || query.get("model") || el.getBoundingClientRect().top < innerHeight) return go(); const o = new IntersectionObserver((all) => { if (all.some((e) => e.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: "500px" }); o.observe(el); };
 const failed = (el) => (e) => { console.error(e); el.insertAdjacentHTML("beforeend", '<p class="warn">The engine didn\'t load, so this can\'t answer just now. The rest of the page is still good.</p>'); };
-for (const [q, f] of [[".try-check", check], [".try-like", like], [".try-side", side], [".try-play", play]]) for (const el of $$(q)) near(el, q, () => f(el).catch(failed(el)));
+for (const [q, f] of [[".try-check", check], [".try-like", like], [".try-side", side], [".try-play", play], [".try-mine", mine]]) for (const el of $$(q)) near(el, q, () => f(el).catch(failed(el)));
 
 // Tabs: a click or an arrow key. Home and End go to the ends.
 $$("[role=tablist]").forEach((list) => { const all = $$("[role=tab]", list), go = (t, focus) => { all.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; }); if (focus) t.focus(); }; list.addEventListener("click", (e) => { const t = e.target.closest("[role=tab]"); if (t) go(t); }); list.addEventListener("keydown", (e) => { const i = all.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key]; if (to === undefined || i < 0) return; e.preventDefault(); go(all[(to + all.length) % all.length], true); }); });

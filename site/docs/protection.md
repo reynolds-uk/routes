@@ -33,9 +33,9 @@ What is there at that moment is copied too, so the same command again undoes it.
 routes work
 ```
 
-It lists each handover here. With a number, it gives every step and its time: when the first ran out, when you were asked, when it was closed, when the files were copied, when the next one started, the first thing it did, and whether your check passed. **What wasn't seen isn't filled in.** `--json` gives the same to software.
+It lists each handover here, and each job from `routes do` and `routes run`: which program and model did it, how long it took, whether it passed your check, and whether you had to step in. Below them are the counts for each program, by your own check. They are counts and not a verdict, because different work is a different test. For a handover, with its number, it gives every step and its time: when the first ran out, when you were asked, when it was closed, when the files were copied, when the next one started, the first thing it did, and whether your check passed. **What wasn't seen isn't filled in.** `--json` gives all of it to software.
 
-The record holds the names of programs and the folder, times, counts, the names of files that went missing, and your check command. It holds no question, no answer and no line of your work. It stays in `~/.routes/work`, and nothing sends it.
+The record holds the names of programs and the folder, times, counts, the names of files that went missing, and your check command. It holds no question, no answer and no line of your work. Which model is kept where the program was told one. It stays in `~/.routes/work` and `~/.routes/did.jsonl`, and nothing sends it.
 
 ## Rehearse it
 

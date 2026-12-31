@@ -602,6 +602,15 @@
      "type": "string",
      "maxLength": 600
     },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 600
+      },
+      "minItems": 1,
+      "description": "Only these sizes of the plan have this way in. Left out: all of them."
+    },
     "models": {
      "type": "object",
      "additionalProperties": {

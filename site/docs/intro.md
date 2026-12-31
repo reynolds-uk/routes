@@ -1,10 +1,14 @@
 # Introduction
 
-<what> Your AI hits its limit, and with your yes the next one you allow goes on from where it stopped: the first is closed, your files are copied, and your own check says whether the work is good.
+**<promise>** <what>
 
-## See it
+<does>
 
-This is the real engine carrying a job, with made-up limits:
+You needn't write code to use the first two: [tick what you pay for](/my-ai/), in your browser.
+
+## See work go on
+
+Your AI hits its limit, and with your yes the next one you allow goes on from where it stopped. The first is closed, your files are copied, and your own check says whether the work is good. This is the real engine carrying a job, with made-up limits:
 
 <demo>
 
@@ -26,6 +30,7 @@ This page runs the real engine in your browser. What you choose stays on this pa
 
 ## Choose where to start
 
+- **I want to know what I can do with what I pay for.** [My AI](/my-ai/), or [how it works](/docs/my-ai/).
 - **My AI runs out in the middle of things.** [Go on in another](/docs/when-it-runs-out/), and see [what is protected](/docs/protection/).
 - **I build or use another AI tool.** [Plug it in](/docs/plug/).
 - **I use a coding agent.** [One line installs it, one more connects it](/docs/quickstart/), and it asks for itself.

@@ -14,7 +14,7 @@ const say = (r: Routes, way: string, f: any, text = f?.text): Say => ({ way, tex
 /** One plan's answer. Where its ways in differ, each is told, and the plan as a whole is "with conditions". */
 function gather(p: Plan, r: Routes, pick: (x: Plan["routes"][number]) => { is: Is; f: any; text?: string }): Entry {
   const all = p.routes.map((x) => ({ x, ...pick(x) })), same = all.every((a) => a.is === all[0]!.is && a.f === all[0]!.f), kinds = new Set(all.map((a) => a.is));
-  return { plan: p, is: kinds.size > 1 ? "limited" : all[0]!.is, says: (same ? all.slice(0, 1) : all).map((a) => say(r, same ? "" : `${a.x.name}: ${{ yes: "yes", limited: "with conditions", no: "no", not_said: "they don't say", not_checked: "not checked" }[a.is]}`, a.f, a.text)) };
+  return { plan: p, is: kinds.size === 1 ? all[0]!.is : kinds.has("yes") || kinds.has("limited") ? "limited" : "not_said", says: (same ? all.slice(0, 1) : all).map((a) => say(r, same ? "" : `${a.x.name}: ${{ yes: "yes", limited: "with conditions", no: "no", not_said: "they don't say", not_checked: "not checked" }[a.is]}`, a.f, a.text)) };
 }
 const rule = (k: "own_software" | "unattended" | "business" | "sharing") => (p: Plan, r: Routes) => gather(p, r, (x) => { const f = x.rules?.[k] ?? p.rules[k]; return { is: known(f?.is), f }; });
 const ALLOW: Record<Is, string> = { yes: "Yes", limited: "With conditions", no: "No", not_said: "They don't say", not_checked: "We haven't checked" };
