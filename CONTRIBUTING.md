@@ -39,6 +39,8 @@ You need Node.js 22.18 or later. Nothing else is installed. Read [AGENTS.md](AGE
 
 One sentence says it, in `src/say.ts`, and `test/sync.test.ts` fails if the program, the README, the guides, the skill or the site says something else. A new command goes in the help, the README and `site/docs/cli.md`, or the same test fails. "Seen to work" needs the real program, and the day.
 
+A new version gets its lines in [CHANGELOG.md](CHANGELOG.md), at the top.
+
 ## Rules for a fact
 
 - It has the address of the company's own page and the day it was read there. Nothing is dated "read" that wasn't.
