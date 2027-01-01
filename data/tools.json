@@ -30,12 +30,20 @@
     "confirm": "Routes asks you to stop the tool yourself, because it may be doing other work of yours",
     "not_yet": "It is planned, and isn't there today"
   },
-  "handover": {
-    "day": "2026-12-31",
-    "from": "codex",
-    "to": "claude-code",
-    "say": "Codex met the limit of its plan before it could begin a one-line job, its owner said yes on the screen, and Claude Code did the job from the note."
-  },
+  "handovers": [
+    {
+      "day": "2026-12-31",
+      "from": "codex",
+      "to": "claude-code",
+      "say": "Codex met the limit of its plan before it could begin a one-line job, its owner said yes on the screen, and Claude Code did the job from the note."
+    },
+    {
+      "day": "2027-01-01",
+      "from": "claude-code",
+      "to": "codex",
+      "say": "Nothing had run out. Claude Code had done the first of four steps, and its owner typed `routes move`. Claude Code was closed and Codex read the note and checked that step. It stopped there, because the job had said to stop after the first step. Told to go on, it did the other three, and the five tests it wrote passed. It also kept to what had been settled before it came: a number once used isn't used again."
+    }
+  ],
   "tools": [
     {
       "id": "claude-code",
@@ -45,9 +53,9 @@
       "ran_out": "program",
       "left": "real",
       "takes_over": "real",
-      "stops": "program",
-      "tried": "2026-12-31",
-      "say": "Version 2.1.358 told Routes that it had run out, was closed, and in another run took a half-done job over from a note and finished it. Asked for its own usage report, it said what was left and whether usage credits were on, with no model asked. The answers it was given came from a server of ours, so no real plan was used for those. On a real plan it has said what was left, and it has done a small job that Codex had to leave, from the note alone."
+      "stops": "real",
+      "tried": "2027-01-01",
+      "say": "Version 2.1.358 told Routes that it had run out, was closed, and in another run took a half-done job over from a note and finished it. Asked for its own usage report, it said what was left and whether usage credits were on, with no model asked. The answers it was given came from a server of ours, so no real plan was used for those. On a real plan it has said what was left, and it has done a small job that Codex had to leave, from the note alone. On a Mac, in the middle of a job on a real plan, it was closed by Routes with its conversation kept, and Codex finished the job."
     },
     {
       "id": "codex",
@@ -58,8 +66,8 @@
       "left": "real",
       "takes_over": "real",
       "stops": "program",
-      "tried": "2026-12-31",
-      "say": "The real Codex 0.180.0 met the real limit of a real plan and told Routes, and its owner was asked on the screen of a Mac which AI should go on. Claude Code did. It has also said what was left of that plan. On the same Mac and plan it took over a half-done job from a note, finished it, and passed the check. That was a rehearsal: the AI that ran out was a stand-in. Being asked by Routes through its own server whether it had stopped was seen with the real program on Linux, its company's server played by ours."
+      "tried": "2027-01-01",
+      "say": "The real Codex 0.180.0 met the real limit of a real plan and told Routes, and its owner was asked on the screen of a Mac which AI should go on. Claude Code did. It has also said what was left of that plan. On the same Mac and plan it took over a half-done job from a note, finished it, and passed the check. That was a rehearsal: the AI that ran out was a stand-in. Since then it has taken a half-done job over from the real Claude Code there, both on real plans, and finished it. Being asked by Routes through its own server whether it had stopped was seen with the real program on Linux, its company's server played by ours."
     },
     {
       "id": "opencode",

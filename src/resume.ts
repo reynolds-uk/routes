@@ -138,14 +138,14 @@ async function lookAfter(h: Left, s: Safe, check: string | undefined, checked?: 
   const passed = check === undefined ? undefined : checked ?? await judge(check, h.cwd, 30 * 6e4) === true; if (check !== undefined && passed !== undefined) { note(h.id, (w) => { w.check = { command: check, passed }; }); event(h.id, "checked", { ok: passed }); } return work(h.id)!;
 }
 /** With nobody there. The same engine as `routes run`: the same rules, limits and check, and the next way when one shuts. */
-async function goAlone(h: Left, rules: Rules, x: Ctx): Promise<number> {
+async function goAlone(h: Left, rules: Rules, x: Ctx, next?: string): Promise<number> {
   if (tooWide(h.cwd)) { x.note("  This is your home folder or the whole disk, and not a project. With nobody there, nothing goes on here."); return 1; }
   const said: string[] = [], log: string[] = [], where = `In ${folder(h)}.`, c = choice(x.routes(), h, rules, x.mine, fileLedger().read()), to = c.pick.find((o) => isOurs(o.program)); let by = "", with_ = "", why_ = "", good: boolean | undefined;
   if (!to) { await tell("Nothing you allow is open", `${where} ${nameOf(h.program)} ${why(h)}. To go on yourself: routes resume`); return 75; }
   began(h, to, true); const safe = await makeSafe(h, to, { ...x, ask: undefined as any }, (s) => log.push(s));
   if (typeof safe === "string") { x.note(`  ${safe}`); await tell("Nothing went on", `${where} ${safe}`); return 1; }
   try {
-    writePage(h); changeHandover(h.id, (y) => { y.state = "taken"; y.taken_at = new Date().toISOString(); }); event(h.id, "started", { who: to.program });
+    writePage(h, next); changeHandover(h.id, (y) => { y.state = "taken"; y.taken_at = new Date().toISOString(); }); event(h.id, "started", { who: to.program });
     const args: Record<string, string[]> = Object.fromEntries(OURS.map((p) => [p.id, ((rules.may === "change" ? p.start.change : p.start.read) ?? []).flat()]));
     const code = await perform({ id: `resume-${h.id}`, kind: "carry-on", models: models(rules, h, x.mine).filter((m) => { const p = /^program:([\w-]+)/.exec(m)?.[1]; return !p || isOurs(p); }), unattended: true, business: rules.business, no_extra_spend: true, accept: rules.accept, credits: rules.credits, args, ...(rules.check ? { check: rules.check } : {}) }, { ...x, json: false, dry: false, again: false, held: true, look: { colour: false, width: 90 }, ask: undefined as any, say: (s = "") => { said.push(s); }, note: (s) => { log.push(s); x.note(s); }, done: (r) => { by = r.way?.program ?? r.steps.at(-1)?.way.program ?? ""; with_ = r.way?.model ?? ""; good = r.ok ? true : r.steps.some((s) => s.went === "not_good_enough") ? false : undefined; why_ = r.again ? ` The first opens at ${clock(r.again)}.` : ""; } }, h.cwd, TASK);
     writeFileSync(join(ownFolder(h.cwd), "answer.md"), `${said.join("\n")}\n\n---\n\n${log.join("\n")}\n`); changeHandover(h.id, (y) => { if (by) { y.to = by; y.ended_at = new Date().toISOString(); } if (code !== 0) y.state = "waiting"; });
@@ -155,31 +155,35 @@ async function goAlone(h: Left, rules: Rules, x: Ctx): Promise<number> {
 }
 /** The end of a record in a sentence or two. */
 export const short = (w: Work) => { const s = w.since, n = (k: number, one: string) => `${k} file${k === 1 ? "" : "s"} ${one}`; return [s ? s.changed + s.added + s.gone.length ? `${[s.changed && n(s.changed, "changed"), s.added && n(s.added, "added"), s.gone.length && n(s.gone.length, "gone")].filter(Boolean).join(", ")}.` : "No file is different." : "", w.check ? `Your check ${w.check.passed ? "passed" : "didn't pass"}.` : ""].filter(Boolean).join(" "); };
-/** `routes resume [id] [--with codex] [--dry] [--alone]`, for somebody at a terminal. */
+/** What was typed besides the flags: what the next AI should do now. */
+const words = (argv: string[]) => { const i = argv.indexOf("--with"); return argv.filter((a, n) => !a.startsWith("--") && (i < 0 || n !== i + 1)); };
+/** A yes, a no, or what to do next, which is a yes too. A word nobody can place is a no. */
+export const reply = (a: string): { go: boolean; next?: string } => { const t = a.trim(); if (/^(?:n|no|nope)\b/i.test(t)) return { go: false }; const y = /^(?:y|yes|yep)\b[\s,.:;-]*/i.exec(t), rest = t.slice(y?.[0].length ?? 0).trim(); return y || /\s/.test(rest) ? { go: true, ...(rest ? { next: rest } : {}) } : { go: false }; };
+/** `routes resume [id] [--with codex] [--dry] [--alone] ["what to do next"]`, for somebody at a terminal. */
 export async function resume(argv: string[], x: Ctx, yes: boolean): Promise<number> {
-  const c = pen(x.look), i = argv.indexOf("--with"), wanted = i >= 0 ? argv[i + 1] : undefined, id = argv.find((a, n) => !a.startsWith("--") && (i < 0 || n !== i + 1)), cwd = realpathSync(process.cwd()), waiting = handovers().filter((h) => h.state !== "taken");
+  const c = pen(x.look), i = argv.indexOf("--with"), wanted = i >= 0 ? argv[i + 1] : undefined, rest = words(argv), id = rest[0] && !/\s/.test(rest[0]) ? rest.shift() : undefined, next = rest.join(" ").trim() || undefined, cwd = realpathSync(process.cwd()), waiting = handovers().filter((h) => h.state !== "taken");
   const h = id ? handover(id) : waiting.find((y) => { try { return realpathSync(y.cwd) === cwd; } catch { return false; } }) ?? (waiting.length === 1 ? waiting[0] : undefined);
   if (!h) { x.note(id ? `  Nothing by the name "${id}" is known.` : waiting.length ? `  Nothing waits in this folder. Elsewhere:\n\n${waiting.slice(0, 8).map((y) => `    ${c.bold(`routes resume ${y.id}`)}  ${folder(y)}, ${nameOf(y.program)} ${why(y)} on ${y.at.slice(0, 10)} at ${clock(y.at)}`).join("\n")}` : "  Nothing waits. When an AI program runs out, what it was doing is noted here, if it is connected: routes connect"); return 1; }
   if (!existsSync(h.cwd)) { x.note(`  The folder ${h.cwd} is gone.`); return 1; }
   const { rules, unagreed, file } = rulesFor(h.cwd); if (unagreed) x.note(`  ${wrap(`There are rules in ${file} that you haven't agreed to, so they aren't followed. To read them: routes rules`, x.look.width - 2, "  ")}`);
-  if (x.dry) { x.say(page(h)); x.note(c.dim("  That is the whole of what the next AI would be given. Nothing was started or written.")); return 0; }
-  if (argv.includes("--alone")) return goAlone(h, rules, x);
-  return goOn(h, rules, x, { yes, ...(wanted ? { wanted } : {}) });
+  if (x.dry) { x.say(page(h, undefined, next)); x.note(c.dim("  That is the whole of what the next AI would be given. Nothing was started or written.")); return 0; }
+  if (argv.includes("--alone")) return goAlone(h, rules, x, next);
+  return goOn(h, rules, x, { yes, ...(wanted ? { wanted } : {}), ...(next ? { next } : {}) });
 }
-/** `routes move [--with codex] [--dry] [--yes]`: the work in this folder goes to another AI now, with nothing run out. The same steps, in the same order, as when something has. */
+/** `routes move [--with codex] [--dry] [--yes] ["what to do next"]`: the work in this folder goes to another AI now, with nothing run out. The same steps, in the same order, as when something has. */
 export async function move(argv: string[], x: Ctx, yes: boolean): Promise<number> {
-  const i = argv.indexOf("--with"), word = i >= 0 ? argv[i + 1] : undefined, wanted = word && (plugs().find((p) => p.id === word || p.command === word)?.id ?? word), cwd = realpathSync(process.cwd()), t = lastTalk(cwd, wanted), c = pen(x.look);
-  const waits = handovers().find((y) => y.state === "waiting" && y.why !== "moved" && y.cwd === cwd && (!t || Date.parse(y.at) >= t.at)); if (waits) return resume([waits.id, ...argv], x, yes);
+  const i = argv.indexOf("--with"), word = i >= 0 ? argv[i + 1] : undefined, wanted = word && (plugs().find((p) => p.id === word || p.command === word)?.id ?? word), cwd = realpathSync(process.cwd()), t = lastTalk(cwd, wanted), c = pen(x.look), next = words(argv).join(" ").trim() || undefined;
+  const waits = handovers().find((y) => y.state === "waiting" && y.why !== "moved" && y.cwd === cwd && (!t || Date.parse(y.at) >= t.at)); if (waits) return resume([waits.id, ...argv.slice(i, i < 0 ? 0 : i + 2), ...argv.filter((a) => a === "--alone"), ...(next ? [next] : [])], x, yes);
   if (!t) { x.note(`  ${wrap(`No AI has told Routes of work in this folder, so there is nothing to move. Claude Code, Codex, GitHub Copilot and Grok Build tell it at each question, once they are connected and started again: ${c.bold("routes connect")}`, x.look.width - 2, "  ")}`); return 1; }
   // Which process it is now. The number it gave may be that of a helper which has gone since, so what is open in the folder is looked at too.
   const cmd = CMD(t.program), all = processes(), open = others(t.folder, [cmd]), proc = (t.pid ? caller(t.pid, cmd, all) : undefined) ?? (open?.length === 1 ? open[0] : !all || !open || open.length ? undefined : { pid: t.pid ?? 0, started: "", command: cmd, ...(background([cmd]).length ? { shared: true as const } : {}) });
   const about = { program: t.program, cwd: t.folder, session: t.session, ...(t.transcript ? { transcript: t.transcript } : {}), ...(proc ? { proc } : {}), why: "moved" as const };
-  if (x.dry) { x.say(page({ id: "dry", at: new Date().toISOString(), state: "waiting", ...about })); x.note(c.dim("  That is the whole of what the next AI would be given. Nothing was started or written.")); return 0; }
+  if (x.dry) { x.say(page({ id: "dry", at: new Date().toISOString(), state: "waiting", ...about }, undefined, next)); x.note(c.dim("  That is the whole of what the next AI would be given. Nothing was started or written.")); return 0; }
   const { rules, unagreed, file } = rulesFor(t.folder); if (unagreed) x.note(`  ${wrap(`There are rules in ${file} that you haven't agreed to, so they aren't followed. To read them: routes rules`, x.look.width - 2, "  ")}`);
   const old = handovers().find((y) => y.why === "moved" && y.session === t.session && y.state !== "taken"), h = old ? changeHandover(old.id, (y) => { Object.assign(y, about, { state: "waiting", at: new Date().toISOString() }); if (!proc) delete y.proc; })! : recordLeft(about); if (!h) { x.note("  That work was moved a moment ago. What happened: routes work"); return 1; }
-  const code = await goOn(h, rules, x, { yes, ...(wanted ? { wanted } : {}) }); if (handover(h.id)?.state === "waiting") changeHandover(h.id, (y) => { y.state = "left"; }); return code;
+  const code = await goOn(h, rules, x, { yes, ...(wanted ? { wanted } : {}), ...(next ? { next } : {}) }); if (handover(h.id)?.state === "waiting") changeHandover(h.id, (y) => { y.state = "left"; }); return code;
 }
-export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wanted?: string; rehearsal?: boolean }): Promise<number> {
+export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wanted?: string; rehearsal?: boolean; /** What its owner says should be done now. */ next?: string }): Promise<number> {
   const c = pen(x.look), W = x.look.width - 2, line = (s: string) => x.note(`  ${wrap(s, W, "  ")}`), wanted = m.wanted && (plugs().find((p) => p.id === m.wanted || p.command === m.wanted)?.id ?? m.wanted);
   const all_ = choice(x.routes(), h, wanted && !rules.next.some((n) => n.program === wanted) && plug(wanted) ? { ...rules, next: [{ program: wanted }] } : rules, x.mine, fileLedger().read()), all = all_.all.filter((o) => !wanted || o.program === wanted), pick = all_.pick.filter((o) => !wanted || o.program === wanted); let o = wanted ? pick[0] : all_.first;
   x.note(""); line(`${m.rehearsal ? "For this rehearsal, " : ""}${nameOf(h.program)} ${why(h)} in ${folder(h)}${h.until && Date.parse(h.until) > Date.now() ? `. It opens again at ${clock(h.until)}` : ""}.`);
@@ -190,10 +194,10 @@ export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wan
   began(h, o, false, m.rehearsal);
   if (!m.yes) { if (!x.ask) { x.note(`  ${o.name} could go on. Nobody is here to say yes: add --yes, or --alone for a job with nobody there.`); return 1; } event(h.id, "asked", { say: "at a terminal" });
     if (!wanted) x.note(`  ${c.dim(wrap(all_.why, W, "  "))}`); line(`${stands(h.proc).is === "open" && plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files. ` : ""}The files are copied before it begins, so that you can go back.`);
-    const a = (await x.ask(`\n  Go on with ${o.name}? [y/n] `)).trim().toLowerCase(); if (!a.startsWith("y")) { event(h.id, "no"); x.note(h.why === "moved" ? "  Left as it is." : "  Left as it is. It waits here: routes resume"); return 1; } }
+    const a = reply(await x.ask(m.next || m.rehearsal ? `\n  Go on with ${o.name}? [y/n] ` : `\n  Go on with ${o.name}? [y/n, or type what it should do next] `)); if (a.next) m = { ...m, next: m.next ? `${m.next}\n${a.next}` : a.next }; if (!a.go) { event(h.id, "no"); x.note(h.why === "moved" ? "  Left as it is." : "  Left as it is. It waits here: routes resume"); return 1; } }
   event(h.id, "yes"); const safe = await makeSafe(h, o, x, line); if (typeof safe === "string") { line(safe); return 1; }
   try {
-    writePage(h); changeHandover(h.id, (y) => { y.state = "taken"; y.to = o!.program; y.taken_at = new Date().toISOString(); });
+    writePage(h, m.next); changeHandover(h.id, (y) => { y.state = "taken"; y.to = o!.program; y.taken_at = new Date().toISOString(); });
     x.note(c.dim(`\n  ${wrap(`It reads .routes/handover.md first. Starting ${o.name}. When it has finished, leave it, and what it did is looked over here.`, W, "  ")}\n`)); const cmd = ownServer(o.program, fill(plug(o.program)!.start.open, { task: TASK, ...(o.model ? { model: o.model } : {}) })), env = without(o.program, process.env, !!o.way?.pays); delete env.ROUTES_HEARD;
     expect(h.cwd, h.id, o.program); event(h.id, "started", { who: o.program });
     const code = await new Promise<number>((done) => { const p = spawn(cmd[0]!, cmd.slice(1), { cwd: h.cwd, env, stdio: "inherit" }), keep = () => {}; process.on("SIGINT", keep); p.on("error", (e) => { process.off("SIGINT", keep); x.note(`  ${o!.name} didn't start: ${e.message}`); done(-1); }); p.on("close", (n) => { process.off("SIGINT", keep); done(n ?? 1); }); });

@@ -49,6 +49,14 @@ routes move --with codex
 
 The same things happen, in the same order: you are asked, the first AI is closed, the files are copied, and the next one goes on from the same page. Leave out `--with codex` to choose from what is open to you. `routes move --dry` shows the page and changes nothing.
 
+Say what comes next if the last thing you asked for is done, or if you want something else now. Type it where you are asked to go on, or put it in the same line:
+
+```sh by-hand
+routes move --with codex "Go on with step 2"
+```
+
+It stands first on the page for the next AI, and it isn't kept anywhere else. Without it, the next AI goes by what you had asked the first one. `routes resume` takes the same words.
+
 - **It knows of** Claude Code, Codex, GitHub Copilot and Grok Build, from the first thing you ask them after `routes connect`. OpenCode and Hermes don't say that they are at work in a folder, so theirs can be moved only once they have run out.
 - **Out of Codex:** press Esc in its window first, if it is still busy. It works in the background, so closing it isn't enough.
 

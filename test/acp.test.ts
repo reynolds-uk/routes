@@ -60,7 +60,7 @@ test("the agents are data: a command and plain words, none that Routes already h
 });
 test("the third AI in a row still hears what the person asked", () => {
   const cwd = mkdtempSync(join(dir, "w-")), put = (n: string, l: [string, string][]) => { const f = join(dir, `${n}.jsonl`); writeFileSync(f, l.map(([type, content]) => JSON.stringify({ type, message: { role: type, content } })).join("\n")); return f; }, left = (id: string, program: string, transcript: string): Left => ({ id, at: "2026-12-31T18:00:00.000Z", program, cwd, transcript, why: "limit", state: "waiting" });
-  writePage(left("one", "claude-code", put("one", [["user", "Write price.mjs.\n\nUnder 50 pounds, delivery is 3.99."], ["assistant", "Half done."], ["user", "In pence, please."]])));
+  writePage(left("one", "claude-code", put("one", [["user", "Write price.mjs.\n\nUnder 50 pounds, delivery is 3.99."], ["assistant", "Half done."], ["user", "In pence, please."]])), "Do the rounding now.");
   writePage(left("two", "codex", put("two", [["user", TASK], ["assistant", "More is done."], ["user", "And round down."]]))); const third = readFileSync(join(cwd, ".routes/handover.md"), "utf8");
-  assert.match(third, /> Write price\.mjs\.\n> \n> Under 50 pounds, delivery is 3\.99\./); assert.match(third, /> In pence, please\./); assert.match(third, /> And round down\./); assert.ok(!third.includes(TASK)); assert.match(third, /More is done/);
+  assert.match(third, /> Write price\.mjs\.\n> \n> Under 50 pounds, delivery is 3\.99\./); assert.match(third, /> In pence, please\./); assert.match(third, /> In pence, please\.\n[\s\S]*> Do the rounding now\.\n[\s\S]*> And round down\./); assert.doesNotMatch(third, /What the person wants now/, "said to the second, not to the third"); assert.ok(!third.includes(TASK)); assert.match(third, /More is done/);
 });

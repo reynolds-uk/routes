@@ -66,7 +66,7 @@ What you have, and what you can do
 When an AI runs out
   routes connect [claude codex ...]  let the AIs on this machine say when they run out, and ask Routes for themselves
   routes resume                     go on, in another AI, with what one had to leave
-  routes move                       go on in another AI now, before anything has run out; --with codex names it
+  routes move                       the same before anything has run out: routes move --with codex "Go on with step 2"
   routes open goose "Fix the tests" work in an agent that speaks the open protocol (ACP), so that Routes hears when it runs out
   routes recall "the login error"   look through what an earlier AI said and tried in this folder
   routes work                       what happened at each handover; routes work back <number> puts the files back, routes work share makes a picture to post

@@ -13,7 +13,7 @@ import { handover, handovers, recordLeft, type Left } from "../src/handover.ts";
 import { Routes } from "../src/index.ts";
 import { memoryLedger } from "../src/ledger.ts";
 import { addPlug, dropPlug, fill, OURS, ownServer, plugs, wrong, type Plug } from "../src/plugs.ts";
-import { choice, goOn, move } from "../src/resume.ts";
+import { choice, goOn, move, reply } from "../src/resume.ts";
 import { DEFAULT, parse, type Rules } from "../src/rules.ts";
 import type { Ctx } from "../src/run.ts";
 import { atWork, keepTalk, lastTalk, lately, note, results, times, work, works } from "../src/work.ts";
@@ -48,6 +48,10 @@ test("work can be moved before anything runs out: the same steps, and nothing is
   r = await at(d, ["--with", "codex"], ["n"]); assert.equal(r.code, 1); assert.match(r.said, /hands its work on[\s\S]*Left as it is\.$/); assert.ok(processes()!.some((p) => p.pid === first.pid)); assert.ok(!handovers().some((h) => h.why === "moved" && h.state === "waiting"));
   // A yes, straight after it, moves the same work.
   r = await at(d, ["--with", "codex"], ["y"]); assert.equal(r.code, 0, r.said); const h = handovers().find((y) => y.session === "m-1")!, w = work(h.id)!; assert.equal(h.state, "taken"); assert.equal(h.to, "codex"); assert.equal(processes()!.some((p) => p.pid === first.pid), false); assert.deepEqual(w.events.map((e) => e.what).slice(-6), ["asked", "yes", "closed", "copied", "started", "ended"]); assert.ok(!w.events.some((e) => e.what === "ran_out")); assert.match(readFileSync(join(d, ".routes/handover.md"), "utf8"), /^Claude Code was working in this folder and was stopped on /m); assert.match(r.said, /claude --resume m-1/);
+  // What should be done now stands first on the page, above all that was asked before, and is kept nowhere else.
+  for (const [a, b] of [["y", { go: true }], ["Yes, and now step 2", { go: true, next: "and now step 2" }], ["Go on with step 2", { go: true, next: "Go on with step 2" }], ["Now do step 2", { go: true, next: "Now do step 2" }], ["no, leave it", { go: false }], ["n", { go: false }], ["", { go: false }], ["what", { go: false }]] as const) assert.deepEqual(reply(a), b, a);
+  const f = project(), put2 = (s: string) => keepTalk({ program: "claude-code", cwd: f, session: s, transcript: t, pid: 4194996 }), sheet = () => readFileSync(join(f, ".routes/handover.md"), "utf8"); put2("m-3"); r = await at(f, ["--with", "codex"], ["Go on with step 2"]); assert.equal(r.code, 0, r.said); assert.match(r.said, /or type what it should do next/); assert.match(sheet(), /## What the person wants now\n\n[^\n]+\n\n> Go on with step 2\n\n[\s\S]*## What the person asked/);
+  put2("m-4"); r = await at(f, ["--with", "codex", "Only", "step 3"], ["y"]); assert.equal(r.code, 0, r.said); assert.match(sheet(), /> Only step 3\n/); assert.doesNotMatch(r.said, /or type what/); r = await at(f, ["Only step 4", "--with", "codex"], undefined, { dry: true }); assert.match(r.said, /> Only step 4\n/); for (const k of [...handovers().filter((y) => y.cwd === f), ...works().filter((y) => y.folder === f)]) assert.doesNotMatch(JSON.stringify(k), /step [234]/);
   // Where the number it gave was a helper's that has gone, the program that is open in the folder is the one.
   const e = project(), again = pretend(e); await nap(400); keepTalk({ program: "claude-code", cwd: e, session: "m-2", pid: 4194997 }); r = await at(e, ["--with", "codex"]); assert.equal(r.code, 0, r.said); assert.equal(processes()!.some((p) => p.pid === again.pid), false); assert.ok(works().find((y) => y.folder === e)!.events.some((y) => y.what === "closed"));
 });
