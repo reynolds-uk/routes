@@ -18,7 +18,12 @@
         "amount": 20,
         "currency": "USD",
         "per": "month",
-        "tax": "extra"
+        "tax": "extra",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
       }
     },
     {
@@ -28,7 +33,12 @@
         "amount": 100,
         "currency": "USD",
         "per": "month",
-        "tax": "extra"
+        "tax": "extra",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
       }
     }
   ],

@@ -1,0 +1,109 @@
+{
+  "id": "minimax-m-plan-cn",
+  "name": "M Plan (China)",
+  "company": "MiniMax",
+  "kind": "allowance",
+  "models_dev": [],
+  "models_from": "minimax-cn-coding-plan",
+  "price": {
+    "is": "secondhand",
+    "text": "From an open list. We haven't read the company's own page yet.",
+    "source": "https://github.com/allaiprice/open-data",
+    "read": "2027-01-01"
+  },
+  "tiers": [
+    {
+      "id": "minimax-cn-go",
+      "name": "Go",
+      "price": {
+        "amount": 4.34,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "about, converted from yuan",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
+      }
+    },
+    {
+      "id": "minimax-cn-explore",
+      "name": "Explore",
+      "price": {
+        "amount": 17.79,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "about, converted from yuan",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
+      }
+    }
+  ],
+  "allowance": {
+    "is": "not_checked"
+  },
+  "resets": {
+    "is": "not_checked"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "minimax-m-plan-cn/own",
+      "name": "M Plan (China), as its company offers it",
+      "tools": {
+        "is": "not_checked"
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Read the company's own page for what it allows: https://platform.minimax.cn/docs/m-plan/intro"
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

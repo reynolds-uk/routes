@@ -23,9 +23,9 @@
         "per": "month",
         "tax": "not_said",
         "secondhand": {
-          "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-31",
-          "checked": "2026-12-06"
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
         }
       }
     },
@@ -38,9 +38,9 @@
         "per": "month",
         "tax": "not_said",
         "secondhand": {
-          "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-31",
-          "checked": "2026-12-06"
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
         }
       },
       "allowance": {
@@ -70,9 +70,9 @@
         "tax": "not_said",
         "note": "from",
         "secondhand": {
-          "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-31",
-          "checked": "2026-12-06"
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
         }
       },
       "allowance": {
@@ -86,6 +86,36 @@
             "note": "May also apply; no number given."
           }
         ]
+      }
+    },
+    {
+      "id": "openai-chatgpt-pro-200",
+      "name": "Pro 200",
+      "price": {
+        "amount": 200,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
+        }
+      }
+    },
+    {
+      "id": "openai-chatgpt-pro-500",
+      "name": "Pro 500",
+      "price": {
+        "amount": 500,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
       }
     }
   ],

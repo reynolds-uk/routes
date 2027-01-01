@@ -12,7 +12,7 @@ An AI asks the same with [`pay_by_use`](/docs/pay_by_use/), and can have a cost 
 
 ## Where the prices come from
 
-They come from [models.dev](https://models.dev), an open project that keeps them, and are fetched once a week. **Routes isn't the authority on them, and hasn't checked the sellers.** Every answer says the day they were fetched. Look at the seller's own page before you pay. Be careful where a price is far below the rest: it may be for less than you expect. The monthly price of a plan is second-hand too, for most of them, and [comes from two other open projects](/docs/registry/). What a plan allows is different: we read that on the company's own page.
+They come from [models.dev](https://models.dev), an open project that keeps them, and are fetched once a week. **Routes isn't the authority on them, and hasn't checked the sellers.** Every answer says the day they were fetched. Look at the seller's own page before you pay. Be careful where a price is far below the rest: it may be for less than you expect. The monthly price of a plan is second-hand too, for most of them, and [comes from other open projects](/docs/registry/). What a plan allows is different: we read that on the company's own page.
 
 ## Say which accounts you have
 

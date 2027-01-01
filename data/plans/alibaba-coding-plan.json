@@ -1,0 +1,84 @@
+{
+  "id": "alibaba-coding-plan",
+  "name": "Coding Plan",
+  "company": "Alibaba Cloud",
+  "kind": "allowance",
+  "models_dev": [],
+  "models_from": "alibaba-coding-plan",
+  "price": {
+    "is": "not_checked"
+  },
+  "tiers": [
+    {
+      "id": "alibaba-coding-pro",
+      "name": "Pro",
+      "price": {
+        "amount": null,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    }
+  ],
+  "allowance": {
+    "is": "not_checked"
+  },
+  "resets": {
+    "is": "not_checked"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "alibaba-coding-plan/own",
+      "name": "Coding Plan, as its company offers it",
+      "tools": {
+        "is": "not_checked"
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Read the company's own page for what it allows: https://www.alibabacloud.com/help/en/model-studio/coding-plan"
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

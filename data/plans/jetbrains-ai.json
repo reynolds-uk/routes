@@ -21,7 +21,8 @@
         "tax": "not_said",
         "secondhand": {
           "source": "https://github.com/allaiprice/open-data",
-          "read": "2026-12-31"
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
         }
       }
     },
@@ -35,7 +36,8 @@
         "tax": "not_said",
         "secondhand": {
           "source": "https://github.com/allaiprice/open-data",
-          "read": "2026-12-31"
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
         }
       }
     }

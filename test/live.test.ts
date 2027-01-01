@@ -1,5 +1,6 @@
 // The facts as they stand today. The other tests use a frozen copy (test/held), so that what they say of the program stays true
 // whatever the market does. These and the site's run on the live facts, and are what the daily turn must pass before it puts anything out.
+import { unread } from "../tools/market.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -17,7 +18,7 @@ test("the registry on disk is what the data builds, and passes the schema", () =
 test("the facts say what they may be used for, wherever they go", () => {
   assert.match(registry.note, /CC BY 4\.0/); for (const f of ["LICENSE-DATA.md", "NOTICE", "README.md", "THIRD-PARTY.md", "CONTRIBUTING.md", "site/docs/registry.md", "site/docs/licence.md"]) assert.match(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /CC BY 4\.0|Attribution 4\.0/, f);
 });
-test("every plan held has its own colour", () => assert.deepEqual(Object.keys(COLOURS).sort(), registry.plans.map((p) => p.id).sort()));
+test("every plan that somebody has read has its own colour, and one that came in by itself does without", () => { const ids = registry.plans.map((p) => p.id); for (const p of registry.plans) assert.ok(p.id in COLOURS || unread(p), p.id); for (const k of Object.keys(COLOURS)) assert.ok(ids.includes(k), k); });
 test("every model and plan held can be asked about on the day it was built, and three months on", () => {
   for (const days of [0, 90]) { const r = new Routes(registry, new Date(Date.parse(registry.built) + days * 86400000)); for (const m of new Set(r.all().flatMap((x) => Object.keys(x.route.models)))) { const x = runTool(r, "check_use", { model: m, application: "opencode", unattended: false, business: false, no_extra_spend: true }); assert.equal(x.error, false, m); } for (const p of registry.plans) for (const t of p.tiers) assert.equal(runTool(r, "find_alternatives", { to: t.id }).error, false, t.id); }
   assert.ok(TOOLS.length > 9);

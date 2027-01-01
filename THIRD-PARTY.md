@@ -8,7 +8,8 @@ These parts came from others and keep their own terms:
 | [models.dev](https://models.dev) | Model names, and which provider carries which | `data/upstream.json`, `carriers` and `models` in the registry | MIT, Copyright (c) 2025 models.dev |
 | [models.dev](https://models.dev) | Prices by the token, and who sells each model that way | `v2/credits.json` | MIT, Copyright (c) 2025 models.dev |
 | [AETW coding-plans](https://github.com/aetw-labs/coding-plans) | What most plans cost a month | `price` in each plan, marked `secondhand`, with the source | MIT, Copyright (c) 2026 AETW Labs |
-| [AllAIPrice open data](https://github.com/allaiprice/open-data) | What JetBrains AI, TRAE, Replit and Perplexity cost a month | `price` in each of those plans, marked `secondhand`, with the source | CC BY 4.0, AllAIPrice |
+| [AllAIPrice open data](https://github.com/allaiprice/open-data) | What many plans cost a month, and that a plan is there at all | `price` in each plan, marked `secondhand`, with the source | CC BY 4.0, AllAIPrice |
+| [WhichAIPlan](https://whichaiplan.dev) | The same. Its own day of checking is kept beside each price | `price` in each plan, marked `secondhand`, with the source | CC BY 4.0, WhichAIPlan |
 | [add-mcp](https://github.com/neondatabase/add-mcp) | Which AI tools it can add an MCP server to, and its word for each | `data/connections.json`. The Connect page makes a line that runs it. None of its code is here | Apache 2.0, Neon |
 | [Agent Client Protocol registry](https://github.com/agentclientprotocol/registry) | Which coding agents speak the protocol, and the words that start each | `src/agents.ts`. None of its code is here | Apache 2.0, its contributors |
 | [ai-subscription-catalog](https://github.com/asecond001/ai-subscription-catalog) | What most plans cost a month | `price` in each plan, marked `secondhand`, with the source | MIT, Copyright (c) 2026 Jiayi Fang |

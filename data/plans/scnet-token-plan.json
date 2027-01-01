@@ -1,0 +1,84 @@
+{
+  "id": "scnet-token-plan",
+  "name": "Token Plan (China)",
+  "company": "SCNet",
+  "kind": "allowance",
+  "models_dev": [],
+  "models_from": "scnet-token-plan",
+  "price": {
+    "is": "not_checked"
+  },
+  "tiers": [
+    {
+      "id": "scnet-token-plan",
+      "name": "Token Plan",
+      "price": {
+        "amount": null,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said"
+      }
+    }
+  ],
+  "allowance": {
+    "is": "not_checked"
+  },
+  "resets": {
+    "is": "not_checked"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "scnet-token-plan/own",
+      "name": "Token Plan (China), as its company offers it",
+      "tools": {
+        "is": "not_checked"
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Read the company's own page for what it allows: https://www.scnet.cn/ac/openapi/doc/2.0/moduleapi/plans/token-plan.html"
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

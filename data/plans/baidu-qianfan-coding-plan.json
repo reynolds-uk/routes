@@ -1,0 +1,108 @@
+{
+  "id": "baidu-qianfan-coding-plan",
+  "name": "Qianfan Coding Plan",
+  "company": "Baidu",
+  "kind": "allowance",
+  "models_dev": [],
+  "price": {
+    "is": "secondhand",
+    "text": "From an open list. We haven't read the company's own page yet.",
+    "source": "https://github.com/allaiprice/open-data",
+    "read": "2027-01-01"
+  },
+  "tiers": [
+    {
+      "id": "baidu-coding-lite",
+      "name": "Lite",
+      "price": {
+        "amount": 6,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "about, converted from yuan",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
+      }
+    },
+    {
+      "id": "baidu-coding-pro",
+      "name": "Pro",
+      "price": {
+        "amount": 29.9,
+        "currency": "USD",
+        "per": "month",
+        "tax": "not_said",
+        "note": "about, converted from yuan",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
+      }
+    }
+  ],
+  "allowance": {
+    "is": "not_checked"
+  },
+  "resets": {
+    "is": "not_checked"
+  },
+  "models": {
+    "is": "not_checked"
+  },
+  "rules": {
+    "unattended": {
+      "is": "not_checked"
+    },
+    "own_software": {
+      "is": "not_checked"
+    },
+    "business": {
+      "is": "not_checked"
+    },
+    "sharing": {
+      "is": "not_checked"
+    }
+  },
+  "data": {
+    "is": "not_checked"
+  },
+  "routes": [
+    {
+      "id": "baidu-qianfan-coding-plan/own",
+      "name": "Qianfan Coding Plan, as its company offers it",
+      "tools": {
+        "is": "not_checked"
+      },
+      "connect": {
+        "sign_in": "own_app",
+        "fact": {
+          "is": "not_checked"
+        },
+        "endpoints": []
+      },
+      "spending": {
+        "at_limit": "unknown",
+        "fact": {
+          "is": "not_checked"
+        }
+      },
+      "usage": {
+        "is": "not_checked"
+      },
+      "steps": [
+        {
+          "who": "person",
+          "do": "Read the company's own page for what it allows: https://cloud.baidu.com/product/codingplan.html"
+        }
+      ]
+    }
+  ],
+  "privacy": {
+    "trains_on_it": "not_held",
+    "keeps_it": "not_held"
+  }
+}

@@ -1,5 +1,5 @@
 // Looks for plans we don't hold. It gives leads, never facts. (Models new to a plan, or leaving one, come with import-models.mjs.)
-// A lead says "somebody should read this company's page". What was decided about each is kept in data/leads.json, so none is told twice.
+// What becomes of a lead is for tools/market.ts to say.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 

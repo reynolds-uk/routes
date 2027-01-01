@@ -1,5 +1,5 @@
-# The daily turn: looks at every page our facts came from, reads the makers' end dates, and looks for plans we don't hold.
-# It changes no rule or address. Prices come from open projects that keep them, once a week. It puts a new registry on main only when a reader would see a difference, or a week has gone by.
+# The daily turn: looks at every page our facts came from, reads the makers' end dates, and brings in plans we don't hold.
+# It changes no rule or address. New plans come in from open lists, "not checked" to every rule. Prices come from open projects that keep them, once a week. It puts a new registry on main only when a reader would see a difference, or a week has gone by.
 # The site and the installed copies follow by themselves. What waits for somebody to read is in one open issue, "to-read".
 # What it remembers (marks of each page, not its words) is on the branch "memory", one commit deep.
 name: keep
@@ -20,18 +20,25 @@ jobs:
         run: |
           mkdir -p /tmp/memory
           if git fetch -q --depth 1 origin memory; then git show FETCH_HEAD:memory.json > /tmp/memory/memory.json; fi
-      - name: Plan prices, from two open projects, once a week
-        continue-on-error: true
+      - name: Fetch the open lists
+        # Each is somebody else's work. One that can't be reached is told of, and the rest goes on.
         run: |
-          rm -f /tmp/plan-prices.md
-          git clone --depth 1 --quiet https://github.com/aetw-labs/coding-plans /tmp/plans-a
-          git clone --depth 1 --quiet https://github.com/asecond001/ai-subscription-catalog /tmp/plans-b
-          node tools/plan-prices.mjs /tmp/plans-a /tmp/plans-b "$(date -u +%F)" --weekly --notes /tmp/plan-prices.md
+          get() { git clone --depth 1 --quiet "https://github.com/$1" "$2" || echo "$1 couldn't be fetched"; }
+          get anomalyco/models.dev /tmp/models.dev
+          get aetw-labs/coding-plans /tmp/plans-a
+          get asecond001/ai-subscription-catalog /tmp/plans-b
+          get allaiprice/open-data /tmp/plans-c
+          get whichaiplan/whichaiplan-data /tmp/plans-d
+      - name: New plans, from three of them
+        continue-on-error: true
+        run: sh ops/new-plans.sh /tmp/models.dev /tmp/plans-c /tmp/plans-d "$(date -u +%F)" /tmp/market.md
+      - name: Plan prices, from four of them, once a week
+        continue-on-error: true
+        run: node tools/plan-prices.mjs /tmp/plans-a /tmp/plans-b "$(date -u +%F)" --weekly --notes /tmp/plan-prices.md --more /tmp/plans-c /tmp/plans-d
       - name: One turn
         id: turn
         shell: bash
         run: |
-          git clone --depth 1 --quiet https://github.com/anomalyco/models.dev /tmp/models.dev || true
           node tools/keep.ts /tmp/memory $([ -d /tmp/models.dev/providers ] && echo /tmp/models.dev) --write | tee "$GITHUB_STEP_SUMMARY"
       - name: Prices by use, from models.dev
         id: prices
@@ -71,9 +78,17 @@ jobs:
         run: |
           gh label create to-read --color 0aa574 --description "Pages that somebody should read again" 2>/dev/null || true
           tail -n +2 /tmp/memory/report.md | head -c 60000 > /tmp/body.md
-          if [ -s /tmp/plan-prices.md ]; then cat /tmp/plan-prices.md >> /tmp/body.md; ACT=true; fi
+          for f in /tmp/market.md /tmp/plan-prices.md; do if [ -s "$f" ]; then cat "$f" >> /tmp/body.md; ACT=true; fi; done
           TITLE=$(head -1 /tmp/memory/report.md)
           N=$(gh issue list --label to-read --state open --json number --jq '.[0].number // empty')
           if [ "$ACT" = true ]; then
             if [ -n "$N" ]; then gh issue edit "$N" --title "$TITLE" --body-file /tmp/body.md; else gh issue create --label to-read --title "$TITLE" --body-file /tmp/body.md; fi
           elif [ -n "$N" ]; then gh issue close "$N" --comment "Nothing waits to be read."; fi
+      - name: Say so if it failed, and when it works again
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}", HOW: "${{ job.status }}", AT: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+        run: |
+          gh label create job-failed --color d4a017 --description "The daily check didn't finish" 2>/dev/null || true
+          N=$(gh issue list --label job-failed --state open --json number --jq '.[0].number // empty')
+          if [ "$HOW" = failure ]; then [ -n "$N" ] || gh issue create --label job-failed --title "The daily check didn't finish" --body "Nothing new goes out until it does. Copies go on answering, and say how old their facts are. $AT"
+          elif [ "$HOW" = success ] && [ -n "$N" ]; then gh issue close "$N" --comment "It works again: $AT"; fi

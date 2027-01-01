@@ -22,9 +22,9 @@
         "per": "month",
         "tax": "extra",
         "secondhand": {
-          "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-31",
-          "checked": "2026-12-06"
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
         }
       },
       "allowance": {
@@ -48,9 +48,9 @@
         "per": "month",
         "tax": "extra",
         "secondhand": {
-          "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-31",
-          "checked": "2026-12-06"
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
         }
       },
       "allowance": {
@@ -74,9 +74,9 @@
         "per": "month",
         "tax": "extra",
         "secondhand": {
-          "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-31",
-          "checked": "2026-12-06"
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
         }
       },
       "allowance": {
@@ -100,9 +100,9 @@
         "per": "month",
         "tax": "extra",
         "secondhand": {
-          "source": "https://github.com/aetw-labs/coding-plans",
-          "read": "2026-12-31",
-          "checked": "2026-12-06"
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
         }
       },
       "allowance": {

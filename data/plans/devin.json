@@ -18,7 +18,12 @@
         "amount": 20,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
+        }
       }
     },
     {
@@ -28,7 +33,12 @@
         "amount": 200,
         "currency": "USD",
         "per": "month",
-        "tax": "not_said"
+        "tax": "not_said",
+        "secondhand": {
+          "source": "https://github.com/whichaiplan/whichaiplan-data",
+          "read": "2027-01-01",
+          "checked": "2026-12-29"
+        }
       }
     }
   ],

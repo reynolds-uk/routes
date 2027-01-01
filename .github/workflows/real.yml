@@ -44,3 +44,10 @@ jobs:
           N=$(gh issue list --label real-tools --state open --json number --jq '.[0].number // empty')
           if [ "$BAD" != 0 ]; then [ -n "$N" ] || gh issue create --label real-tools --title "A handover between the real programs no longer passes" --body "Seen on the daily turn: $AT"
           elif [ -n "$N" ]; then gh issue close "$N" --comment "It passes again: $AT"; fi
+      # The one thing a job can't say of itself is that it never ran. So this one says it of the daily check.
+      - run: |
+          LAST=$(gh api "repos/$GH_REPO/actions/workflows/keep.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].created_at // "2000-01-01T00:00:00Z"')
+          OLD=$(( ($(date +%s) - $(date -d "$LAST" +%s)) / 86400 ))
+          gh label create job-failed --color d4a017 --description "The daily check didn't finish" 2>/dev/null || true
+          N=$(gh issue list --label job-failed --state open --json number --jq '.[0].number // empty')
+          if [ "$OLD" -ge 2 ] && [ -z "$N" ]; then gh issue create --label job-failed --title "The daily check hasn't finished for $OLD days" --body "Look under Actions whether it is switched off. Last finished: $LAST"; fi

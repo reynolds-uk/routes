@@ -15,7 +15,8 @@ In the same turn it also:
 
 - **Takes in what people chose to share.** Reports sent with `routes proof --share` are issues labelled `proof`. They are added up into `data/reports.json`, as totals, with no names.
 - **Fetches the prices by use** from models.dev, into `v2/credits.json`, and puts them out once a week. Fewer than 20 sellers isn't believed. If this step fails, the rest goes on.
-- **Takes the monthly prices of plans** from two open projects, once a week (`tools/plan-prices.mjs`). They are marked second-hand. If the two differ, or a price has more than doubled or halved, the old one stays and it waits for a reader. If this step fails, the rest goes on.
+- **Brings in plans we don't hold** (`ops/new-plans.sh`, `tools/market.ts`) from models.dev, AllAIPrice and WhichAIPlan. One comes in by itself if models.dev holds it as a plan, or if the other two both name the same company's site. Every rule of it says "not checked", so it is never a yes. At most five a day, and each is built and tested first: if that fails it is taken out again. Anything less sure waits in the issue until somebody settles it in `data/market.json`.
+- **Takes the monthly prices of plans** from four open projects, once a week (`tools/plan-prices.mjs`). They are marked second-hand. Where they differ, the price that more of them give is taken. If that settles nothing, or a price has more than doubled or halved, the old one stays and it waits for a reader. If this step fails, the rest goes on.
 - **Looks for companies' own files.** Each company held is asked for `/.well-known/ai-plans.json`. One that is found waits for a reader. It never changes a fact by itself.
 
 ## If nobody reads what waits

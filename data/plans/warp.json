@@ -19,7 +19,12 @@
         "currency": "USD",
         "per": "month",
         "tax": "not_said",
-        "note": "The page shows both $18 and $20."
+        "note": "The page shows both $18 and $20.",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
       }
     },
     {

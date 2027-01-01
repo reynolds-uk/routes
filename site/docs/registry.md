@@ -10,7 +10,7 @@ Routes has to know what each AI plan costs and allows. This page says where that
 
 Model names, and who carries them, come from [models.dev](https://models.dev). So do the [prices by use](/docs/pay-by-use/), in a file of their own: [/v2/credits.json](/v2/credits.json).
 
-**Routes isn't the authority on prices.** What a plan costs a month comes, for most plans here, from two open projects that keep such prices: [coding-plans](https://github.com/aetw-labs/coding-plans) and [ai-subscription-catalog](https://github.com/asecond001/ai-subscription-catalog). Each is marked second-hand, with the project and the day. The rest, which neither of them has, are read by us. The company's own page has the last word.
+**Routes isn't the authority on prices.** What a plan costs a month comes, for most plans here, from open projects that keep such prices: [coding-plans](https://github.com/aetw-labs/coding-plans), [ai-subscription-catalog](https://github.com/asecond001/ai-subscription-catalog), [AllAIPrice](https://github.com/allaiprice/open-data) and [WhichAIPlan](https://github.com/whichaiplan/whichaiplan-data). Each is marked second-hand, with the project and the day. The rest, which none of them has, are read by us. The company's own page has the last word.
 
 ## How an app gets the newest
 
@@ -44,10 +44,13 @@ If no line about money, terms or access has changed on a page since we read it, 
 | Looks at every page a fact came from | Says "the same" or "in doubt". It never changes a rule or an address |
 | Reads the tables of end dates that Anthropic, OpenAI and Google publish | Puts the dates in, with their source. A page that has lost most of its rows isn't believed |
 | Fetches the prices by use from [models.dev](https://models.dev) | Puts them out once a week, marked second-hand, with the day |
-| Takes the monthly prices from the two open projects, once a week | Puts them in, marked second-hand. If the two differ, one is missing, or a price has more than doubled or halved, the old one stays and it waits for a reader |
-| Looks in [models.dev](https://models.dev) for models that came or went, and for plans we don't hold | Lists them for somebody to read |
+| Takes the monthly prices from those open projects, once a week | Puts them in, marked second-hand. Where they differ, it takes the price that more of them give. If that settles nothing, or a price has more than doubled or halved, the old one stays and it waits for a reader |
+| Looks in [models.dev](https://models.dev) for models that came or went | Puts them in |
+| Looks in three of those lists for plans that aren't here | Brings them in, with "not checked" for every rule. See below |
 
 What it does alone can make an answer more careful, add a company's own date, or bring in a price that is marked second-hand. **Anything else takes somebody reading the page:** a change comes with the address and words that are on the page now, and every change is kept in the open history.
+
+**A new plan comes in by itself** when models.dev holds it as a plan, or when two lists name the same company's site. From then on you can tick it, look it up and, where models.dev says so, see which models it has. What it allows is "not checked" until somebody has read the company's own page, so it is never a yes before that.
 
 **The honest limit:** a program can see that a page has changed, and can't be trusted to say what the change means. That takes a reader, and there aren't many. If nobody reads, answers turn uncertain. They don't go on as if all were well.
 

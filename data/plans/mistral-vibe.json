@@ -20,7 +20,12 @@
         "amount": 14.99,
         "currency": "USD",
         "per": "month",
-        "tax": "extra"
+        "tax": "extra",
+        "secondhand": {
+          "source": "https://github.com/allaiprice/open-data",
+          "read": "2027-01-01",
+          "checked": "2027-01-01"
+        }
       }
     },
     {

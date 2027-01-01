@@ -201,7 +201,7 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 - It doesn't get round a limit. It moves work between AIs you signed in to yourself, each used under its own company's rules.
 - It never sees a key, sells nothing, and passes on nobody's AI. A task goes from your machine to the program you use, and never to us.
 - `connection()` lists every host a key would go to. Ask the owner before a host you don't already trust.
-- It holds 30 plans, not the whole market. **It isn't the authority on prices:** they come from [open projects that keep them](THIRD-PARTY.md), second-hand and dated, wherever one does. It has no evidence of its own on how well any model performs. What people report is [counted apart](https://routes.sh/v2/reports.json).
+- It doesn't hold the whole market. [These are the plans it knows](https://routes.sh/plans/), and new ones come in by themselves from open lists. Until somebody has read a company's own page, every rule of its plan says "not checked". **It isn't the authority on prices:** they come from [open projects that keep them](THIRD-PARTY.md), second-hand and dated, wherever one does. It has no evidence of its own on how well any model performs. What people report is [counted apart](https://routes.sh/v2/reports.json).
 
 ## The software and the registry change separately
 

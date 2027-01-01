@@ -30,7 +30,8 @@ You need Node.js 22.18 or later. Nothing else is installed. Read [AGENTS.md](AGE
 | `data/tools.json` | What works with each tool, and how it was tested. The site and the README say ready, beta or not yet from it, and `TESTING.md` holds the evidence |
 | `src/credits.ts`, `v2/credits.json` | Prices by use, made from models.dev by `tools/import-prices.mjs`, never by typing |
 | `schema/` | The shape of a plan, of [the file a company can put out](https://routes.sh/docs/plan-file/), and of [a plug](https://routes.sh/docs/plug/) |
-| `tools/plan-prices.mjs` | Takes what a plan costs a month from two open projects, once a week. Don't type over a price marked `secondhand`: put it right in that project |
+| `tools/market.ts`, `data/market.json` | Brings in plans we don't hold, from three open lists, once a day. `market.json` says which entry in a list is which size of ours, or why it isn't for us |
+| `tools/plan-prices.mjs` | Takes what a plan costs a month from four open projects, once a week. Don't type over a price marked `secondhand`: put it right in that project |
 | `test/held/` | Facts that don't move, so the program's tests don't break when a price does |
 | `site/`, `tools/` | The website, and what builds, checks and keeps it. `tools/home.ts` is the first page, `tools/rules.ts` the questions answered across every plan |
 

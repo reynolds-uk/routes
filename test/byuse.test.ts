@@ -1,4 +1,4 @@
-// What is paid for by use stands beside the plans, is never mixed in with them, and never costs anybody anything they didn't mean. And the prices of plans, which come from two open projects.
+// What is paid for by use stands beside the plans, is never mixed in with them, and never costs anybody anything they didn't mean. And the prices of plans, which come from open projects.
 import "./held/use.ts";
 import { asLastRead } from "../src/run.ts";
 import assert from "node:assert/strict";
@@ -74,7 +74,7 @@ test("a monthly price is taken from the open projects with their name and day, a
   const go = (was: number, a: object, b: object) => { const p = plan(was), x = take(p, ...folder(a, b), "2026-12-31"); return { price: p[0]!.tiers[0]!.price, ...x }; };
   const same = go(20, A(20), B(20)); assert.equal(same.taken, 1); assert.deepEqual(same.notes, []); assert.deepEqual(same.price.secondhand, { source: "https://github.com/aetw-labs/coding-plans", read: "2026-12-31", checked: "2026-12-20" });
   const moved = go(20, A(25), B(25)); assert.equal(moved.price.amount, 25); assert.match(moved.notes[0]!, /was \$20, now \$25/);
-  for (const [a, b, why] of [[A(20), B(25), /they differ/], [A("20"), {}, /neither/], [{}, {}, /neither/], [A(90), B(90), /big step/], [A(5), B(5), /big step/], [A(-1), {}, /neither/]] as const) { const x = go(20, a, b); assert.equal(x.taken, 0); assert.equal(x.price.amount, 20, "left as it was"); assert.equal(x.price.secondhand, undefined); assert.match(x.notes[0]!, why); }
+  for (const [a, b, why] of [[A(20), B(25), /they differ/], [A("20"), {}, /no project/], [{}, {}, /no project/], [A(90), B(90), /big step/], [A(5), B(5), /big step/], [A(-1), {}, /no project/]] as const) { const x = go(20, a, b); assert.equal(x.taken, 0); assert.equal(x.price.amount, 20, "left as it was"); assert.equal(x.price.secondhand, undefined); assert.match(x.notes[0]!, why); }
 });
 test("every price taken that way says so everywhere, and a plan resting only on one is second-hand and never our own word", () => {
   const ids = new Set(reg.plans.flatMap((p) => p.tiers.map((t) => t.id))); for (const id of Object.keys(SAME)) assert.ok(ids.has(id), id); assert.equal(typeof said, "function");

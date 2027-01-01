@@ -79,7 +79,7 @@ async function mine(el) {
   form.addEventListener("submit", (e) => e.preventDefault()); $(".clear", el).onclick = () => { boxes.forEach((b) => { b.checked = false; }); draw(); boxes[0].focus(); };
   const pickOne = $("[name=has]", el), told = $(".has", el), which = async () => { const m = pickOne.value.trim(); if (m.length < 3) { told.textContent = ""; return; } E ??= await load(); const ids = split(chosen()).tiers, x = E.ask("can_i_use", { model: m, business: false, ...(ids.length ? { owned_tiers: ids } : {}) }).result; told.textContent = x.answer; };
   pickOne.oninput = () => { clearTimeout(which.t); which.t = setTimeout(which, 250); };
-  try { const had = JSON.parse(localStorage.getItem(KEY) ?? "[]"); if (Array.isArray(had)) boxes.forEach((b) => { b.checked = had.includes(b.value); }); const more = $(".by-use details", el); if (more && $("input:checked", more)) more.open = true; } catch { /* nothing kept */ }
+  try { const had = JSON.parse(localStorage.getItem(KEY) ?? "[]"); if (Array.isArray(had)) boxes.forEach((b) => { b.checked = had.includes(b.value); }); $$("fieldset details", el).forEach((more) => { if ($("input:checked", more)) more.open = true; }); } catch { /* nothing kept */ }
   if (chosen().length) await draw(); else boxes.forEach((b) => { b.checked = false; });
 }
 async function side(el) {
