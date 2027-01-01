@@ -217,6 +217,8 @@ Every page a fact came from is looked at once a day, [in the open](https://githu
 
 **What waits to be read is [listed here](https://github.com/reynolds-uk/routes/issues?q=is%3Aopen+label%3Ato-read).** Reading one page and saying what it says now is the most useful thing anybody can do. [How to put something right](CONTRIBUTING.md).
 
+New here? [These are small, and would help](https://github.com/reynolds-uk/routes/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). To hear when a new version is out, press **Watch** at the top of this page on GitHub, then **Custom**, then **Releases**.
+
 ## Licence
 
 Created by [David Reynolds](https://github.com/reynolds-uk). The software is [Apache 2.0](LICENSE). The facts are [CC BY 4.0](LICENSE-DATA.md): use them for anything, and say they came from Routes. Some came from other open projects and [keep their own terms](THIRD-PARTY.md). No company listed has approved or paid for this.
