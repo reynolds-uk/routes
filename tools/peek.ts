@@ -1,0 +1,3 @@
+import { overSocket } from "../src/quiet.ts"; import { join } from "node:path";
+const f = join(process.env.HOME!, ".codex/app-server-control/app-server-control.sock");
+await overSocket(f, async (ask, tell) => { const i = await ask("initialize", { clientInfo: { name: "routes", title: "Routes", version: "1" } }); tell("initialized", {}); const l = await ask("thread/loaded/list", { limit: 100 }); console.log(JSON.stringify({ init: !!i, list: l })); for (const id of l?.data ?? []) { const a = await ask("thread/read", { threadId: id }); const t = a?.thread ?? {}; console.log(JSON.stringify({ id, status: t.status, cwd: t.cwd, source: t.source, name: t.name, keys: Object.keys(t) })); } return []; });

@@ -118,7 +118,7 @@ async function handover(from: string, to: string, moving = false): Promise<{ ste
     // Only its owner can stop Hermes, in its own window. Routes then sees by itself that it has.
     if (plug(from)!.stop === "person") { await first.press(["/stop", "Enter"]); add(`${from} was seen to have stopped, without a question`, await until(() => kept(m, "hermes").length === 0, 30_000)); }
     // Codex works in a server that all its windows share, which is never closed from here. Its owner stops the task, and Routes then sees by itself that nothing of it is at work.
-    if (moving && from === "codex") { await first.press(["Escape"]); await nap(2500); }
+    if (moving && from === "codex") { await first.press(["Escape"]); for (let i = 0; i < 4; i++) { await nap(2500); log.push("PEEK " + spawnSync(process.execPath, [fileURLToPath(new URL("./peek.ts", import.meta.url))], { env: m.env, encoding: "utf8" }).stdout); } }
     const second = terminal(m, [process.execPath, CLI, ...(moving ? ["move"] : ["resume", h.id]), "--yes", "--with", to], [[/Has it stopped working in this folder\?/, ["y", "Enter"]], [/must not change files while/, ["y", "Enter"]], [/Has it stopped\?/, ["y", "Enter"]], [/all right to leave running\?/, ["y", "Enter"]], ...TRUST, ...YES, [/Do you want to proceed\?|Would you like to run/, ["Enter"]]]);
     try {
       const whole = await until(() => /withDelivery/.test(readFileSync(join(m.dir, "price.mjs"), "utf8")) || second.over(), 240_000), good = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(join(m.dir, "price.mjs"))}).then((p) => process.exit(p.withDelivery([{ price: 100, count: 2 }]) === 599 && p.withDelivery([{ price: 5000, count: 1 }]) === 5000 ? 0 : 1), () => process.exit(1))`]).status === 0;
