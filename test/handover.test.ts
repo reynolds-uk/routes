@@ -9,14 +9,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { listening, trusted } from "../src/connect.ts";
-import { handover, recordLeft, type Left } from "../src/handover.ts";
+import { handover, handovers, recordLeft, type Left } from "../src/handover.ts";
 import { Routes } from "../src/index.ts";
 import { memoryLedger } from "../src/ledger.ts";
 import { addPlug, dropPlug, fill, OURS, ownServer, plugs, wrong, type Plug } from "../src/plugs.ts";
-import { choice, goOn } from "../src/resume.ts";
+import { choice, goOn, move } from "../src/resume.ts";
 import { DEFAULT, parse, type Rules } from "../src/rules.ts";
 import type { Ctx } from "../src/run.ts";
-import { atWork, lately, note, results, times, work } from "../src/work.ts";
+import { atWork, keepTalk, lastTalk, lately, note, results, times, work, works } from "../src/work.ts";
 import { caller, hold, processes } from "../src/writer.ts";
 
 const D = realpathSync(mkdtempSync(join(tmpdir(), "routes-keep-"))), bin = join(D, "bin"), src = (f: string) => fileURLToPath(new URL(`../src/${f}`, import.meta.url)), nap = (ms: number) => new Promise((f) => setTimeout(f, ms));
@@ -37,6 +37,19 @@ test("the first is closed, the files are copied, the next begins, the check is r
   const all = said.join("\n"); assert.match(all, /Claude Code is closed first.*two AIs/); assert.match(all, /claude --resume s-1/); assert.match(read("args"), /^Read \.routes\/handover\.md/); assert.equal(handover(h.id)!.state, "taken"); assert.ok(!JSON.stringify(w).includes("half"), "the record holds none of the work");
   const back = spawnSync(process.execPath, [src("cli.ts"), "work", "back", h.id, "--yes"], { encoding: "utf8", env: { ...process.env, ROUTES_ADDRESS: "off" } }); assert.equal(back.status, 1); assert.match(back.stderr, /takes a person/); assert.equal(readFileSync(join(d, "a.txt"), "utf8"), "half\ntheirs\n");
   const { showWork } = await import("../src/show.ts"), b = ctx(["y", "y"]); assert.equal(await showWork(["back", h.id], b.x), 0, b.said.join("\n")); assert.equal(readFileSync(join(d, "a.txt"), "utf8"), "half\n"); assert.ok(!existsSync(join(d, "b.txt"))); assert.equal(await showWork(["back", h.id], b.x), 0); assert.equal(readFileSync(join(d, "a.txt"), "utf8"), "half\ntheirs\n");
+});
+test("work can be moved before anything runs out: the same steps, and nothing is said to have run out", async () => {
+  const here = process.cwd(), at = async (d: string, argv: string[], answers?: string[], more: object = {}) => { const c = ctx(answers); process.chdir(d); try { return { code: await move(argv, { ...c.x, ...more } as Ctx, !answers), said: c.said.join("\n") }; } finally { process.chdir(here); } };
+  const d = project(), t = join(D, "talk.jsonl"); writeFileSync(t, `${JSON.stringify({ type: "user", message: { role: "user", content: "Add a second line to a.txt" } })}\n`);
+  let r = await at(d, []); assert.equal(r.code, 1); assert.match(r.said, /No AI has told Routes of work in this folder/);
+  const first = pretend(d); await nap(400); keepTalk({ program: "claude-code", cwd: d, session: "m-1", transcript: t, pid: first.pid! }); assert.equal(lastTalk(d)!.session, "m-1"); assert.equal(lastTalk(join(d, "deeper"))!.session, "m-1");
+  const n = handovers().length; r = await at(d, ["--with", "codex"], undefined, { dry: true }); assert.match(r.said, /because the person wanted another AI to go on[\s\S]*Add a second line to a\.txt/); assert.equal(handovers().length, n, "a look writes nothing");
+  // A no leaves the first at its work, and nothing waits.
+  r = await at(d, ["--with", "codex"], ["n"]); assert.equal(r.code, 1); assert.match(r.said, /hands its work on[\s\S]*Left as it is\.$/); assert.ok(processes()!.some((p) => p.pid === first.pid)); assert.ok(!handovers().some((h) => h.why === "moved" && h.state === "waiting"));
+  // A yes, straight after it, moves the same work.
+  r = await at(d, ["--with", "codex"], ["y"]); assert.equal(r.code, 0, r.said); const h = handovers().find((y) => y.session === "m-1")!, w = work(h.id)!; assert.equal(h.state, "taken"); assert.equal(h.to, "codex"); assert.equal(processes()!.some((p) => p.pid === first.pid), false); assert.deepEqual(w.events.map((e) => e.what).slice(-6), ["asked", "yes", "closed", "copied", "started", "ended"]); assert.ok(!w.events.some((e) => e.what === "ran_out")); assert.match(readFileSync(join(d, ".routes/handover.md"), "utf8"), /^Claude Code was working in this folder and was stopped on /m); assert.match(r.said, /claude --resume m-1/);
+  // Where the number it gave was a helper's that has gone, the program that is open in the folder is the one.
+  const e = project(), again = pretend(e); await nap(400); keepTalk({ program: "claude-code", cwd: e, session: "m-2", pid: 4194997 }); r = await at(e, ["--with", "codex"]); assert.equal(r.code, 0, r.said); assert.equal(processes()!.some((p) => p.pid === again.pid), false); assert.ok(works().find((y) => y.folder === e)!.events.some((y) => y.what === "closed"));
 });
 test("what can't be shown is asked, and with nobody there it stops", async () => {
   const go = async (h: Left, a?: string[]) => { writeFileSync(join(D, "args"), ""); const c = ctx(a), code = await goOn(h, rules(), c.x, { yes: true }); return { code, said: c.said.join("\n"), ran: read("args") !== "", w: work(h.id)! }; }, rec = (d: string, proc?: Left["proc"], program = "claude-code") => recordLeft({ program, cwd: d, why: "limit", session: `s${Math.random()}`.replace(".", ""), ...(proc ? { proc } : {}) })!;

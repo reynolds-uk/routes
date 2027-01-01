@@ -41,7 +41,7 @@ For an AI that uses Routes. <what> You can ask it what somebody has, what they c
 ## When you, or another AI, run out
 
 - The person asks what happens when you run out? `routes doctor` says what is ready here. `routes rehearse` shows it, but only with the person at a terminal, because it asks them.
-- Never start `routes resume` for them. It closes the AI that ran out, which may be you.
+- Never start `routes resume` or `routes move` for them. Each closes the AI that was at work, which may be you. They can type `routes move` themselves, in another terminal window, to change AI before anything runs out.
 
 - You may be asked to keep a note, or told that little of a plan is left. Then write where you have got to in `.routes/note.md`: what was asked, what is done, what was decided and why, what didn't work, what is left, how to check it. No keys. Keep it up to date.
 - You begin, and there is a `.routes/handover.md`? Another AI was here before you. Read it, look at what is done, and don't do it twice. Before you guess why something was done, or try what may have failed already, ask [`recall`](/docs/recall/) with a few words, or type `routes recall "a few words"`.

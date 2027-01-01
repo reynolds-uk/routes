@@ -13,7 +13,7 @@ import { plug } from "./plugs.ts";
 import { nameOf, rulesFor } from "./rules.ts";
 import { tooWide } from "./safe.ts";
 import { left, meters, paceOf, signal, type Meter, type Signal } from "./signals.ts";
-import { atWork, seen } from "./work.ts";
+import { atWork, keepTalk, seen } from "./work.ts";
 import { caller, processes, type Proc } from "./writer.ts";
 
 /** The plan each program draws on when it is signed in the ordinary way. */
@@ -92,6 +92,7 @@ export async function main(program = "", ...more: string[]): Promise<void> {
   if (name === "PostModelRequest") { const at = fileLedger().read().left["openai-chatgpt"]?.at; if (!at || Date.now() - Date.parse(at) > 5 * 6e4) later(["heard", "codex-left"]); return; }
   // The three that are asked by a command of their own: at most every ten minutes, and after this has ended, so that nobody waits for it.
   if (/^PostTool/.test(name) && (program === "copilot" || program === "grok-build")) { const at = fileLedger().read().left[planOf(program)!]?.at; if ((!at || Date.now() - Date.parse(at) > 6e5) && first(`asked-${program}-${Math.floor(Date.now() / 6e5)}`)) later(["heard", "left", program]); }
-  if (e.agent_id) return; const c = context(program, cwd, session, Date.now(), /^PostTool/.test(name)); if (c.tell) later(["heard", "say", ...c.tell]);
+  if (e.agent_id) return; if (session) try { keepTalk({ program, cwd, session, ...(about.transcript ? { transcript: about.transcript } : {}), ...(pid > 1 ? { pid } : {}) }); } catch { /* the work matters more than its record */ }
+  const c = context(program, cwd, session, Date.now(), /^PostTool/.test(name)); if (c.tell) later(["heard", "say", ...c.tell]);
   if (c.say) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: name, additionalContext: c.say } }));
 }

@@ -39,6 +39,19 @@ routes resume
 
 `routes resume --with codex` names the one to use. `routes resume --dry` shows the page and starts nothing. Keys and passwords that were pasted into the talk are blanked out of it, as far as they can be recognised.
 
+## Before it runs out
+
+You needn't wait for the limit. When little of a week is left, or another AI suits the rest better, move the work yourself. Open a second terminal window in the same folder:
+
+```sh by-hand
+routes move --with codex
+```
+
+The same things happen, in the same order: you are asked, the first AI is closed, the files are copied, and the next one goes on from the same page. Leave out `--with codex` to choose from what is open to you. `routes move --dry` shows the page and changes nothing.
+
+- **It knows of** Claude Code, Codex, GitHub Copilot and Grok Build, from the first thing you ask them after `routes connect`. OpenCode and Hermes don't say that they are at work in a folder, so theirs can be moved only once they have run out.
+- **Out of Codex:** press Esc in its window first, if it is still busy. It works in the background, so closing it isn't enough.
+
 ## Say yes from your phone
 
 ```sh by-hand
@@ -109,6 +122,6 @@ An AI opened in your home folder, and not in a project, has everything you own a
 
 ## What is kept
 
-Which program, which process, which folder and when, for a fortnight, in `~/.routes/handovers`. The [record of each handover](/docs/protection/) is in `~/.routes/work`: the last two hundred. The page for the next AI is written in your project only when you go on. It goes to the AI you let carry on, and to nobody else. A notice names the AI, the folder and what happens next, and never the work.
+Which program, which process, which folder and when, for a fortnight, in `~/.routes/handovers`. So that work can be moved before anything runs out, the last conversation that each AI had in a folder is noted too, for as long: the name the program itself gives it, and where the program keeps it. What was said isn't copied. The [record of each handover](/docs/protection/) is in `~/.routes/work`: the last two hundred. The page for the next AI is written in your project only when you go on. It goes to the AI you let carry on, and to nobody else. A notice names the AI, the folder and what happens next, and never the work.
 
 To stop listening: `routes disconnect`. To stop only the notices: `routes tell off`.

@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { join, sep } from "node:path";
 import type { Copy, Since } from "./safe.ts";
 
-export type What = "ran_out" | "asked" | "yes" | "no" | "refused" | "closed" | "found_stopped" | "told_to_stop" | "said_stopped" | "copied" | "not_copied" | "started" | "working" | "ended" | "checked" | "put_back";
+export type What = "ran_out" | "moved" | "asked" | "yes" | "no" | "refused" | "closed" | "found_stopped" | "told_to_stop" | "said_stopped" | "copied" | "not_copied" | "started" | "working" | "ended" | "checked" | "put_back";
 export interface Event { at: string; what: What; /** Which program. */ who?: string; say?: string; ok?: boolean }
 export interface Work { version: "0.1"; id: string; folder: string; from: string; to?: string; model?: string; alone: boolean; rehearsal?: true; events: Event[]; copy?: Copy; since?: { changed: number; added: number; gone: string[] }; check?: { command: string; passed: boolean } }
 const home = () => process.env.ROUTES_HOME ?? join(homedir(), ".routes"), dir = () => join(home(), "work"), real = (d: string) => { try { return realpathSync(d); } catch { return d; } };
@@ -32,6 +32,14 @@ const lately_ = () => join(dir(), ".lately"), FEW = 5 * 6e4;
 export const readLately = (now = Date.now()): { folder: string; program: string; at: number }[] => { try { return (JSON.parse(readFileSync(lately_(), "utf8")) as any[]).filter((x) => now - x.at < FEW && now >= x.at); } catch { return []; } };
 export function atWork(cwd: string, program: string, now = Date.now()): void { const folder = real(cwd), l = readLately(now), old = l.find((x) => x.folder === folder && x.program === program); if (old && now - old.at < 20_000) return; put(lately_(), JSON.stringify([...l.filter((x) => x !== old), { folder, program, at: now }].slice(-50))); }
 export const lately = (cwd: string, now = Date.now()): string[] => { const d = real(cwd), over = (a: string, b: string) => a === b || a.startsWith(b.endsWith(sep) ? b : b + sep); return [...new Set(readLately(now).filter((x) => over(x.folder, d) || over(d, x.folder)).map((x) => x.program))]; };
+
+/** The last conversation that each program told of, in each folder: by its own name for it, and never what was said. It is how work can be moved before anything runs out. */
+export interface Talk { folder: string; program: string; session: string; transcript?: string; pid?: number; at: number }
+const talks_ = () => join(dir(), ".talks"), FORTNIGHT = 14 * 864e5;
+const talks = (now: number): Talk[] => { try { return (JSON.parse(readFileSync(talks_(), "utf8")) as Talk[]).filter((t) => typeof t?.folder === "string" && typeof t.session === "string" && now - t.at < FORTNIGHT); } catch { return []; } };
+export function keepTalk(t: Omit<Talk, "at" | "folder"> & { cwd: string }, now = Date.now()): void { const { cwd, ...more } = t, folder = real(cwd), l = talks(now), old = l.find((y) => y.folder === folder && y.program === t.program); if (old && old.session === t.session && old.pid === t.pid && now - old.at < 20_000) return; put(talks_(), JSON.stringify([...l.filter((y) => y !== old), { folder, ...more, at: now }].slice(-50))); }
+/** The newest in this folder, or else in one inside it or round it. In the home folder only its own counts: everything else is inside that. */
+export function lastTalk(cwd: string, but?: string, now = Date.now()): Talk | undefined { const d = real(cwd), wide = d === real(homedir()) || d === sep, l = talks(now).filter((t) => t.program !== but).sort((a, b) => b.at - a.at), under = (a: string, b: string) => a.startsWith(b + sep); return l.find((t) => t.folder === d) ?? (wide ? undefined : l.find((t) => under(t.folder, d) || (under(d, t.folder) && t.folder !== real(homedir())))); }
 
 export const when = (w: Work, what: What) => { const e = [...w.events].reverse().find((x) => x.what === what); return e ? Date.parse(e.at) : undefined; };
 /** The two times that matter: from the yes to the start, and from the start to the first thing it did. Only what was seen. */

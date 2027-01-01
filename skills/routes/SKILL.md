@@ -13,7 +13,7 @@ Routes is an open, neutral layer that keeps AI work going, wherever it runs and 
 
 Ask it without being told to:
 
-- **When you run out yourself,** Routes hears it and asks the person whether another AI may go on. Never start `routes resume` for them: it closes the AI that ran out, which may be you. `routes doctor` says what is ready here.
+- **When you run out yourself,** Routes hears it and asks the person whether another AI may go on. Never start `routes resume` or `routes move` for them: each closes the AI that was at work, which may be you. `routes doctor` says what is ready here.
 - **Before a job** that will use a plan or a model: `check_use` with the whole job. Only `ready` means go.
 - **Before you hand work to another agent, or start one:** `who_can_work` says which AI on this machine can take it now. `unknown` is never a yes.
 - **At a limit:** `check_use` again with `used_up`. `whats_left` says when each plan opens again. Say what else could carry on, first what they already pay for (`instead`). No plan can? `pay_by_use` says what the model costs without one. Don't switch, spend or buy without a yes.

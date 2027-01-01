@@ -1,6 +1,6 @@
 # Command line
 
-Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do`, `routes run`, `routes open`, `routes resume` and `routes rehearse` pass anything on: they give a task to the AI programs you already use.
+Plain words for a person, JSON for software, and the same facts in both. Every question is answered on your machine. Only `routes do`, `routes run`, `routes open`, `routes resume`, `routes move` and `routes rehearse` pass anything on: they give a task to the AI programs you already use.
 
 ## Open it
 
@@ -47,6 +47,7 @@ routes now
 | `routes connect` | Let the AIs on this machine say when they run out, and ask Routes for themselves. It shows each change first. Name some to do only those: `routes connect claude codex` |
 | `routes open goose "Fix the tests"` | Work in [one of 20 more agents](/docs/acp.md), in a window that Routes draws, so that it hears when that one runs out |
 | `routes page` | [A live page](/docs/page/) in your browser: who is at work, what is left, and a yes by a press |
+| `routes move` | Go on in another AI now, [before anything has run out](/docs/when-it-runs-out/#before-it-runs-out). `--with codex` names it. `--dry` shows what it would be given |
 | `routes resume` | Go on with what an AI had to leave in this folder, in another. `--with codex` names it. `--dry` shows what it would be given |
 | `routes recall "the login error"` | Look through what an earlier AI said, ran and decided in this folder. [What the next AI is given](/docs/what-moves/) |
 | `routes work` | What happened at each handover and each job: what did it, how long it took, whether it passed your check, and whether you had to step in. `routes work back <its number>` [puts the files back](/docs/protection/), and `routes work share` makes [a picture you can post](/docs/protection/#show-one) |
