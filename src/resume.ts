@@ -20,7 +20,7 @@ import { quiet } from "./quiet.ts";
 import { copy, since, tooWide, type Copy } from "./safe.ts";
 import { pen, wrap, type Look } from "./say.ts";
 import { askAway, askHere, tell, tellAway, telling } from "./tell.ts";
-import { count, event, expect, forget, lastTalk, lately, note, results, times, work, type Work } from "./work.ts";
+import { count, event, expect, forget, lastTalk, lately, note, results, talkedIn, times, work, type Work } from "./work.ts";
 import { background, caller, close, hold, others, processes, stands } from "./writer.ts";
 
 export interface Option { program: string; name: string; /** The word for the program's own --model. */ model?: string; way?: Way; /** Set when it can't be used now. */ shut?: string; until?: string; /** Allowed, as far as is known, but there is something its owner should know first. */ caution?: string; /** The bill isn't known: the program's own usual model may be on a plan or paid by use. */ unsure?: true }
@@ -155,6 +155,8 @@ async function goAlone(h: Left, rules: Rules, x: Ctx, next?: string): Promise<nu
 }
 /** The end of a record in a sentence or two. */
 export const short = (w: Work) => { const s = w.since, n = (k: number, one: string) => `${k} file${k === 1 ? "" : "s"} ${one}`; return [s ? s.changed + s.added + s.gone.length ? `${[s.changed && n(s.changed, "changed"), s.added && n(s.added, "added"), s.gone.length && n(s.gone.length, "gone")].filter(Boolean).join(", ")}.` : "No file is different." : "", w.check ? `Your check ${w.check.passed ? "passed" : "didn't pass"}.` : ""].filter(Boolean).join(" "); };
+/** A folder as it can be typed. */
+const shown = (d: string) => { const h = homedir(), t = d === h || d.startsWith(`${h}/`) ? `~${d.slice(h.length)}` : d; return /^[\w~@%+=:,./-]+$/.test(t) ? t : t.startsWith("~/") ? `~/'${t.slice(2).replaceAll("'", "'\\''")}'` : `'${t.replaceAll("'", "'\\''")}'`; };
 /** What was typed besides the flags: what the next AI should do now. */
 const words = (argv: string[]) => { const i = argv.indexOf("--with"); return argv.filter((a, n) => !a.startsWith("--") && (i < 0 || n !== i + 1)); };
 /** A yes, a no, or what to do next, which is a yes too. A word nobody can place is a no. */
@@ -174,7 +176,7 @@ export async function resume(argv: string[], x: Ctx, yes: boolean): Promise<numb
 export async function move(argv: string[], x: Ctx, yes: boolean): Promise<number> {
   const i = argv.indexOf("--with"), word = i >= 0 ? argv[i + 1] : undefined, wanted = word && (plugs().find((p) => p.id === word || p.command === word)?.id ?? word), cwd = realpathSync(process.cwd()), t = lastTalk(cwd, wanted), c = pen(x.look), next = words(argv).join(" ").trim() || undefined;
   const waits = handovers().find((y) => y.state === "waiting" && y.why !== "moved" && y.cwd === cwd && (!t || Date.parse(y.at) >= t.at)); if (waits) return resume([waits.id, ...argv.slice(i, i < 0 ? 0 : i + 2), ...argv.filter((a) => a === "--alone"), ...(next ? [next] : [])], x, yes);
-  if (!t) { x.note(`  ${wrap(`No AI has told Routes of work in this folder, so there is nothing to move. Claude Code, Codex, GitHub Copilot and Grok Build tell it at each question, once they are connected and started again: ${c.bold("routes connect")}`, x.look.width - 2, "  ")}`); return 1; }
+  if (!t) { const near = talkedIn().filter((n) => n.program !== wanted).slice(0, 4), W = x.look.width - 2; x.note(`  ${wrap(near.length ? `No AI that can be moved${wanted ? ` to ${nameOf(wanted)}` : ""} has been at work in this folder, so nothing was moved. The newest elsewhere:` : `No AI has told Routes of work in this folder, so there is nothing to move. Claude Code, Codex, GitHub Copilot and Grok Build tell it at each question, once they are connected and started again: ${c.bold("routes connect")}`, W, "  ")}`); if (near.length) x.note(`\n${near.map((n) => `    ${nameOf(n.program).padEnd(16)}${n.folder.replace(homedir(), "~")}`).join("\n")}\n\n  ${wrap(`Go to that folder first, and type it there: ${c.bold(`cd ${shown(near[0]!.folder)}`)}`, W, "  ")}`); return 1; }
   // Which process it is now. The number it gave may be that of a helper which has gone since, so what is open in the folder is looked at too.
   const cmd = CMD(t.program), all = processes(), open = others(t.folder, [cmd]), proc = (t.pid ? caller(t.pid, cmd, all) : undefined) ?? (open?.length === 1 ? open[0] : !all || !open || open.length ? undefined : { pid: t.pid ?? 0, started: "", command: cmd, ...(background([cmd]).length ? { shared: true as const } : {}) });
   const about = { program: t.program, cwd: t.folder, session: t.session, ...(t.transcript ? { transcript: t.transcript } : {}), ...(proc ? { proc } : {}), why: "moved" as const };

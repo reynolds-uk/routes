@@ -41,6 +41,9 @@ export function keepTalk(t: Omit<Talk, "at" | "folder"> & { cwd: string }, now =
 /** The newest in this folder, or else in one inside it or round it. In the home folder only its own counts: everything else is inside that. */
 export function lastTalk(cwd: string, but?: string, now = Date.now()): Talk | undefined { const d = real(cwd), wide = d === real(homedir()) || d === sep, l = talks(now).filter((t) => t.program !== but).sort((a, b) => b.at - a.at), under = (a: string, b: string) => a.startsWith(b + sep); return l.find((t) => t.folder === d) ?? (wide ? undefined : l.find((t) => under(t.folder, d) || (under(d, t.folder) && t.folder !== real(homedir())))); }
 
+/** Every folder where one was lately at work, the newest first. */
+export const talkedIn = (now = Date.now()): { folder: string; program: string }[] => { const l = talks(now).filter((t) => existsSync(t.folder)).sort((a, b) => b.at - a.at); return l.filter((t, i) => l.findIndex((y) => y.folder === t.folder) === i); };
+
 export const when = (w: Work, what: What) => { const e = [...w.events].reverse().find((x) => x.what === what); return e ? Date.parse(e.at) : undefined; };
 /** The two times that matter: from the yes to the start, and from the start to the first thing it did. Only what was seen. */
 export const times = (w: Work) => { const go = when(w, "said_stopped") ?? when(w, "yes") ?? when(w, "ran_out"), start = when(w, "started"), first = when(w, "working"); return { ...(go !== undefined && start !== undefined && start >= go ? { to_start: Math.round((start - go) / 100) / 10 } : {}), ...(start !== undefined && first !== undefined && first >= start ? { to_work: Math.round((first - start) / 100) / 10 } : {}) }; };

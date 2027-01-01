@@ -4,11 +4,11 @@
 
 <does>
 
-You needn't write code to use the first two: [tick what you pay for](/my-ai/), in your browser.
+The last two need no terminal: [tick what you pay for](/my-ai/), in your browser.
 
 ## See work go on
 
-Your AI hits its limit, and with your yes the next one you allow goes on from where it stopped. The first is closed, your files are copied, and your own check says whether the work is good. This is the real engine carrying a job, with made-up limits:
+You are halfway through a job, and Claude Code hits its limit. Routes asks: go on with Codex? You say yes. Claude Code is closed, your files are copied, and Codex opens in the same folder with a note of what was asked, done, tried and left. Your own tests say whether the work is good. This is the real engine carrying a job, with made-up limits:
 
 <demo>
 

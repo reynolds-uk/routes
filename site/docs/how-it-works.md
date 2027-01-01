@@ -4,7 +4,9 @@
 
 <does>
 
-The first two are [My AI](/docs/my-ai/). The rest of this page is the third. An AI hits its limit, and the job it was doing is carried on by the next one you allow. You say yes, or you write down beforehand that it may.
+The last two are [My AI](/docs/my-ai/). The rest of this page is the first. An AI hits its limit, and the next one you allow carries its job on. You say yes each time, or you write down beforehand that it may.
+
+Routes is a neutral layer between the AIs you already use. It isn't an AI, and it belongs to none of the companies that make them.
 
 ## One handover, step by step
 

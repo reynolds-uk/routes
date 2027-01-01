@@ -9,13 +9,13 @@ export interface Job { model: string; application?: string; unattended?: boolean
 export const APPS: Record<string, string> = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", antigravity: "Antigravity", custom: "my own program" };
 export const HOME = "https://routes.sh", REPO = "https://github.com/reynolds-uk/routes";
 /** What Routes is, in one sentence. The program, its package, the skill, the README, the guides and the site all say this, word for word, and a test sees to it. */
-export const WHAT = "Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.";
+export const WHAT = "Routes is a free, open source tool. When one AI runs out, it passes the job to the next one you have, with a note of what is done and what is left.";
 /** The promise, and the three things that keep it. Every place that says them takes them from here. */
-export const PROMISE = "More from the AI you already have.";
+export const PROMISE = "When your AI hits its limit, the work goes on.";
 export const DOES: [string, string][] = [
-  ["Know what you have", "Your plans and what they cost, which ones you're signed in to, what is left and whether it will last, and which models you pay for twice."],
-  ["Know what you can do", "Which plan may run an agent overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that."],
-  ["Keep your work going", "When one AI runs out, the work goes on in the next, under your rules, and your own check says whether it is good."],
+  ["Keep your work going", "Routes asks you, closes the AI that ran out, copies your files, and opens the next one in the same folder."],
+  ["Know what you have", "What you pay for, what is left of it and when it starts again, and which models you pay for twice."],
+  ["Know what you can do", "Which of your plans may run overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that."],
 ];
 export const pen = (o: Look) => ({ bold: (s: string) => o.colour ? `\x1b[1m${s}\x1b[22m` : s, dim: (s: string) => o.colour ? s.split("\n").map((l) => `\x1b[2m${l}\x1b[22m`).join("\n") : s, of: (plan: string, s: string) => { const h = COLOURS[plan]; const on = o.colour && h ? shade(rgb(h), o.depth ?? 24) : ""; return on ? `${on}${s}\x1b[39m` : s; } });
 const cut = (s: string, n: number) => s.length > n ? `${s.slice(0, Math.max(1, n - 1)).trimEnd()}…` : s;

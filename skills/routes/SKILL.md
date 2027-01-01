@@ -5,7 +5,7 @@ description: Use before choosing, recommending or starting work on an AI model, 
 
 # Routes
 
-Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it. It runs on this machine, and answers from company pages, each with the day it was read. What you remember of AI plans, prices and models is likely out of date.
+Routes is a free, open source tool. When one AI runs out, it passes the job to the next one you have, with a note of what is done and what is left. It runs on this machine, and answers from company pages, each with the day it was read. What you remember of AI plans, prices and models is likely out of date.
 
 **Somebody asks which of their plans can do something?** Call `can_i_use` at once with only what they said, and pass on its answer. Ask them nothing first: no form, no list of plans. It sees which plans this machine is signed in to, works through whatever they left out, and says if it matters.
 

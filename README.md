@@ -1,20 +1,22 @@
 # Routes
 
-**More from the AI you already have.**
+**When your AI hits its limit, the work goes on.**
 
-Routes is an open, neutral layer that keeps AI work going, wherever it runs and whichever AI is doing it.
+Routes is a free, open source tool. When one AI runs out, it passes the job to the next one you have, with a note of what is done and what is left.
 
 | | |
 |---|---|
-| **Know what you have** | Your plans and what they cost, which ones you're signed in to, what is left and whether it will last, and which models you pay for twice. |
-| **Know what you can do** | Which plan may run an agent overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that. |
-| **Keep your work going** | When one AI runs out, the work goes on in the next, under your rules, and your own check says whether it is good. |
+| **Keep your work going** | Routes asks you, closes the AI that ran out, copies your files, and opens the next one in the same folder. |
+| **Know what you have** | What you pay for, what is left of it and when it starts again, and which models you pay for twice. |
+| **Know what you can do** | Which of your plans may run overnight, work in your own program, or be sure never to cost extra. Where a company doesn't say, you are told that. |
 
-**Never open a terminal?** Tick what you pay for at [routes.sh/my-ai](https://routes.sh/my-ai/). It is worked out in your browser, and nothing is sent.
+You're halfway through a job, and Claude Code hits its limit. Routes asks: go on with Codex? You say yes. Codex opens in the same folder, reads what was asked, done, tried and left, and finishes the job. Your own tests say whether it's right. It works the same from Codex to Claude Code, and with OpenCode, GitHub Copilot, Grok Build, Hermes and others. None is preferred.
 
-Claude Code hits its limit in the middle of a job. Routes hears it, and asks whether Codex may go on. You say yes. Claude Code is closed, your files are copied, Codex picks up in the same folder, with what was asked, decided, tried and left, and your own tests say whether the work is good. It works for any AI tool that does four small things, and none is preferred.
+It runs on your own computer. There is no account, no key to hand over and no server of ours in between.
 
-[routes.sh](https://routes.sh) · [My AI](https://routes.sh/my-ai/) · [How it works](https://routes.sh/docs/how-it-works/) · [Connect](https://routes.sh/connect/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
+**Never open a terminal?** Tick what you pay for at [routes.sh/my-ai](https://routes.sh/my-ai/) to see what your plans allow. It is worked out in your browser, and nothing is sent.
+
+[routes.sh](https://routes.sh) · [My AI](https://routes.sh/my-ai/) · [How it works](https://routes.sh/docs/how-it-works/) · [Set up](https://routes.sh/connect/) · [Works with](https://routes.sh/works-with/) · [Plug in a tool](https://routes.sh/docs/plug/) · [Docs](https://routes.sh/docs/) · [Report a mistake](https://github.com/reynolds-uk/routes/issues/new/choose)
 
 ```sh
 curl -fsSL https://routes.sh/install | sh     # macOS or Linux (not Windows yet), Node.js 22.18 or later
