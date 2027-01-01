@@ -19,7 +19,7 @@ const hash = (s: string) => createHash("sha256").update(s).digest("base64url").s
 /** Words that show a line is about money, limits, permission, sign-in or dates. */
 const MATTERS = /[$€£¥]\s?\d|\d\s?%|\b\d[\d,.]*\s?(k|m|million|requests?|tokens?|credits?|messages?|hours?|days?|weeks?|months?|usd)\b|\b(allow|permit|prohibit|forbid|must not|may not|not (?:be )?(?:use|share)|automat|unattended|script|commercial|business|personal|resell|shar(?:e|ing)|third.party|terms|limit|quota|allowance|overage|top.?up|balance|credit|bill|charg|refund|price|pricing|free|trial|deprecat|retire|discontinu|sunset|no longer|until|starting|effective|api key|oauth|sign.in|base.?url|endpoint|header|train|retain|retention)\w*/i;
 /** Lines that change by themselves and say nothing. */
-const NOISE = /^(?:[\d\s.,:/|+-]+k?|(?:last )?(?:updated|edited|modified|published)\b.*|\d+ (?:seconds?|minutes?|hours?|days?|weeks?|months?) ago|©.*|copyright.*|copy(?: page)?|was this (?:page )?helpful\??|yes|no|\d+ stars?)$/i;
+const NOISE = /^(?:[\d\s.,:/|+-]+k?|(?:last )?(?:updated|edited|modified|published)\b.*|\d+ (?:seconds?|minutes?|hours?|days?|weeks?|months?) ago|©.*|copyright.*|copy(?: page)?|was this (?:page )?helpful\??|yes|no|[\d.,]+\s?[km]?\+? (?:github )?(?:stars?|forks?|followers?|contributors?))$/i;
 
 /** The words on a page, one line for each piece of text. */
 export function words(body: string, type = "text/html"): string[] {

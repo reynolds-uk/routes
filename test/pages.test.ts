@@ -56,3 +56,6 @@ test("a fact is confirmed or changed only with words that are on the page, and b
   const h = readFileSync(new URL("history.jsonl", dir), "utf8").trim().split("\n").map((x) => JSON.parse(x)); assert.deepEqual(h.map((x) => x.what), ["confirmed", "proposed", "accepted"]); assert.deepEqual([h[2].before, h[2].after, h[2].proposed_by, h[2].by], [10, 12, "AI", "Sam"]);
   await assert.rejects(review(d, ["confirm", "../../x", "price"], { by: "a" }), /isn't an id/); await assert.rejects(review(d, ["propose", "opencode-go", "__proto__>x", "1"], { by: "a", quote: "x" }));
 });
+test("a count of stars that climbs by itself is no change, and a line about money beside it still is", () => {
+  assert.deepEqual(words("<p>192.1K stars</p><p>1,204 forks</p><p>12k GitHub stars</p><p>3 contributors</p><p>Free for 192.1K requests</p><p>5 stars for $20</p>"), ["Free for 192.1K requests", "5 stars for $20"]);
+});
