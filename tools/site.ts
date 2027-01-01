@@ -49,7 +49,7 @@ const tierNameOf = (r: Routes, id: string) => { for (const p of r.registry.plans
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /** Words with links, bold and code in them. Code is set aside first, so that a link or bold may hold some. */
 const inline = (s: string) => { const kept: string[] = [], put = (h: string) => `\u0002${kept.push(h) - 1}\u0002`, out = esc(s.replace(/[\u0002]/g, "").replace(/`([^`]+)`/g, (_, c) => put(`<code>${esc(c)}</code>`)).replace(/<(https:\/\/[^>\s]+)>/g, (_, u) => put(`<a href="${esc(u)}" rel="noopener noreferrer">${esc(u.slice(8))}</a>`)));
-  return out.replace(/\[([^\]]+)\]\((\/[^)]*|https:\/\/[^)]+)\)/g, (_, w, u) => `<a href="${u}"${u.startsWith("https") ? ' rel="noopener noreferrer"' : ""}>${w}</a>`).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^\w*])\*([^*]+)\*/g, "$1<em>$2</em>").replace(/\u0002(\d+)\u0002/g, (_, n) => kept[Number(n)]!); };
+  return out.replace(/\[([^\]]+)\]\(([/#][^)]*|https:\/\/[^)]+)\)/g, (_, w, u) => `<a href="${u}"${u.startsWith("https") ? ' rel="noopener noreferrer"' : ""}>${w}</a>`).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^\w*])\*([^*]+)\*/g, "$1<em>$2</em>").replace(/\u0002(\d+)\u0002/g, (_, n) => kept[Number(n)]!); };
 const attrs = (s: string) => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1]!, m[2]!]));
 
 export function render(md: string, r: Routes): { html: string; heads: { id: string; text: string }[] } {

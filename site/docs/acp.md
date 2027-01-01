@@ -1,6 +1,6 @@
 # More coding agents
 
-Twenty more coding agents can take work over, through one open way in. Four are ready, and the rest are in beta. It is the [Agent Client Protocol](https://agentclientprotocol.com) (ACP), which lets one program drive another. You need [Routes on your machine](/docs/quickstart.md), and the agent installed and signed in, as it is now. There is nothing to connect.
+Twenty more coding agents can take work over, through one open way in. Four are ready, and the rest are in beta. It is the [Agent Client Protocol](https://agentclientprotocol.com) (ACP), which lets one program drive another. You need [Routes on your machine](/docs/quickstart/), and the agent installed and signed in, as it is now. There is nothing to connect.
 
 ## Start work in one
 
@@ -18,7 +18,7 @@ Routes draws a plain window for it. You see what it says and does. Each thing th
 routes resume --with goose
 ```
 
-Or name it in [your rules](/docs/when-it-runs-out.md), like any other: `go on with: goose, codex`. It is given the page that says where the work got to, by the same steps: the first one is stopped, the files are copied, and your own check runs at the end.
+Or name it in [your rules](/docs/when-it-runs-out/), like any other: `go on with: goose, codex`. It is given the page that says where the work got to, by the same steps: the first one is stopped, the files are copied, and your own check runs at the end.
 
 ## When one goes quiet
 
@@ -41,4 +41,4 @@ Ready means that it works with the real tool. Beta means that the real tool answ
 - **It installs nothing,** and starts only what you have.
 - **In a window of its own,** one of these can't tell Routes that it has run out. `routes resume --with` still moves work into it.
 
-The list comes from the [open registry of agents](https://github.com/agentclientprotocol/registry). One that you know is missing? [Tell us](https://github.com/reynolds-uk/routes/issues/new/choose), or [describe it yourself](/docs/plug.md).
+The list comes from the [open registry of agents](https://github.com/agentclientprotocol/registry). One that you know is missing? [Tell us](https://github.com/reynolds-uk/routes/issues/new/choose), or [describe it yourself](/docs/plug/).

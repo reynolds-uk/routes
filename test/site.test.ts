@@ -26,6 +26,8 @@ test("every link on every page, and in every plain page, leads somewhere", () =>
   const there = (u: string, from: string) => { const [path = "", hash] = u.split("#"), p = path.split("?")[0]!, f = !p ? from : p === "/" ? "index.html" : p.endsWith("/") ? `${p.slice(1)}index.html` : p.slice(1); assert.ok(all.has(f), `${from} -> ${u}`); if (hash && f.endsWith(".html") && !f.startsWith("playground")) assert.ok(files.get(f)!.includes(`id="${hash}"`), `${from} -> ${u}`); };
   for (const [p, b] of html) for (const [, u] of b.matchAll(/(?:href|src|data-md)="([^"]+)"/g)) if (!u!.startsWith("https://") && !(p === "connect/index.html" && opens.has(u!))) there(u!, p);
   for (const [p, b] of files) if (/\.(md|txt)$/.test(p)) for (const [, u] of b.matchAll(/\]\((\/[^)]+)\)/g)) there(u!, p);
+  // A link is never left standing as it was typed, and a web page leads to web pages: the plain one is only behind "Plain version".
+  for (const [p, b] of html) { const said = b.replace(/<(pre|code|script|style)\b[\s\S]*?<\/\1>/g, ""); assert.doesNotMatch(said, /\]\((?:[/#]|https:)/, p); assert.doesNotMatch(said, /<a href="\/docs\/[\w-]+\.md"(?![^<]*Plain version)/, p); }
   for (const [, , u] of JSON.parse(files.get("search.json")!)) there(u, "search.json");
 });
 test("every request in the guides runs, and every live example has an answer on the page before scripts load", () => {

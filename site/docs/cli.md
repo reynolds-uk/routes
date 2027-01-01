@@ -45,7 +45,7 @@ routes now
 | Type | What it does |
 |---|---|
 | `routes connect` | Let the AIs on this machine say when they run out, and ask Routes for themselves. It shows each change first. Name some to do only those: `routes connect claude codex` |
-| `routes open goose "Fix the tests"` | Work in [one of 20 more agents](/docs/acp.md), in a window that Routes draws, so that it hears when that one runs out |
+| `routes open goose "Fix the tests"` | Work in [one of 20 more agents](/docs/acp/), in a window that Routes draws, so that it hears when that one runs out |
 | `routes page` | [A live page](/docs/page/) in your browser: who is at work, what is left, and a yes by a press |
 | `routes move` | Go on in another AI now, [before anything has run out](/docs/when-it-runs-out/#before-it-runs-out). `--with codex` names it. `--dry` shows what it would be given |
 | `routes resume` | Go on with what an AI had to leave in this folder, in another. `--with codex` names it. `--dry` shows what it would be given |
