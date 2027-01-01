@@ -52,6 +52,8 @@ export interface WatchOptions {
 }
 export interface Watch { tick(): Promise<void>; stop(): void }
 
+/** Whether the first of two copies is at least as new. On one day the software that wrote it decides, so that an update is never held back by the copy a machine fetched that morning. */
+const asNew = (a: Registry, b: Registry) => { const n = (r: Registry) => String(r.software ?? "0").split(".").map(Number), x = n(a), y = n(b), i = [0, 1, 2].find((k) => (x[k] ?? 0) !== (y[k] ?? 0)); return a.built !== b.built ? a.built > b.built : i === undefined || (x[i] ?? 0) > (y[i] ?? 0); };
 export async function open(o: OpenOptions = {}): Promise<Live> {
   const now = o.now ?? (() => new Date()), home = o.home ?? process.env.ROUTES_HOME ?? join(homedir(), ".routes");
   const wanted = o.address ?? process.env.ROUTES_ADDRESS ?? ADDRESS, address = wanted === false || wanted === "off" ? undefined : wanted;
@@ -59,7 +61,7 @@ export async function open(o: OpenOptions = {}): Promise<Live> {
   const envHours = Number(process.env.ROUTES_REFRESH_HOURS ?? ""), hours = o.hours ?? (process.env.ROUTES_REFRESH_HOURS && envHours >= 0 ? envHours : 24), pause = Math.min(36e5, hours * 36e5);
   // ROUTES_SEED: a registry file to begin from, in place of the one that came with the program.
   const seed = (process.env.ROUTES_SEED ? JSON.parse(readFileSync(process.env.ROUTES_SEED, "utf8")) : here("v2/registry.json")) as Registry, held = await cache.read();
-  let routes = new Routes(held && (held.registry.built >= seed.built || held.skip) ? held.registry : seed, now), tried = 0, going: Promise<unknown> | undefined;
+  let routes = new Routes(held && (asNew(held.registry, seed) || held.skip) ? held.registry : seed, now), tried = 0, going: Promise<unknown> | undefined;
   // Prices by use travel in a file of their own, beside the registry. Without them everything else answers as before.
   const file = join(home, "credits.json"), from = (f: string | URL): Credits | undefined => { try { return sound(JSON.parse(readFileSync(f, "utf8"))); } catch { return undefined; } }, own = new URL("../v2/credits.json", import.meta.url);
   // The day stands at the head of each file, so only the newer of the two is read whole.
@@ -76,7 +78,7 @@ export async function open(o: OpenOptions = {}): Promise<Live> {
   } catch { /* the prices held go on answering, with their day */ } };
   const refresh = async (force = false) => {
     const asked = (await cache.read())?.asked, r = await cache.refresh(force ? 0 : hours, now()); if (r.state === "new" || (r.state === "same" && (await cache.read())?.asked !== asked)) await prices();
-    if (r.registry && (r.state === "new" || r.registry.built >= routes.registry.built)) { routes = new Routes(r.registry, now); beside(); }
+    if (r.registry && (r.state === "new" || asNew(r.registry, routes.registry))) { routes = new Routes(r.registry, now); beside(); }
     return r;
   };
   return {

@@ -29,6 +29,10 @@ test("a refresh moves the engine on; the next start uses the new copy", async ()
   assert.equal((await l.refresh()).state, "new"); assert.equal(l.routes.model("glm-6"), "zhipuai/glm-6");
   assert.equal((await open({ home: h, address: false, now })).routes.model("glm-6"), "zhipuai/glm-6");
 });
+test("after an update, a copy fetched the same day by the older version doesn't win over the one that came with the newer", async () => {
+  const at = async (software: string) => { const h = await home(), old = next((r) => { r.software = software; r.carriers["zhipuai/glm-6"] = 1; }, registry.built); await (await open({ home: h, address: A, get: serve({ [A]: old }), now })).refresh(true); const l = await open({ home: h, address: A, get: serve({}), now }); await l.settle(); await l.refresh(); return l.routes.model("glm-6"); };
+  assert.equal(await at("0.0.1"), undefined); assert.equal(await at(registry.software!), "zhipuai/glm-6"); assert.equal(await at("99.0.0"), "zhipuai/glm-6");
+});
 test("fields this version has never heard of are let through; a changed meaning is not", async () => {
   const good = serve({ [A]: next((r) => { (r as any).extra = 1; (r.plans[0] as any).new_field = { a: 1 }; }) }), bad = serve({ [A]: next((r) => { (r as any).version = 3; }) });
   assert.notEqual((await (await open({ home: await home(), address: A, get: good, now })).refresh()).state, "refused");

@@ -67,7 +67,7 @@ const LINKS: [string, string][] = [["/my-ai/", "Tick what you pay for"], ["/docs
 export function home(r: Routes): string {
   const ways: [string, string, string, string][] = [["ai", "Ask your AI", "Set up routes.sh for me, so that my work goes on when you run out.", `Say this to Claude Code, Codex, Copilot or whichever you use. It asks before it changes anything.`], ["install", "Install", "curl -fsSL https://routes.sh/install | sh", `macOS or Linux, with Node.js 22.18 or later. No sudo, no account. <a href="/connect/">Tick your AI tools</a> and get one line that connects them too.`], ["try", "Rehearse it", "routes rehearse", `Once it is installed. Moves a small made-up job to your next AI, and shows what happened.`]];
   return `<div class="home">
-<section class="top"><div class="head-line"><h1>${esc(PROMISE)}</h1><p>${esc(WHAT)}</p></div><div class="start">
+<section class="top"><div class="head-line"><h1>${esc(PROMISE.replace(/\.$/, ""))}</h1><p>${esc(WHAT)}</p></div><div class="start">
 <div class="get"><div role="tablist" aria-label="How to begin">${ways.map(([id, t], i) => `<button type="button" role="tab" id="get-${id}" aria-controls="how-${id}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${t}</button>`).join("")}</div>${ways.map(([id, , w, say], i) => `<div role="tabpanel" id="how-${id}" aria-labelledby="get-${id}"${i ? " hidden" : ""}><div class="words"><code>${esc(w)}</code><button type="button" class="copy" data-text="${esc(w)}">Copy</button></div><p>${say}</p></div>`).join("")}</div><p class="or">Never open a terminal? <a href="/my-ai/">See what you can do with what you pay for</a></p></div></section>
 <section class="goes"><h2>When one runs out, the work goes on</h2></section>
 ${journey()}
