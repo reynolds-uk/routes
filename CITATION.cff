@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Routes in your work, please credit it like this."
+title: "Routes"
+type: software
+authors:
+  - given-names: David
+    family-names: Reynolds
+    website: https://www.valuecreator.io
+url: https://routes.sh
+repository-code: https://github.com/reynolds-uk/routes
+license: Apache-2.0
+abstract: >-
+  Keeps AI work going when one AI runs out: it says which AI can take over on
+  the plans you already have, and hands the work across. The software is
+  Apache 2.0. The facts it keeps are CC BY 4.0.
+keywords:
+  - coding agents
+  - AI subscriptions
+  - model routing
+  - handover
