@@ -49,7 +49,7 @@ routes now
 | `routes page` | [A live page](/docs/page/) in your browser: who is at work, what is left, and a yes by a press |
 | `routes resume` | Go on with what an AI had to leave in this folder, in another. `--with codex` names it. `--dry` shows what it would be given |
 | `routes recall "the login error"` | Look through what an earlier AI said, ran and decided in this folder. [What the next AI is given](/docs/what-moves/) |
-| `routes work` | What happened at each handover and each job: what did it, how long it took, whether it passed your check, and whether you had to step in. `routes work back <its number>` [puts the files back](/docs/protection/) |
+| `routes work` | What happened at each handover and each job: what did it, how long it took, whether it passed your check, and whether you had to step in. `routes work back <its number>` [puts the files back](/docs/protection/), and `routes work share` makes [a picture you can post](/docs/protection/#show-one) |
 | `routes rehearse` | Move a small made-up job to your real next AI, before it matters. `--with codex` names it |
 | `routes doctor` | What is ready on this machine, and what isn't. It changes nothing |
 | `routes rules` | What happens here when one runs out, and what it could use now. `routes rules new` writes your own |

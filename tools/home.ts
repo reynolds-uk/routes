@@ -2,6 +2,7 @@
 // it is the engine's own answer, worked out when the page is built. If the engine stops agreeing with the words beside it, the build stops.
 import type { Plan, Routes } from "../src/index.ts";
 import { runTool } from "../src/tools.ts";
+import { asLastRead } from "../src/run.ts";
 import { DOES, PROMISE, WHAT } from "../src/say.ts";
 import { day, esc } from "../site/view.js";
 import { count, kept } from "./carry.ts";
@@ -36,7 +37,8 @@ const CASES: { label: string; args: object; head: string; say: string; is: (x: a
   { label: "The plan has run out", args: { ...JOB, conditions_met: DONE, used_up: ["OpenCode Go Plus"] }, head: "Nothing left on this plan", say: "A second key to the same plan wouldn't help. Routes looks at your other plans, says when this one opens, or carries the work on.", is: (x) => x.routes.length === 0 && x.ruled_out.some((r: any) => r.because.some((b: any) => b.why === "used_up")) },
 ];
 const LINE: Record<string, string> = { ready: "ready", requires_configuration: "settle", uncertain: "unsure", incompatible: "no" }, WORD: Record<string, string> = { ready: "Ready", requires_configuration: "Two things to settle", uncertain: "Not said", incompatible: "Nothing left" };
-export function cases(r: Routes): string {
+export function cases(live: Routes): string {
+  const r = asLastRead(live);
   const all = CASES.map((c) => { const x = runTool(r, "check_use", c.args as any).result as any; if (!c.is(x)) throw new Error(`The first page says "${c.head}" for "${c.label}", and the engine no longer does.`); return { ...c, x }; });
   const ways = (x: any) => [...x.routes.map((y: any) => ({ route: y.route, name: y.name, status: y.status })), ...x.ruled_out.map((y: any) => ({ route: y.route, name: y.name, status: "incompatible" }))].sort((a: any, b: any) => Number(b.route.endsWith("/opencode")) - Number(a.route.endsWith("/opencode")));
   return `<div class="cases"><div class="tabs" role="tablist" aria-label="The case" aria-orientation="vertical">${all.map((c, i) => `<button type="button" role="tab" id="case-${i}" aria-controls="told-${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${c.label}</button>`).join("")}</div>${all.map((c, i) => `<div role="tabpanel" id="told-${i}" aria-labelledby="case-${i}"${i ? " hidden" : ""}><h3>${c.head}</h3><p>${esc(c.say)}</p><ul class="ways">${ways(c.x).map((w: any) => { const status = i === 1 && w.status === "requires_configuration" ? "One thing to settle" : WORD[w.status]; return `<li class="${LINE[w.status]}"><span>${esc(w.name.split(": ").at(-1)!)}</span><i aria-hidden="true"></i><em>${status}</em></li>`; }).join("")}</ul><details><summary>The question and the answer, as your AI sees them</summary><pre tabindex="0">${esc(JSON.stringify({ tool: "check_use", arguments: c.args, answer: c.x.answer, routes: c.x.routes.map((y: any) => ({ route: y.route, status: y.status, may_spend_more: y.may_spend_more })), ...(c.x.ruled_out.length ? { ruled_out: c.x.ruled_out.map((y: any) => ({ route: y.route, because: y.because[0].say })) } : {}) }, null, 2))}</pre></details></div>`).join("")}</div>`;
@@ -51,7 +53,8 @@ const FIVE: [string, string][] = [["Watches", "Knows when an AI is running out, 
 const ORDER = ["Your rules first, then what each company allows.", "Then your own results, by your own check.", "Until there are enough of those, you pick.", "Every choice says why.", "Nobody can pay to be placed higher.", "Every tool passes the same tests."];
 /** One question put to four plans, answered by the engine when the page is built. If the four stop showing every kind of answer, the build says so. */
 const MARK: Record<string, [string, string]> = { yes: ["ready", "Yes"], once_set: ["settle", "Yes, after a check"], not_known: ["unsure", "Not clear"], no: ["no", "No"] };
-function asked(r: Routes): string {
+function asked(live: Routes): string {
+  const r = asLastRead(live);
   const x = runTool(r, "my_ai", { owned_tiers: ["openai-chatgpt-plus", "anthropic-claude-max", "google-ai-pro", "alibaba-token-lite"] }).result as any, c = x.can.find((y: any) => y.id === "overnight");
   return `<p class="ask">${esc(c.ask)}</p><ul class="ways">${c.ways.map((w: any) => `<li class="${MARK[w.answer]![0]}"><span>${esc(w.name.replace(", Personal Edition,", ""))}</span><i aria-hidden="true"></i><em>${MARK[w.answer]![1]}</em></li>`).join("")}</ul>`;
 }
@@ -64,7 +67,7 @@ const LINKS: [string, string][] = [["/my-ai/", "Tick what you pay for"], ["/docs
 export function home(r: Routes): string {
   const ways: [string, string, string, string][] = [["ai", "Ask your AI", "Set up routes.sh for me, so that my work goes on when you run out.", `Say this to Claude Code, Codex, Copilot or whichever you use. It asks before it changes anything.`], ["install", "Install", "curl -fsSL https://routes.sh/install | sh", `macOS or Linux, with Node.js 22.18 or later. No sudo, no account. <a href="/connect/">Tick your AI tools</a> and get one line that connects them too.`], ["try", "Rehearse it", "routes rehearse", `Once it is installed. Moves a small made-up job to your next AI, and shows what happened.`]];
   return `<div class="home">
-<section class="top"><div class="head-line"><h1>${esc(PROMISE)}</h1><p>${esc(WHAT)}</p></div><div class="start">
+<section class="top"><div class="head-line"><h1>${esc(PROMISE.replace(/\.$/, ""))}</h1><p>${esc(WHAT)}</p></div><div class="start">
 <div class="get"><div role="tablist" aria-label="How to begin">${ways.map(([id, t], i) => `<button type="button" role="tab" id="get-${id}" aria-controls="how-${id}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${t}</button>`).join("")}</div>${ways.map(([id, , w, say], i) => `<div role="tabpanel" id="how-${id}" aria-labelledby="get-${id}"${i ? " hidden" : ""}><div class="words"><code>${esc(w)}</code><button type="button" class="copy" data-text="${esc(w)}">Copy</button></div><p>${say}</p></div>`).join("")}</div><p class="or">Never open a terminal? <a href="/my-ai/">See what you can do with what you pay for</a></p></div></section>
 <section class="goes"><h2>When one runs out, the work goes on</h2></section>
 ${journey()}

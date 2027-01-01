@@ -48,8 +48,10 @@ test("every plan and size held gives an answer, and each agrees with the engine'
   }
 });
 test("a way in that only some sizes have is never told to the others", () => {
-  const plus = myAi(LIVE, ["google-ai-plus"]), pro = myAi(LIVE, ["google-ai-pro"]); assert.ok(plus.plans[0]!.models < pro.plans[0]!.models);
-  const ask = (tier: string) => runTool(LIVE, "can_i_use", { model: "gemini-4-neon", unattended: false, business: false, owned_tiers: [tier] }).result as any; assert.equal(ask("google-ai-pro").can, "yes"); assert.notEqual(ask("google-ai-plus").can, "yes"); assert.match(ask("google-ai-plus").answer, /only for Pro/i);
+  // What we hold of Google today, judged on the day it was last read, so that this tests the rule and not the age of the facts.
+  const g = LIVE.registry.plans.find((p) => p.tiers.some((t) => t.id === "google-ai-pro"))!, last = [...JSON.stringify(g).matchAll(/"read":"([\d-]+)"/g)].map((m) => m[1]!).sort().at(-1)!, r = new Routes(LIVE.registry, new Date(last));
+  const plus = myAi(r, ["google-ai-plus"]), pro = myAi(r, ["google-ai-pro"]); assert.ok(plus.plans[0]!.models < pro.plans[0]!.models);
+  const ask = (tier: string) => runTool(r, "can_i_use", { model: "gemini-4-neon", unattended: false, business: false, owned_tiers: [tier] }).result as any; assert.equal(ask("google-ai-pro").can, "yes"); assert.notEqual(ask("google-ai-plus").can, "yes"); assert.match(ask("google-ai-plus").answer, /only for Pro/i);
 });
 test("one source for all: the AI's question, the command line and the lines on a screen come from the same answer", () => {
   const mine = { tiers: ["opencode-go-plus"], met: ["set:opencode-use-balance-off"], found: [{ tier: "plan:openai-chatgpt", by: "Codex" }] }, x = askWith(R, "my_ai", {}, mine).result as any; assert.equal(x.plans.length, 2); assert.equal(way(x, "no_extra", "opencode-go").answer, "yes", "what was settled before isn't asked again");

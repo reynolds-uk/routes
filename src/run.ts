@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { spawn } from "./later.ts";
 import { carry, ladder, noteLeft, Trouble, type Carried, type Job, type Rung, type Step, type Way } from "./carry.ts";
 import type { Found } from "./found.ts";
-import type { Routes } from "./index.ts";
+import { Routes } from "./index.ts";
 import { month, usd } from "./credits.ts";
 import { fileLedger, memoryLedger, stateFile, type State } from "./ledger.ts";
 import { claudeSays, codexSays, openCodeSays, drives, inProgram, plugsLeft, type Runner, type Told, says, SAYS_LEFT } from "./programs.ts";
@@ -192,15 +192,19 @@ export function showProof(x: Omit<Ctx, "file" | "dry">, software: string, share:
   x.say(`  This is everything that would be shared, and nothing goes until you press Submit on GitHub.\n  It is public there, under your GitHub name.\n\n  ${JSON.stringify(p)}\n\n  ${REPO}/issues/new?template=proof.yml&report=${encodeURIComponent(JSON.stringify(p))}\n`); return 0;
 }
 
-/** A job carried in front of you. The plans, rules and engine are the real ones; the limits and the check are made up, and nothing is sent to any AI. */
-export async function demo(r: Routes, o: Look, say: (s?: string) => void, quick = false, now = Date.now): Promise<void> {
+/** The same plans and rules, each fact taken as it was last read. Only for showing how something works, never for what may be used today. */
+export const asLastRead = (live: Routes, now: number = live.today()): Routes => { const day = new Date(now).toISOString().slice(0, 10); return new Routes(JSON.parse(JSON.stringify(live.registry), (k, v) => k === "read" && typeof v === "string" ? day : v), new Date(now)); };
+/** A job carried in front of you. The plans, rules and engine are the real ones; the limits and the check are made up, and nothing is sent to any AI.
+ *  It shows how work is carried, not what may be used today, so the facts are taken as they were last read: one that is due to be read again can't stop it. */
+export async function demo(live: Routes, o: Look, say: (s?: string) => void, quick = false, now = Date.now): Promise<void> {
+  const r = asLastRead(live, now());
   const c = pen(o), nap = (ms: number) => new Promise((f) => setTimeout(f, quick ? 0 : ms)), codes = [...Object.keys(r.registry.needs), ...r.all().flatMap((x) => (x.route.spending.prevent ?? []).map((s) => s.code))], ledger = memoryLedger();
   const job: Job = { id: "demo", models: ["glm-5.3-flash", "glm-5.4", "claude-opus-5-6"].filter((m) => r.model(m)), unattended: false, business: false, programs: ["opencode", "claude-code"], mine: ["opencode-go-plus", "vercel-token-pass-plus", "anthropic-claude-ultra"], have: codes, prefer: ["opencode-go"] };
   let used = 0; const at = (h: number) => new Date(now() + h * 36e5).toISOString();
   const once = async (run: number) => { say(`\n  ${c.bold(run === 1 ? "A coding job. Models that will do, smallest first:" : "The same kind of job, the next day:")} ${job.models.join(", ")}\n`); await nap(900);
     const x = await carry(r, job, async (w) => { await nap(1100); if (w.plan === "opencode-go" && ++used === 2) throw new Trouble({ kind: "limit", until: at(2.5), say: "The allowance is used up" }); return w.model; }, { ledger, now, check: (m) => m.endsWith("glm-5.3-flash") ? "2 tests failed" : true, onStep: (s) => say(stepLine(s, o, now())) }); await nap(500); say(`\n  ${c.bold(x.say)}`); };
   const small = (t: string) => c.dim(wrap(t, Math.min(o.width, 88), "  "));
-  say(`\n  ${small("A demonstration. The plans, rules and engine are real. The limits and the check are made up, and no AI is asked.")}`);
+  say(`\n  ${small("A demonstration. The plans, rules and engine are real, as last read. The limits and the check are made up, and no AI is asked.")}`);
   await once(1); say(`  ${small("The small model didn't pass, so it stepped up. The plan ran out, so the same model carried on elsewhere. Nobody was asked.")}`);
   ledger.change((s) => { s.out = {}; const k = s.kinds.demo!; k.models[r.model("glm-5.3-flash")!]!.last = [0, 0, 0]; }); await nap(1500);
   await once(2); say(`  ${small("After three misses by the small model, this kind of job begins with the one that passes. The small one gets another go every tenth time.")}`); say(`\n  Now one of your own: ${c.bold('routes do "..."')}. Guide: ${HOME}/docs/carry-on/\n`);

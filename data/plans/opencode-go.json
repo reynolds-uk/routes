@@ -10,7 +10,7 @@
     "is": "stated",
     "text": "3, 6 and 12 month terms cost 5%, 7.5% and 10% less. Teams is per member.",
     "source": "https://opencode.ai/docs/console/go/",
-    "read": "2026-12-30"
+    "read": "2027-01-01"
   },
   "tiers": [
     {
@@ -553,13 +553,13 @@
     "is": "stated",
     "text": "One allowance shared by all paid models. Each model has its own monthly dollar limit, so the same dollar uses a different share on different models.",
     "source": "https://opencode.ai/docs/console/go/",
-    "read": "2026-12-30"
+    "read": "2027-01-01"
   },
   "resets": {
     "is": "stated",
     "text": "5 hours from first use; Monday 00:00 UTC; monthly on the billing day.",
     "source": "https://opencode.ai/docs/console/go/",
-    "read": "2026-12-30"
+    "read": "2027-01-01"
   },
   "models": {
     "is": "stated",

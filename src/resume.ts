@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { ladder, type Job, type Way } from "./carry.ts";
 import { listening } from "./connect.ts";
 import { usd } from "./credits.ts";
-import { changeHandover, folder, handover, handovers, ownFolder, page, TASK, writePage, type Left } from "./handover.ts";
+import { changeHandover, folder, handover, handovers, ownFolder, page, recordLeft, TASK, writePage, type Left } from "./handover.ts";
 import type { Routes } from "./index.ts";
 import { fileLedger, type State } from "./ledger.ts";
 import type { Mine } from "./mine.ts";
@@ -20,8 +20,8 @@ import { quiet } from "./quiet.ts";
 import { copy, since, tooWide, type Copy } from "./safe.ts";
 import { pen, wrap, type Look } from "./say.ts";
 import { askAway, askHere, tell, tellAway, telling } from "./tell.ts";
-import { count, event, expect, forget, lately, note, results, times, work, type Work } from "./work.ts";
-import { background, close, hold, others, stands } from "./writer.ts";
+import { count, event, expect, forget, lastTalk, lately, note, results, times, work, type Work } from "./work.ts";
+import { background, caller, close, hold, others, processes, stands } from "./writer.ts";
 
 export interface Option { program: string; name: string; /** The word for the program's own --model. */ model?: string; way?: Way; /** Set when it can't be used now. */ shut?: string; until?: string; /** Allowed, as far as is known, but there is something its owner should know first. */ caution?: string; /** The bill isn't known: the program's own usual model may be on a plan or paid by use. */ unsure?: true }
 const has = (cmd: string) => onPath(cmd), CMD = (id: string) => plug(id)?.command ?? id, signedIn = (m: Mine, p: string) => p === "opencode" || !!m.found?.some((f) => f.by === nameOf(p));
@@ -59,7 +59,7 @@ export function choice(r: Routes, h: Left, rules: Rules, mine: Mine, s: State): 
   const all = options(r, h, rules, mine, s), open = all.filter(usable), free = open.filter((o) => !o.way?.pays), pick = free.length ? free : open, by = rules.next.length ? undefined : ranked(unnamed(h, mine)).by;
   return { all, pick, ...(pick[0] && (rules.next.length || by || pick.length === 1) ? { first: pick[0] } : {}), why: rules.next.length ? "It is the first in your rules that is open." : pick.length === 1 ? "It is the only other one open here." : by ? `By your own results: ${by}.` : "Your rules don't say which, and there isn't enough to go by yet, so you pick." };
 }
-export const why = (h: Left) => ({ limit: "has run out", pay: "asks for payment", no_model: "no longer has the model", sign_in: "needs you to sign in again", busy: "stopped: the service is busy" } as Record<string, string>)[h.why] ?? "has stopped";
+export const why = (h: Left) => ({ limit: "has run out", pay: "asks for payment", no_model: "no longer has the model", sign_in: "needs you to sign in again", busy: "stopped: the service is busy", moved: "hands its work on" } as Record<string, string>)[h.why] ?? "has stopped";
 /** What isn't known of the next AI is told, and not put as a question that nobody can answer there. */
 const aside = (s: string) => /\?$/.test(s) ? `Not known from here, and nothing waits for it. Look if it matters to you: ${s}` : s;
 const cli = () => join(dirname(realpathSync(fileURLToPath(import.meta.url))), `cli.${import.meta.url.endsWith(".ts") ? "ts" : "js"}`), quote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
@@ -103,7 +103,7 @@ export async function act(id: string, x: Ctx): Promise<void> {
 /** The programs that could go on with nobody at the computer, as far as rules and limits are known. */
 const couldAlone = (r: Routes, h: Left, rules: Rules, mine: Mine) => new Set(ladder(r, jobFor(r, h, rules, mine, true), fileLedger()).flatMap((g) => g.ways).filter((w) => drives(w) && !w.pays).map((w) => w.program));
 /** Begins the record, or finds it. */
-const began = (h: Left, o?: Option, alone_ = false, rehearsal = false): Work => note(h.id, (w) => { if (o) { w.to = o.program; if (o.model) w.model = o.model; } w.alone = alone_; if (!w.events.length) w.events.push({ at: h.at, what: "ran_out", who: h.program }); }, { id: h.id, folder: h.cwd, from: h.program, alone: alone_, ...(rehearsal ? { rehearsal: true as const } : {}) })!;
+const began = (h: Left, o?: Option, alone_ = false, rehearsal = false): Work => note(h.id, (w) => { if (o) { w.to = o.program; if (o.model) w.model = o.model; } w.alone = alone_; if (!w.events.length) w.events.push({ at: h.at, what: h.why === "moved" ? "moved" : "ran_out", who: h.program }); }, { id: h.id, folder: h.cwd, from: h.program, alone: alone_, ...(rehearsal ? { rehearsal: true as const } : {}) })!;
 interface Safe { free: () => void; copy: Copy }
 /** What must be true before another AI touches the files: the first has stopped, nothing else is at work there, and what is there can be put back.
  *  Each is looked up, not supposed. What can't be shown is put to the person, and with nobody there it doesn't go on. */
@@ -123,7 +123,7 @@ async function makeSafe(h: Left, o: Pick<Option, "program" | "name">, x: Ctx, sa
   // Where its owner has just said that the first has stopped here, a window of its that is still open isn't asked about a second time.
   // Nor one whose work is all in the server that has just been asked. One with a server of its own is still looked at.
   const near = others(h.cwd, plugs().map((p) => p.command).filter((c) => !(told && c === CMD(h.program))), h.proc ? [h.proc] : [], (n, line) => shown && n === CMD(h.program) && !new RegExp(`\\s(?:${SHARED[h.program]?.flag || "(?!)"}|exec|e)\\b`).test(line));
-  if (!near || near.length) { const l = near ? `${[...new Set(near.map((p) => plugs().find((y) => y.command === p.command)?.name ?? p.command))].join(" and ")} is open in this folder too (process ${near.map((p) => p.pid).join(", ")}).` : "Whether another AI is at work here can't be seen on this machine."; if (!await ask(`${l} It must not change files while ${o.name} does. Go on?`)) return no(`${l} Nothing went on.`); }
+  if (!near || near.length) { const l = near ? `${[...new Set(near.map((p) => plugs().find((y) => y.command === p.command)?.name ?? p.command))].join(" and ")} ${new Set(near.map((p) => p.command)).size > 1 ? "are" : "is"} open in this folder too (process ${near.map((p) => p.pid).join(", ")}).` : "Whether another AI is at work here can't be seen on this machine."; if (!await ask(`${l} It must not change files while ${o.name} does. Go on?`)) return no(`${l} Nothing went on.`); }
   // One that works in the background has no window here to be seen by. What it told of its work in the last few minutes is all there is to go by.
   const late: string[] = []; for (const p of lately(h.cwd)) if (p !== h.program && background([CMD(p)]).length && (await quiet(p, h.cwd)).is !== "idle") late.push(p); const hid = late.map((p) => CMD(p)); if (hid.length) { const l = `${hid.map((c) => plugs().find((y) => y.command === c)?.name ?? c).join(" and ")} worked in this folder in the last few minutes, and may still be at it in the background.`; if (!await ask(`${l} Has it stopped?`)) return no(`${l} Two AIs must not change the same files, so nothing went on.`); }
   const own = hold(h.cwd, o.program, h.id); if ("held" in own) return no(`${own.held.program && own.held.program !== "routes" ? nameOf(own.held.program) : "Another job"} is at work in ${own.held.folder || "this folder"} already. One at a time.`);
@@ -166,18 +166,31 @@ export async function resume(argv: string[], x: Ctx, yes: boolean): Promise<numb
   if (argv.includes("--alone")) return goAlone(h, rules, x);
   return goOn(h, rules, x, { yes, ...(wanted ? { wanted } : {}) });
 }
+/** `routes move [--with codex] [--dry] [--yes]`: the work in this folder goes to another AI now, with nothing run out. The same steps, in the same order, as when something has. */
+export async function move(argv: string[], x: Ctx, yes: boolean): Promise<number> {
+  const i = argv.indexOf("--with"), word = i >= 0 ? argv[i + 1] : undefined, wanted = word && (plugs().find((p) => p.id === word || p.command === word)?.id ?? word), cwd = realpathSync(process.cwd()), t = lastTalk(cwd, wanted), c = pen(x.look);
+  const waits = handovers().find((y) => y.state === "waiting" && y.why !== "moved" && y.cwd === cwd && (!t || Date.parse(y.at) >= t.at)); if (waits) return resume([waits.id, ...argv], x, yes);
+  if (!t) { x.note(`  ${wrap(`No AI has told Routes of work in this folder, so there is nothing to move. Claude Code, Codex, GitHub Copilot and Grok Build tell it at each question, once they are connected and started again: ${c.bold("routes connect")}`, x.look.width - 2, "  ")}`); return 1; }
+  // Which process it is now. The number it gave may be that of a helper which has gone since, so what is open in the folder is looked at too.
+  const cmd = CMD(t.program), all = processes(), open = others(t.folder, [cmd]), proc = (t.pid ? caller(t.pid, cmd, all) : undefined) ?? (open?.length === 1 ? open[0] : !all || !open || open.length ? undefined : { pid: t.pid ?? 0, started: "", command: cmd, ...(background([cmd]).length ? { shared: true as const } : {}) });
+  const about = { program: t.program, cwd: t.folder, session: t.session, ...(t.transcript ? { transcript: t.transcript } : {}), ...(proc ? { proc } : {}), why: "moved" as const };
+  if (x.dry) { x.say(page({ id: "dry", at: new Date().toISOString(), state: "waiting", ...about })); x.note(c.dim("  That is the whole of what the next AI would be given. Nothing was started or written.")); return 0; }
+  const { rules, unagreed, file } = rulesFor(t.folder); if (unagreed) x.note(`  ${wrap(`There are rules in ${file} that you haven't agreed to, so they aren't followed. To read them: routes rules`, x.look.width - 2, "  ")}`);
+  const old = handovers().find((y) => y.why === "moved" && y.session === t.session && y.state !== "taken"), h = old ? changeHandover(old.id, (y) => { Object.assign(y, about, { state: "waiting", at: new Date().toISOString() }); if (!proc) delete y.proc; })! : recordLeft(about); if (!h) { x.note("  That work was moved a moment ago. What happened: routes work"); return 1; }
+  const code = await goOn(h, rules, x, { yes, ...(wanted ? { wanted } : {}) }); if (handover(h.id)?.state === "waiting") changeHandover(h.id, (y) => { y.state = "left"; }); return code;
+}
 export async function goOn(h: Left, rules: Rules, x: Ctx, m: { yes: boolean; wanted?: string; rehearsal?: boolean }): Promise<number> {
   const c = pen(x.look), W = x.look.width - 2, line = (s: string) => x.note(`  ${wrap(s, W, "  ")}`), wanted = m.wanted && (plugs().find((p) => p.id === m.wanted || p.command === m.wanted)?.id ?? m.wanted);
   const all_ = choice(x.routes(), h, wanted && !rules.next.some((n) => n.program === wanted) && plug(wanted) ? { ...rules, next: [{ program: wanted }] } : rules, x.mine, fileLedger().read()), all = all_.all.filter((o) => !wanted || o.program === wanted), pick = all_.pick.filter((o) => !wanted || o.program === wanted); let o = wanted ? pick[0] : all_.first;
   x.note(""); line(`${m.rehearsal ? "For this rehearsal, " : ""}${nameOf(h.program)} ${why(h)} in ${folder(h)}${h.until && Date.parse(h.until) > Date.now() ? `. It opens again at ${clock(h.until)}` : ""}.`);
   if (!pick.length) { x.note(`\n  Nothing else can go on now.${all.length ? `\n${all.map((y) => `  ${y.name}: ${y.shut ?? ""}${y.until ? ` Opens ${clock(y.until)}.` : ""}`).join("\n")}` : ` Sign in to ${OURS.filter((p) => p.id !== h.program).map((p) => p.name).join(" or ")}, or name what may be used: routes rules new`}${((l) => l.length ? `\n\n  Here too, if you name one: ${l.map((p) => `routes resume --with ${p.command}`).join(", ")}` : "")(wanted ? [] : plugs().filter((p) => speaks(p.id) && p.id !== h.program && has(p.command)))}\n`); return 75; }
-  if (!o) { if (!x.ask) { line(`${all_.why} Say which: ${pick.map((y) => `routes resume ${h.id} --with ${CMD(y.program)}`).join(", or ")}`); return 1; } line(all_.why); const a = (await x.ask(`\n${pick.map((y, i) => `  ${i + 1}  ${y.name}`).join("\n")}\n\n  Which should go on? [1-${pick.length}, or n] `)).trim(); o = pick[Number(a) - 1]; if (!o) { x.note("  Left as it is. It waits here: routes resume"); return 1; } m = { ...m, yes: true }; }
+  if (!o) { if (!x.ask) { line(`${all_.why} Say which: ${pick.map((y) => `routes resume ${h.id} --with ${CMD(y.program)}`).join(", or ")}`); return 1; } line(all_.why); const a = (await x.ask(`\n${pick.map((y, i) => `  ${i + 1}  ${y.name}`).join("\n")}\n\n  Which should go on? [1-${pick.length}, or n] `)).trim(); o = pick[Number(a) - 1]; if (!o) { x.note(h.why === "moved" ? "  Left as it is." : "  Left as it is. It waits here: routes resume"); return 1; } m = { ...m, yes: true }; }
   if (o.caution) line(aside(o.caution));
   if (o.unsure) line(isOurs(o.program) ? "OpenCode's own usual model may be paid by use. To be sure, name one in your rules: opencode with glm-5.4" : comes(o.program) ? `What ${o.name} uses, and who pays for it, is as you have set it there. Routes can't see that yet.` : `${o.name} was added by you. Routes doesn't know its rules, or who pays for its use.`); if (o.way?.pays) line(`${o.name} is paid by use: ${usd(o.way.pays.row[1])} in and ${usd(o.way.pays.row[2])} out for a million tokens. In a window of its own nothing here can count or stop what it spends, so set a limit on the key at the seller too.`);
   began(h, o, false, m.rehearsal);
   if (!m.yes) { if (!x.ask) { x.note(`  ${o.name} could go on. Nobody is here to say yes: add --yes, or --alone for a job with nobody there.`); return 1; } event(h.id, "asked", { say: "at a terminal" });
     if (!wanted) x.note(`  ${c.dim(wrap(all_.why, W, "  "))}`); line(`${stands(h.proc).is === "open" && plug(h.program)?.stop === "close" ? `${nameOf(h.program)} is closed first, so that two AIs don't change the same files. ` : ""}The files are copied before it begins, so that you can go back.`);
-    const a = (await x.ask(`\n  Go on with ${o.name}? [y/n] `)).trim().toLowerCase(); if (!a.startsWith("y")) { event(h.id, "no"); x.note("  Left as it is. It waits here: routes resume"); return 1; } }
+    const a = (await x.ask(`\n  Go on with ${o.name}? [y/n] `)).trim().toLowerCase(); if (!a.startsWith("y")) { event(h.id, "no"); x.note(h.why === "moved" ? "  Left as it is." : "  Left as it is. It waits here: routes resume"); return 1; } }
   event(h.id, "yes"); const safe = await makeSafe(h, o, x, line); if (typeof safe === "string") { line(safe); return 1; }
   try {
     writePage(h); changeHandover(h.id, (y) => { y.state = "taken"; y.to = o!.program; y.taken_at = new Date().toISOString(); });

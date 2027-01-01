@@ -10,7 +10,7 @@ curl -fsSL https://routes.sh/install | sh
 
 It opens by itself the first time, and offers to set itself up in two steps: what you pay for, and which of your AIs may ask. Skip either if you like. After that, type `routes`.
 
-It needs Node.js 22.18 or later, on macOS or Linux. It uses no sudo, and puts everything in `~/.routes` with one command in `~/.local/bin`. [Read the script](/install) first if you like: it's short.
+It needs Node.js 22.18 or later, on macOS or Linux. **On Windows, moving work between AIs doesn't work yet.** Asking does, without installing anything: `npx routes.sh mine add "Claude Max"`, then `npx routes.sh mine` and `npx routes.sh advice`. It uses no sudo, and puts everything in `~/.routes` with one command in `~/.local/bin`. [Read the script](/install) first if you like: it's short.
 
 ## 2. See what you have
 

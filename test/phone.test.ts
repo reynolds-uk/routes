@@ -1,4 +1,5 @@
 // A yes from the phone: a made-up ntfy server, a stand-in for each AI, and the real program between them.
+import "./held/use.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -9,7 +10,6 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { askAway, setTelling, telling } from "../src/tell.ts";
 
-process.env.ROUTES_SEED = fileURLToPath(new URL("./held/v2/registry.json", import.meta.url));
 /** As much of ntfy as is used: a topic takes messages, and gives them to whoever listens, those from before too. */
 interface Note { topic: string; body: string; title?: string; actions: { label: string; to: string; body: string }[] }
 const notes: Note[] = [], ears = new Map<string, Set<ServerResponse>>(), line = (n: Note) => `${JSON.stringify({ event: "message", message: n.body })}\n`;

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.reynolds-uk/routes",
+  "title": "Routes",
+  "description": "Which of your AIs may do a job, what is left of each plan, and which can carry on when one runs out.",
+  "websiteUrl": "https://routes.sh",
+  "repository": {
+    "url": "https://github.com/reynolds-uk/routes",
+    "source": "github"
+  },
+  "version": "0.24.4",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "routes.sh",
+      "version": "0.24.4",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

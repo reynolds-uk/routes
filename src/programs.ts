@@ -1,6 +1,7 @@
 // Runs a job in the AI programs already on this machine, each signed in by its owner, and reads from what they print whether it worked,
 // what is left, and why it stopped. The task goes from its file to the program. It isn't kept, and goes nowhere else.
-import { homedir, tmpdir } from "node:os";
+import { aside } from "./aside.ts";
+import { homedir } from "node:os";
 import { spawn, spawnSync } from "./later.ts";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
@@ -84,7 +85,7 @@ export const oddModel = (s: State | undefined): string | undefined => { const m 
 /** What Codex says of the plan it is signed in to: what is left, whether it may be used now, whether bought credits are held, and the size of the plan. */
 export function codexSays(path = process.env.PATH ?? "", ms = 8000): Promise<Told> {
   return new Promise((done) => {
-    const p = spawn("codex", ["app-server"], { env: { ...process.env, PATH: path }, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" }), send = (m: object) => p.stdin.write(`${JSON.stringify(m)}\n`), set = codexModel(), end = (m: Meter[], r?: any, odd?: string) => { clearTimeout(t); shut(p); const may = mayUse(r), on = goesOn(r), size = (r?.rateLimitsByLimitId?.codex ?? r?.rateLimits)?.planType; done({ meters: m, ...(may === undefined ? {} : { may }), ...(on === undefined ? {} : { on }), ...(typeof size === "string" ? { size } : {}), ...(odd === undefined ? {} : { odd_model: odd }) }); };
+    const p = spawn("codex", ["app-server"], { cwd: aside(), env: { ...process.env, PATH: path }, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" }), send = (m: object) => p.stdin.write(`${JSON.stringify(m)}\n`), set = codexModel(), end = (m: Meter[], r?: any, odd?: string) => { clearTimeout(t); shut(p); const may = mayUse(r), on = goesOn(r), size = (r?.rateLimitsByLimitId?.codex ?? r?.rateLimits)?.planType; done({ meters: m, ...(may === undefined ? {} : { may }), ...(on === undefined ? {} : { on }), ...(typeof size === "string" ? { size } : {}), ...(odd === undefined ? {} : { odd_model: odd }) }); };
     let got: any, t = setTimeout(() => end([]), ms);
     p.on("error", () => end([])); p.on("close", () => end(got ? meters(got) : [], got)); p.stdin.on("error", () => {});
     // The list of models is asked for only when one was chosen. If it doesn't come soon, the rest is told without it.
@@ -97,7 +98,7 @@ export function codexSays(path = process.env.PATH ?? "", ms = 8000): Promise<Tol
  *  A key in the environment is left out, because with one it would speak of the key. https://code.claude.com/docs/en/agent-sdk/typescript#sdkusagereport */
 export function claudeSays(path = process.env.PATH ?? "", ms = 5000): Promise<Told> {
   return new Promise((done) => {
-    const { ANTHROPIC_API_KEY: _k, ANTHROPIC_AUTH_TOKEN: _t, ...env } = process.env, p = spawn("claude", ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--safe-mode"], { cwd: tmpdir(), env: { ...env, PATH: path, ROUTES_LISTEN: "off" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" });
+    const { ANTHROPIC_API_KEY: _k, ANTHROPIC_AUTH_TOKEN: _t, ...env } = process.env, p = spawn("claude", ["-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--safe-mode"], { cwd: aside(), env: { ...env, PATH: path, ROUTES_LISTEN: "off" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" });
     const end = (t: Told) => { clearTimeout(clock); shut(p); done(t); }, clock = setTimeout(() => end({ meters: [] }), ms); p.on("error", () => end({ meters: [] })); p.on("close", () => end({ meters: [] }));
     createInterface({ input: p.stdout }).on("line", (l) => { const u = parse(l)?.usage_report; if (u) { const on = goesOn(u); end({ meters: meters(u), ...(on === undefined ? {} : { on }) }); } });
   });
@@ -106,14 +107,14 @@ export function claudeSays(path = process.env.PATH ?? "", ms = 5000): Promise<To
 export function openCodeSays(path = process.env.PATH ?? "", ms = 9000): Promise<Told> {
   if (openCodeIs(path) < 2) return Promise.resolve({ meters: [] });
   return new Promise((done) => {
-    const p = spawn("opencode", ["api", ...(background(["opencode"]).length ? [] : ["--standalone"]), "experimental.usage.limits"], { cwd: tmpdir(), env: { ...process.env, PATH: path, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" }); let out = "";
+    const p = spawn("opencode", ["api", ...(background(["opencode"]).length ? [] : ["--standalone"]), "experimental.usage.limits"], { cwd: aside(), env: { ...process.env, PATH: path, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" }); let out = "";
     const end = (m: Meter[]) => { clearTimeout(clock); shut(p); done({ meters: m }); }, clock = setTimeout(() => end([]), ms); p.on("error", () => end([])); p.stdout.on("data", (d) => { out += d; }); p.on("close", () => { const o = parse(out); end(o?.data ? meters(o.data) : []); });
   });
 }
 /** What Copilot says is left of its month, by the call its makers publish for their own SDK. It asks no model. https://github.com/github/copilot-sdk (its protocol file, "AccountQuotaSnapshot") */
 export function copilotSays(path = process.env.PATH ?? "", ms = 4000): Promise<Told> {
   return new Promise((done) => {
-    const p = spawn("copilot", ["--headless", "--no-auto-update", "--stdio"], { cwd: tmpdir(), env: { ...process.env, PATH: path, ROUTES_LISTEN: "off" }, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" }); let got = Buffer.alloc(0), over = false;
+    const p = spawn("copilot", ["--headless", "--no-auto-update", "--stdio"], { cwd: aside(), env: { ...process.env, PATH: path, ROUTES_LISTEN: "off" }, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" }); let got = Buffer.alloc(0), over = false;
     const end = (t: Told) => { if (over) return; over = true; clearTimeout(clock); shut(p); done(t); }, clock = setTimeout(() => end({ meters: [] }), ms), body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "account.getQuota", params: {} }); p.on("error", () => end({ meters: [] })); p.on("close", () => end({ meters: [] })); p.stdin.on("error", () => {});
     p.stdout.on("data", (d: Buffer) => { got = Buffer.concat([got, d]); for (;;) { const i = got.indexOf("\r\n\r\n"); if (i < 0) { if (got.length > 100_000) end({ meters: [] }); return; } const n = Number(/content-length: *(\d+)/i.exec(got.subarray(0, i).toString())?.[1]); if (!(n >= 0) || n > 5_000_000) return end({ meters: [] }); if (got.length < i + 4 + n) return; const m = parse(got.subarray(i + 4, i + 4 + n).toString()); got = got.subarray(i + 4 + n); if (m?.id === 1) return end(readCopilot(m.result)); } });
     p.stdin.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
@@ -122,7 +123,7 @@ export function copilotSays(path = process.env.PATH ?? "", ms = 4000): Promise<T
 /** The month's allowance, whatever it is counted in. Chat and completions are apart from it, and without a limit on every paid plan. */
 export function readCopilot(r: any): Told { const q = r?.quotaSnapshots; if (!q || typeof q !== "object") return { meters: [] }; const x = q.premium_interactions ?? q.ai_credits ?? Object.values<any>(q).find((y) => y && y.isUnlimitedEntitlement === false), plans = ["plan:github-copilot"]; if (!x || typeof x !== "object") return { meters: [], plans };
   const left = Number(x.remainingPercentage), on = typeof x.overageAllowedWithExhaustedQuota === "boolean" ? { on: x.overageAllowedWithExhaustedQuota } : {}; if (x.isUnlimitedEntitlement === true || typeof x.remainingPercentage !== "number" || !Number.isFinite(left)) return { meters: [], plans, ...on }; const t = Date.parse(x.resetDate ?? ""); return { meters: [{ window: "month", used: Math.min(1, Math.max(0, 1 - left / 100)), ...(Number.isNaN(t) ? {} : { resets: new Date(t).toISOString() }) }], plans, ...on }; }
-const asked = (cmd: string, args: string[], path: string, ms: number) => new Promise<any>((done) => { const p = spawn(cmd, args, { cwd: tmpdir(), env: { ...process.env, PATH: path, NO_COLOR: "1", ROUTES_LISTEN: "off" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" }); let out = "", over = false; const end = (o?: any) => { if (over) return; over = true; clearTimeout(clock); shut(p); done(o); }, clock = setTimeout(() => end(), ms); p.on("error", () => end()); p.stdout.on("data", (d) => { out += d; if (out.length > 1_000_000) end(); }); p.on("close", () => end(parse(out))); });
+const asked = (cmd: string, args: string[], path: string, ms: number) => new Promise<any>((done) => { const p = spawn(cmd, args, { cwd: aside(), env: { ...process.env, PATH: path, NO_COLOR: "1", ROUTES_LISTEN: "off" }, stdio: ["ignore", "pipe", "ignore"], detached: process.platform !== "win32" }); let out = "", over = false; const end = (o?: any) => { if (over) return; over = true; clearTimeout(clock); shut(p); done(o); }, clock = setTimeout(() => end(), ms); p.on("error", () => end()); p.stdout.on("data", (d) => { out += d; if (out.length > 1_000_000) end(); }); p.on("close", () => end(parse(out))); });
 /** What Grok Build says of the plan, in its own words for software: `grok usage --json`. Some of its installs can't answer yet, and say so. */
 export const grokSays = async (path = process.env.PATH ?? "", ms = 4000): Promise<Told> => readGrok(await asked("grok", ["usage", "--json"], path, ms));
 export function readGrok(o: any): Told { if (o?.status !== "ok") return { meters: [] }; const w = ({ weekly: "week", monthly: "month" } as Record<string, string>)[o.period], t = Date.parse(o.resetsAt ?? ""), mode = o.payAsYouGo?.mode, size = ({ plus: "x-plus", premium: "x-premium", super: "x-super", ultra: "x-ultra" } as Record<string, string>)[String(o.plan ?? "").toLowerCase()];
@@ -140,6 +141,6 @@ export const SAYS_LEFT: Record<string, { by: string; command: string; plan: stri
 export const says = (id: string, path = process.env.PATH ?? ""): Promise<Told> => { const k = `${id} ${path}`; if (!once.has(k)) { once.set(k, patient(id, path)); setTimeout(() => once.delete(k), 6e4).unref(); } return once.get(k)!; };
 /** What the tools an owner added say is left, by the command each gave for it. */
 export function plugsLeft(): { plan: string; meters: Meter[] }[] {
-  return plugs().filter((p) => !isOurs(p.id) && p.left && p.draws_on && has(p.command)).flatMap((p) => { const [cmd, ...args] = fill(p.left!, {}), r = spawnSync(cmd!, args, { encoding: "utf8", timeout: 8000 }); let o: any; try { o = JSON.parse(r.stdout); } catch { return []; }
+  return plugs().filter((p) => !isOurs(p.id) && p.left && p.draws_on && has(p.command)).flatMap((p) => { const [cmd, ...args] = fill(p.left!, {}), r = spawnSync(cmd!, args, { cwd: aside(), encoding: "utf8", timeout: 8000 }); let o: any; try { o = JSON.parse(r.stdout); } catch { return []; }
     return typeof o?.left === "number" && o.left >= 0 && o.left <= 1 ? [{ plan: p.draws_on!, meters: [{ used: 1 - o.left, window: String(o.window ?? "allowance").slice(0, 40), ...(typeof o.resets === "string" && !Number.isNaN(Date.parse(o.resets)) ? { resets: new Date(o.resets).toISOString() } : {}) }] }] : []; });
 }

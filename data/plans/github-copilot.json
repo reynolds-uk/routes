@@ -147,7 +147,7 @@
       "tools": {
         "is": "limited",
         "text": "GitHub's own programs, apps built on its SDK, and OpenCode, which GitHub officially supports.",
-        "source": "https://github.blog/changelog/2026-01-16-github-copilot-now-supports-opencode/",
+        "source": "https://blog.github.com/changelog/2026-01-16-github-copilot-now-supports-opencode/",
         "read": "2026-12-31",
         "names": [
           "copilot-cli",

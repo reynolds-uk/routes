@@ -2,12 +2,13 @@
 // The server itself knows what is running, and tells its owner's other programs. So it is asked, and its owner needn't be. Only which tasks are at work and
 // in which folder is taken from what it says. It is a local call, by the program's own door, and nothing goes over the network. Read in their code:
 // https://github.com/openai/codex (0.180.0, app-server-transport and app-server-protocol) and https://github.com/anomalyco/opencode (2.7.0, `opencode api`).
+import { aside } from "./aside.ts";
 import { spawn } from "./later.ts";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 /** Looked up only when a program is asked: naming it at the top loads everything Node.js has for the web, in every run. */
 const request = (o: import("node:http").RequestOptions) => process.getBuiltinModule("node:http").request(o);
-import { homedir, tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { join, sep } from "node:path";
 import { background, processes } from "./writer.ts";
 
@@ -38,7 +39,7 @@ const codexTasks = (): Promise<Task[] | undefined> => {
     return undefined; });
 };
 /** One of OpenCode's own calls, by its own command. */
-const api = (words: string[], ms = 8000) => new Promise<any>((done) => { const p = spawn("opencode", ["api", ...words], { cwd: tmpdir(), env: { ...process.env, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "ignore"] }); let out = ""; const t = setTimeout(() => { p.kill(); done(undefined); }, ms); p.on("error", () => { clearTimeout(t); done(undefined); }); p.stdout.on("data", (d) => { out += d; }); p.on("close", (c) => { clearTimeout(t); try { done(c === 0 ? JSON.parse(out) : undefined); } catch { done(undefined); } }); });
+const api = (words: string[], ms = 8000) => new Promise<any>((done) => { const p = spawn("opencode", ["api", ...words], { cwd: aside(), env: { ...process.env, NO_COLOR: "1" }, stdio: ["ignore", "pipe", "ignore"] }); let out = ""; const t = setTimeout(() => { p.kill(); done(undefined); }, ms); p.on("error", () => { clearTimeout(t); done(undefined); }); p.stdout.on("data", (d) => { out += d; }); p.on("close", (c) => { clearTimeout(t); try { done(c === 0 ? JSON.parse(out) : undefined); } catch { done(undefined); } }); });
 const opencodeTasks = async (): Promise<Task[] | undefined> => { const l = (await api(["session.active"]))?.data; if (!l || typeof l !== "object") return undefined; const ids = Object.keys(l).slice(0, 50), all = await Promise.all(ids.map((id) => api(["session.get", "--param", `sessionID=${id}`]))); const out = all.map((x, i) => ({ id: ids[i]!, folder: x?.data?.location?.directory })); return out.every((x) => typeof x.folder === "string") ? out : undefined; };
 
 /** Hermes' gateway keeps no list that can be asked for. What Routes put in it writes down which conversations are at work, and takes each away when its turn is over. */

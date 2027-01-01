@@ -25,7 +25,7 @@ test("one sentence says what Routes is, word for word, everywhere", () => {
   for (const [where, text] of [["README", read("README.md")], ["help", help], ["skill", SKILL], ...[...site].filter(([f]) => /\.(html|md|txt)$/.test(f)).map(([f, t]) => [f, String(t)])] as [string, string][]) { assert.ok(!/Which AI your software may use|Every route to AI|comparison (?:site|tool)|<what>|Tells you which AI plans can do a job/i.test(text), where); }
 });
 test("the promise, and the three things that keep it, are the same words on GitHub, on the site and in the program", () => {
-  assert.equal(PROMISE, "More from the AI you already have."); assert.ok(page("index.html").includes(`<h1>${PROMISE}</h1>`)); for (const [where, t] of Object.entries({ README: read("README.md"), help, intro: page("docs/intro.md"), "first page, plain": page("index.md"), "llms.txt": page("llms.txt") })) assert.ok(flat(t).includes(PROMISE), where);
+  assert.equal(PROMISE, "More from the AI you already have."); assert.ok(page("index.html").includes(`<h1>${PROMISE.replace(/\.$/, "")}</h1>`)); for (const [where, t] of Object.entries({ README: read("README.md"), help, intro: page("docs/intro.md"), "first page, plain": page("index.md"), "llms.txt": page("llms.txt") })) assert.ok(flat(t).includes(PROMISE), where);
   for (const [a, b] of DOES) for (const [where, t] of Object.entries({ README: read("README.md"), "first page": page("index.html"), "first page, plain": page("index.md"), intro: page("docs/intro.md"), "how it works": page("docs/how-it-works.md") })) { const f = flat(t); assert.ok(f.includes(a) && f.includes(b), `${where}: ${a}`); }
 });
 test("the program's own screens say the promise, and no older one", () => { const app = read("src/app.ts"); assert.match(app, /tag = PROMISE/); for (const f of readdirSync(new URL("../src/", import.meta.url))) assert.doesNotMatch(read(`src/${f}`), /where each one stops/, f); });
@@ -65,6 +65,7 @@ test("the daily look keeps its memory from being built, every workflow has its l
   assert.deepEqual(JSON.parse(read("vercel.json")).git.deploymentEnabled, { main: true, "**": false }); assert.match(read("AGENTS.md"), /Batch your work/); assert.match(read("CONTRIBUTING.md"), /AGENTS\.md/); assert.equal(pkg.name, "routes.sh"); assert.equal(pkg.dependencies, undefined);
 });
 test("one version, and the pages a plug or a tool needs are really there", () => {
+  const entry = JSON.parse(read("server.json")); assert.equal(entry.name, pkg.mcpName); assert.equal(entry.version, pkg.version); assert.equal(entry.packages[0].version, pkg.version); assert.equal(entry.packages[0].identifier, pkg.name); assert.ok(entry.description.length <= 100);
   assert.equal(reg.software, pkg.version); assert.ok(page("index.html").includes(`"softwareVersion":"${pkg.version}"`)); assert.match(help, new RegExp(`^routes ${pkg.version.replaceAll(".", "\\.")}`)); assert.deepEqual(JSON.parse(page("schema/plug.json")), JSON.parse(read("schema/plug.schema.json"))); assert.deepEqual(JSON.parse(page("v2/tools.json")).tools.map((t: any) => t.id), [...OURS, ...MORE].map((p) => p.id));
   const eg = JSON.parse(/```json\n([\s\S]*?)```/.exec(read("site/docs/plug.md"))![1]!); return import("../src/plugs.ts").then(({ wrong }) => assert.deepEqual(wrong(eg), []));
 });

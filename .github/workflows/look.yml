@@ -4,18 +4,14 @@ permissions: { contents: read }
 concurrency: { group: look, cancel-in-progress: true }
 jobs:
   look:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.on.os }}
     timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { on: [{ os: ubuntu-latest, with: "@openai/codex", go: "move:claude:codex move:codex:claude" }, { os: macos-latest, with: "@openai/codex", go: "move:claude:codex move:codex:claude" }, { os: ubuntu-latest, with: "@github/copilot @xai-official/grok", go: "move:copilot:claude move:grok:claude" }] } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with: { node-version: 24 }
-      - shell: pwsh
-        timeout-minutes: 3
-        run: |
-          $env:ROUTES_HOME = "$env:TEMP\r1"
-          foreach ($a in @("--help"), @("mine","add","Claude Max"), @("mine"), @("now","--plain"), @("advice"), @("check","glm-5.4"), @("left")) { "=== routes $a"; $p = Start-Process node -ArgumentList (@("--disable-warning=ExperimentalWarning","src/cli.ts") + ($a | % { if ($_ -match " ") { "`"$_`"" } else { $_ } })) -NoNewWindow -PassThru -RedirectStandardOutput o.txt -RedirectStandardError e.txt; if (-not $p.WaitForExit(20000)) { "TOO SLOW"; $p.Kill($true) }; Get-Content o.txt -TotalCount 9; Get-Content e.txt -TotalCount 6 }
-      - shell: pwsh
-        run: |
-          Get-ChildItem test/*.test.ts | ForEach-Object -ThrottleLimit 4 -Parallel { $n = $_.Name; $o = "$env:TEMP\$n.txt"; $p = Start-Process node -ArgumentList "--test","--test-timeout=20000","--disable-warning=ExperimentalWarning","test/$n" -NoNewWindow -PassThru -RedirectStandardOutput $o -RedirectStandardError "$o.e"; $late = -not $p.WaitForExit(75000); if ($late) { $p.Kill($true) }; $ok = (Select-String -Path $o -Pattern "^\s*(✔|ok) ").Count; $no = (Select-String -Path $o -Pattern "^\s*(✖|not ok) ").Count; "FILE $n good=$ok bad=$no late=$late" }
+      - run: npm install --silent --prefix /tmp/tools @anthropic-ai/claude-code ${{ matrix.on.with }}; command -v tmux || brew install --quiet tmux
+      - shell: bash
+        run: PATH="/tmp/tools/node_modules/.bin:$PATH" node tools/real.ts ${{ matrix.on.go }} --show

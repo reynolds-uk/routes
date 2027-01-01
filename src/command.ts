@@ -23,7 +23,7 @@ import { KINDS } from "./advice.ts";
 import { forgetHistory, quiet, setQuiet } from "./history.ts";
 import { nowJob, nowLines, whoCan } from "./now.ts";
 import { named, plugs } from "./plugs.ts";
-import { act, outlook, ranked, resume, unsettled, why } from "./resume.ts";
+import { act, move, outlook, ranked, resume, unsettled, why } from "./resume.ts";
 import { agree, explain, nameOf, parse, rewrite, rulesFile, rulesFor, write as rulesText, DEFAULT, type Rules } from "./rules.ts";
 import { folder, handover, handovers, page } from "./handover.ts";
 import { newTopic, ntfy, setTelling, sound as soundAddress, tell as tellOwner, telling } from "./tell.ts";
@@ -66,9 +66,10 @@ What you have, and what you can do
 When an AI runs out
   routes connect [claude codex ...]  let the AIs on this machine say when they run out, and ask Routes for themselves
   routes resume                     go on, in another AI, with what one had to leave
+  routes move                       go on in another AI now, before anything has run out; --with codex names it
   routes open goose "Fix the tests" work in an agent that speaks the open protocol (ACP), so that Routes hears when it runs out
   routes recall "the login error"   look through what an earlier AI said and tried in this folder
-  routes work                       what happened at each handover; routes work back <number> puts the files back
+  routes work                       what happened at each handover; routes work back <number> puts the files back, routes work share makes a picture to post
   routes rules                      what happens here when one runs out, and changing it
   routes tell                       how you are told: on this computer, and on your phone
   routes rehearse                   try a handover on a small made-up job, before it matters
@@ -194,7 +195,8 @@ if (word === "mcp" && (!once || npx)) {
 } else if (word === "update") await update();
 else if (["help", "--help", "-h"].includes(word)) say(HELP);
 else if (word === "--version") say(version);
-else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "open", "resume", "tell", "rules", "work", "plug", "rehearse"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
+else if (process.platform === "win32" && ["connect", "run", "do", "open", "resume", "move", "tell", "rehearse"].includes(word)) stop(`  Moving work from one AI to another doesn't work on Windows yet, only on macOS and Linux.\n  These do work here: routes mine, routes now, routes advice, routes left, and looking up a plan or a model.`);
+else if (once && (["connect", "disconnect", "mcp", "watch", "run", "do", "open", "resume", "move", "tell", "rules", "work", "plug", "rehearse"].includes(word) || (once === "new" && word === "mine" && rest.length))) stop(`  Routes was only run once, so there is nothing for that to last in. To keep it: ${KEEP}`);
 else if (person && word === "") await screens({ at: "home" });
 else if (person && word === "mine" && !rest.length) await screens({ at: "mine" });
 else if (person && word === "connect" && !flags.has("--yes") && (!rest.length || (wanted(place(), rest).here.length && !wanted(place(), rest).odd.length))) await screens({ at: "connect", only: wanted(place(), rest).here });
@@ -236,9 +238,9 @@ else if (word === "connect" || word === "disconnect") {
   else if (rest[0]) { const live = await open(); await act(rest[0], { routes: () => live.routes, mine: await withFound(live.routes), look: { ...look, colour: false }, json: false, say, note: () => {}, file: "", dry: false, again: false }); }
 } else if (word === "open") {
   const ctx = { look, json, say, note: (s: string) => console.error(s), file: "", dry: false, again: false, ...asking() }; process.exitCode = await openAgent(process.argv.slice(3).filter((a) => !["--json", "--plain"].includes(a)), ctx as unknown as Ctx, async (id) => { const live = await open(); await live.settle(); return resume([id], { ...ctx, routes: () => live.routes, mine: await withLeft(live.routes) } as Ctx, false); });
-} else if (word === "resume") {
+} else if (word === "resume" || word === "move") {
   const live = await open(); await live.settle();
-  process.exitCode = await resume(process.argv.slice(3).filter((a) => !["--yes", "--dry", "--json", "--plain"].includes(a)), { routes: () => live.routes, mine: await withLeft(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: flags.has("--dry"), again: false, ...asking() }, flags.has("--yes"));
+  process.exitCode = await (word === "move" ? move : resume)(process.argv.slice(3).filter((a) => !["--yes", "--dry", "--json", "--plain"].includes(a)), { routes: () => live.routes, mine: await withLeft(live.routes), look, json, say, note: (s) => console.error(s), file: "", dry: flags.has("--dry"), again: false, ...asking() }, flags.has("--yes"));
 } else if (["work", "plug", "plugs", "rehearse", "doctor"].includes(word)) {
   const words = process.argv.slice(3).filter((a) => !["--yes", "--json", "--plain"].includes(a)), quick = word === "plug" || word === "plugs" || word === "work", live = quick ? undefined : await open(); await live?.settle();
   const mine_ = live ? await withFound(live.routes) : { tiers: [], met: [] }; if (word === "doctor" || word === "rehearse") await askPrograms(fileLedger(), mine_.found, ["codex"]);

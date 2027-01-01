@@ -1,4 +1,4 @@
-import "./held/use.ts";
+import { held } from "./held/use.ts";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -13,9 +13,10 @@ import { runTool, TOOLS } from "../src/tools.ts";
 import { assemble } from "../tools/build.ts";
 
 const load = (p: string) => JSON.parse(readFileSync(new URL(/^(v2|data)\//.test(p) ? `./held/${p}` : `../${p}`, import.meta.url), "utf8"));
-const registry = load("v2/registry.json") as Registry, now = () => new Date("2026-12-30T12:00:00Z");
+// The kept facts, with the clock at the day they are taken to have been read: see held/use.ts.
+const registry = JSON.parse(held) as Registry, TODAY = Date.parse(registry.built), now = () => new Date(TODAY + 12 * 36e5), TOMORROW = new Date(TODAY + 864e5).toISOString().slice(0, 10), OVER = new Date(TODAY + 2 * 864e5).toISOString().slice(0, 10), FIXED = load("v2/registry.json") as Registry;
 const home = () => mkdtemp(join(tmpdir(), "routes-"));
-const next = (f: (r: Registry) => void, built = "2026-12-31") => { const r = structuredClone(registry); r.built = built; f(r); return JSON.stringify(r); };
+const next = (f: (r: Registry) => void, built = TOMORROW) => { const r = structuredClone(registry); r.built = built; f(r); return JSON.stringify(r); };
 const serve = (files: Record<string, string | undefined>) => (async (u: string) => files[u] === undefined ? new Response("", { status: 404 }) : new Response(files[u])) as unknown as typeof fetch;
 const A = "https://example.test/registry.json", off = async () => open({ home: await home(), address: false, now });
 const ask = async (method: string, params: object = {}, id: unknown = 1) => (await answer({ jsonrpc: "2.0", id, method, params }, await off(), "t")) as any;
@@ -27,6 +28,10 @@ test("a refresh moves the engine on; the next start uses the new copy", async ()
   const l = await open({ home: h, address: A, get, now }); assert.equal(l.routes.model("glm-6"), undefined);
   assert.equal((await l.refresh()).state, "new"); assert.equal(l.routes.model("glm-6"), "zhipuai/glm-6");
   assert.equal((await open({ home: h, address: false, now })).routes.model("glm-6"), "zhipuai/glm-6");
+});
+test("after an update, a copy fetched the same day by the older version doesn't win over the one that came with the newer", async () => {
+  const at = async (software: string) => { const h = await home(), old = next((r) => { r.software = software; r.carriers["zhipuai/glm-6"] = 1; }, registry.built); await (await open({ home: h, address: A, get: serve({ [A]: old }), now })).refresh(true); const l = await open({ home: h, address: A, get: serve({}), now }); await l.settle(); await l.refresh(); return l.routes.model("glm-6"); };
+  assert.equal(await at("0.0.1"), undefined); assert.equal(await at(registry.software!), "zhipuai/glm-6"); assert.equal(await at("99.0.0"), "zhipuai/glm-6");
 });
 test("fields this version has never heard of are let through; a changed meaning is not", async () => {
   const good = serve({ [A]: next((r) => { (r as any).extra = 1; (r.plans[0] as any).new_field = { a: 1 }; }) }), bad = serve({ [A]: next((r) => { (r as any).version = 3; }) });
@@ -40,15 +45,15 @@ test("with a key set, only a registry signed by it is taken", async () => {
   assert.match((await run({ [A]: body.replace("In order", "In  order"), [`${A}.sig`]: sig })).why!, /signature is wrong/);
 });
 test("rolling back returns to the copy before, and does not take the bad one again", async () => {
-  const h = await home(), one = next(() => {}, "2026-12-30"), two = next((r) => { r.plans[0]!.tiers[0]!.price.amount = 999; }), three = next(() => {}, "2027-01-01"), files: Record<string, string> = { [A]: one };
+  const h = await home(), one = next(() => {}, registry.built), two = next((r) => { r.plans[0]!.tiers[0]!.price.amount = 999; }), three = next(() => {}, OVER), files: Record<string, string> = { [A]: one };
   const l = await open({ home: h, address: A, get: serve(files), now }); await l.refresh(true); files[A] = two; await l.refresh(true); assert.equal(l.routes.registry.plans[0]!.tiers[0]!.price.amount, 999);
   assert.equal(await l.rollback(), true); assert.notEqual(l.routes.registry.plans[0]!.tiers[0]!.price.amount, 999);
-  assert.match((await l.refresh(true)).why!, /rolled back/); files[A] = three; assert.equal((await l.refresh(true)).registry!.built, "2027-01-01");
+  assert.match((await l.refresh(true)).why!, /rolled back/); files[A] = three; assert.equal((await l.refresh(true)).registry!.built, OVER);
 });
 test("changes are kept inside the registry, dated, and leave after about 90 days", () => {
   const x = { plans: registry.plans.map((p) => load(`data/plans/${p.id}.json`)), up: load("data/upstream.json"), needs: load("data/needs.json") };
   x.plans.find((p) => p.id === "opencode-go").tiers[0].price.amount = 12;
-  const a = assemble(x.plans, x.up, x.needs, {}, "2027-01-02", registry).registry; const was = registry.changes.length; assert.deepEqual(a.changes.filter((c) => c.day === "2027-01-02").map((c) => [c.day, c.id, c.kind, c.before, c.after]), [["2027-01-02", "opencode-go", "price", 10, 12]]);
+  const a = assemble(x.plans, x.up, x.needs, {}, "2027-01-02", FIXED).registry; const was = FIXED.changes.length; assert.deepEqual(a.changes.filter((c) => c.day === "2027-01-02").map((c) => [c.day, c.id, c.kind, c.before, c.after]), [["2027-01-02", "opencode-go", "price", 10, 12]]);
   assert.equal(assemble(x.plans, x.up, x.needs, {}, "2027-01-03", a).registry.changes.length, was + 1); assert.equal(assemble(x.plans, x.up, x.needs, {}, "2027-06-01", a).registry.changes.length, 0);
 });
 test("both eras of the protocol open, list the same tools, and mark them read-only", async () => {

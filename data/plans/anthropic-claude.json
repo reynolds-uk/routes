@@ -141,7 +141,7 @@
       "is": "not_said",
       "text": "Anthropic's own 'claude -p' and Agent SDK draw on the plan when the person is signed in. Limits assume ordinary, individual use.",
       "source": "https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan",
-      "read": "2026-12-30"
+      "read": "2027-01-01"
     },
     "business": {
       "is": "not_said",
@@ -195,7 +195,7 @@
           "is": "limited",
           "text": "Anthropic's own 'claude -p' and Agent SDK draw on the plan when the person is signed in. Limits assume ordinary, individual use.",
           "source": "https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan",
-          "read": "2026-12-30",
+          "read": "2027-01-01",
           "needs": [
             "use:ordinary-individual"
           ]
