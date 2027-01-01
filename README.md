@@ -213,12 +213,12 @@ await live.carry(job, (way) => myOwnCall(way));   // carries your own calls on: 
 
 ## How it stays true
 
-Every page a fact came from is looked at once a day, [in the open](https://github.com/reynolds-uk/routes/actions/workflows/keep.yml). If its lines about money, terms or access have changed, the facts resting on it turn `uncertain` until somebody reads it again. A rule or an address is never changed by itself, and a price only from an open project, marked as theirs. [How it runs](ops/README.md), and [how it's kept](https://routes.sh/docs/about/).
+Every page a fact came from is looked at once a day, [in the open](https://github.com/reynolds-uk/routes/actions/workflows/keep.yml). If its lines about money, terms or access have changed, the facts resting on it turn `uncertain` until somebody reads it again. A rule or an address is never changed by itself, and a price only from an open project, marked as theirs. [How it runs](ops/README.md), and [where the facts come from](https://routes.sh/docs/registry/).
 
 **What waits to be read is [listed here](https://github.com/reynolds-uk/routes/issues?q=is%3Aopen+label%3Ato-read).** Reading one page and saying what it says now is the most useful thing anybody can do. [How to put something right](CONTRIBUTING.md).
 
-## Licence, and the name
+## Licence
 
 Created by [David Reynolds](https://github.com/reynolds-uk). The software is [Apache 2.0](LICENSE). The facts are [CC BY 4.0](LICENSE-DATA.md): use them for anything, and say they came from Routes. Some came from other open projects and [keep their own terms](THIRD-PARTY.md). No company listed has approved or paid for this.
 
-The code is yours to use and to sell what you build with it. The name says who made it: a changed version needs [a name of its own](https://routes.sh/docs/name/).
+You can use it, change it and sell what you build with it. If you pass on a changed version, give it a name of its own. [The licence in plain words](https://routes.sh/docs/licence/).

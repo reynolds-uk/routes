@@ -1,6 +1,6 @@
 # GitHub Copilot
 
-You need [Routes on your machine](/docs/quickstart/) and GitHub Copilot.
+Connect GitHub Copilot to Routes, and its work can go on in another AI when it hits a limit. It can take work over from others too. You need [Routes on your machine](/docs/quickstart/) and GitHub Copilot.
 
 ## Add it
 
@@ -22,15 +22,15 @@ Copilot is asked how much of the month is left, by the call its makers publish, 
 
 **Ready:** adding Routes, handing work on when Copilot runs out, and taking work over. **Beta:** what is left.
 
-## See it answer
+## Ask it something
 
-Start GitHub Copilot again and ask something real. Don't name Routes:
+Once it's connected, GitHub Copilot can also look up what your plans allow. Start it again and ask something real. Don't name Routes:
 
 ```text
 I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GLM 5.4 without spending more?
 ```
 
-**The proof is a Routes tool in the activity,** and an answer with sources and days.
+You should see a Routes tool being used, and an answer with sources and days. An answer in general words didn't come from Routes.
 
 ## Take it out
 

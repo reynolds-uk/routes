@@ -1,10 +1,14 @@
-# Registry and updates
+# Where the facts come from
 
-The software and the facts are separate. New prices, rules and models arrive as data, and nothing needs installing again.
+Routes has to know what each AI plan costs and allows. This page says where that comes from, how it is kept up to date, and how far to trust it. All of it is one file, called the registry. It is separate from the software, so new prices and rules arrive without installing anything again.
 
-## Where it comes from
+## Who says so
 
-Each fact was read on a company's own page, or says that it wasn't. It carries the address and the day. Model names, and who carries them, come from [models.dev](https://models.dev). So do the [prices by use](/docs/pay-by-use/), in a file of their own: [/v2/credits.json](/v2/credits.json).
+- **What a plan allows** is read on the company's own page, and kept with the address and the day.
+- **Not said** means that the company's pages don't answer. **Not checked** means that nobody has looked yet. Neither counts as a yes.
+- **Second-hand** means that it came from somebody else's list. A rule known only that way never counts as a yes.
+
+Model names, and who carries them, come from [models.dev](https://models.dev). So do the [prices by use](/docs/pay-by-use/), in a file of their own: [/v2/credits.json](/v2/credits.json).
 
 **Routes isn't the authority on prices.** What a plan costs a month comes, for most plans here, from two open projects that keep such prices: [coding-plans](https://github.com/aetw-labs/coding-plans) and [ai-subscription-catalog](https://github.com/asecond001/ai-subscription-catalog). Each is marked second-hand, with the project and the day. The rest, which neither of them has, are read by us. The company's own page has the last word.
 
@@ -44,6 +48,8 @@ If no line about money, terms or access has changed on a page since we read it, 
 | Looks in [models.dev](https://models.dev) for models that came or went, and for plans we don't hold | Lists them for somebody to read |
 
 What it does alone can make an answer more careful, add a company's own date, or bring in a price that is marked second-hand. **Anything else takes somebody reading the page:** a change comes with the address and words that are on the page now, and every change is kept in the open history.
+
+**The honest limit:** a program can see that a page has changed, and can't be trusted to say what the change means. That takes a reader, and there aren't many. If nobody reads, answers turn uncertain. They don't go on as if all were well.
 
 The work it does each day is public: [see it run](https://github.com/reynolds-uk/routes/actions). What waits for a reader is [listed there too](https://github.com/reynolds-uk/routes/issues?q=label%3Ato-read).
 

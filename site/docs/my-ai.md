@@ -1,6 +1,6 @@
-# My AI
+# Using My AI
 
-What you have, and what you can do with it: your plans and what you pay for by use, their cost, what each allows, which models you pay for twice, and what is ending. One answer, in three places, and the same in each.
+My AI shows what you pay for and what you can do with it: the cost, what each plan allows, which models you pay for twice, and what is ending. You can get the same answer in three places.
 
 | Where | How |
 |---|---|
@@ -20,7 +20,7 @@ What you have, and what you can do with it: your plans and what you pay for by u
 
 Each answer names the plan, gives the company's own words where they matter, and links the page they were read on.
 
-## Four things that are not the same
+## Allowed, signed in, left and ready
 
 | | Who says so |
 |---|---|

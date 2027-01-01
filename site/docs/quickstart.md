@@ -1,6 +1,6 @@
 # Quickstart
 
-Say this to your AI, and it does the rest: **"Set up routes.sh for me, so that my work goes on when you run out."** It asks before it changes anything. Or do it yourself, below.
+Three steps: install it, connect your AI tools, and try it. Or say this to your AI, and it does them for you: **"Set up routes.sh for me, so that my work goes on when you run out."** It asks before it changes anything.
 
 ## 1. Install it
 
@@ -8,11 +8,33 @@ Say this to your AI, and it does the rest: **"Set up routes.sh for me, so that m
 curl -fsSL https://routes.sh/install | sh
 ```
 
-It opens by itself the first time, and offers to set itself up in two steps: what you pay for, and which of your AIs may ask. Skip either if you like. After that, type `routes`.
+You need a Mac or Linux, with Node.js 22.18 or later. There is no account to make, and it doesn't use sudo. It opens by itself the first time and offers to set itself up. Skip that if you like.
 
-It needs Node.js 22.18 or later, on macOS or Linux. **On Windows, moving work between AIs doesn't work yet.** Asking does, without installing anything: `npx routes.sh mine add "Claude Max"`, then `npx routes.sh mine` and `npx routes.sh advice`. It uses no sudo, and puts everything in `~/.routes` with one command in `~/.local/bin`. [Read the script](/install) first if you like: it's short.
+Everything goes in `~/.routes`, with one command in `~/.local/bin`. [Read the script](/install) first if you want to: it's short.
 
-## 2. See what you have
+## 2. Connect your AI tools
+
+```sh by-hand
+routes connect
+```
+
+It finds Claude Code, OpenCode, Codex, GitHub Copilot, Grok Build (which was Cursor), Hermes and Gemini CLI, and lets you pick. You see every change before it is made. All but Gemini CLI can then tell Routes when they run out.
+
+Then start your AI again. In Codex, also type `/hooks` once and trust what Routes added.
+
+## 3. Try it on a made-up job
+
+```sh by-hand
+routes rehearse
+```
+
+It makes up a small half-done job, and moves it to your real next AI. You see each step, and whether the job was finished. It uses a little of that AI's plan.
+
+**That's it.** From now on, when one of them runs out, Routes asks whether another may carry on. Something not right? `routes doctor` says what is ready here, and changes nothing.
+
+The rest of this page is for when you want more.
+
+## See what you have
 
 ```sh
 routes mine
@@ -20,28 +42,7 @@ routes mine
 
 Tick what you pay for with the space bar. Plans that Claude Code, Codex or OpenCode say you're signed in to are marked, and the first time, Claude's size is ticked for you. Check it: Claude Code takes the size down when you sign in, so it can be old if you have changed plan since. Then you see [what each lets you do](/docs/my-ai/), what is left, and what you pay for twice. It stays in one file on your machine, and your AI needn't ask you.
 
-## 3. Connect your AIs
-
-To install and connect in one go, [tick your tools](/connect/) and copy the line it makes.
-
-```sh by-hand
-routes connect
-```
-
-It finds Claude Code, OpenCode, Codex, GitHub Copilot, Grok Build (which was Cursor), Hermes and Gemini CLI, lets you pick, shows every change, and makes none until you say so. All but Gemini CLI also tell Routes when they run out. In Codex, type `/hooks` once and trust it. `routes disconnect` takes it out again.
-
-Start your AI again. From now on it can ask for itself: before a job, at a limit, and when a model is on its way out.
-
-## 4. Rehearse it
-
-```sh by-hand
-routes doctor
-routes rehearse
-```
-
-The first says what is ready here, and changes nothing. The second makes up a small half-done job, with a stand-in for the AI that ran out, and moves it to your real next AI. You see each step, and a check at the end says whether the job was finished. It uses a little of that AI's plan.
-
-## 5. Say what should happen
+## Say what should happen
 
 ```sh by-hand
 routes tell test
@@ -50,7 +51,7 @@ routes rules new
 
 The first shows how you are told. The second asks a few questions, and writes your rules down: tell me, ask me, or go on by itself, and with what. [When an AI runs out](/docs/when-it-runs-out/) has the rest.
 
-## 6. Let a job carry itself on
+## Let a job carry itself on
 
 ```sh by-hand
 routes demo
@@ -59,7 +60,7 @@ routes do "Say in one line what this folder is for" --models glm-5.4,claude-opus
 
 The first shows it with made-up limits, and asks no AI. The second runs on a plan you already pay for, and asks once for what it can't know. [Leave a job to Routes](/docs/carry-on/) says what moves it, and what stops it.
 
-## 7. Ask it something
+## Ask about a model
 
 ```sh
 routes glm-5.4
@@ -79,6 +80,14 @@ It also knows plans, and families of models: `routes "OpenCode Go"`, `routes cla
 
 Only want one answer, with nothing installed? `curl -fsSL https://routes.sh/try | sh -s -- glm-5.4 overnight`, or with npm, `npx routes.sh glm-5.4 overnight`
 
-## No AI, only a script?
+## Use it in a script
 
 `routes check` reads a list of jobs and fails if one can't run. See [the command line](/docs/cli/).
+
+## On Windows
+
+Moving work between AIs doesn't work on Windows yet. Asking does, without installing anything: `npx routes.sh mine add "Claude Max"`, then `npx routes.sh mine` and `npx routes.sh advice`.
+
+## Take it out again
+
+`routes disconnect` takes Routes out of your AI tools. [The command line](/docs/cli/#take-it-all-away) has the line that removes the rest.

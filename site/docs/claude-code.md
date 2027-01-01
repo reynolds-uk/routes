@@ -1,6 +1,6 @@
 # Claude Code
 
-You need [Routes on your machine](/docs/quickstart/) and Claude Code.
+Connect Claude Code to Routes, and its work can go on in another AI when it hits a limit. It can take work over from others too. You need [Routes on your machine](/docs/quickstart/) and Claude Code.
 
 ## Add it
 
@@ -14,29 +14,23 @@ It shows what it will do and asks first. It does three things: adds Routes with 
 claude mcp add --scope user routes -- "$HOME/.local/bin/routes" mcp
 ```
 
-## See it answer
+## When it runs out
 
-Start Claude Code again and ask something real. Don't name Routes:
+Routes hears it, asks you, and can carry the work on in Codex, OpenCode or on credit: [When an AI runs out](/docs/when-it-runs-out/). The line at the foot of Claude Code shows what is left, unless you have a line of your own: that stays. `routes left` and `routes now` ask Claude Code itself, which also says whether usage credits are on.
+
+## Ask it something
+
+Once it's connected, Claude Code can also look up what your plans allow. Start it again and ask something real. Don't name Routes:
 
 ```text
 I pay for OpenCode Go Plus and I've hit my limit. What else can carry on with GLM 5.4 without spending more?
 ```
 
-**The proof is a Routes tool in the activity,** and an answer with sources and days. An answer in general words didn't come from Routes. `claude mcp list` only shows that it's set up.
+You should see a Routes tool being used, and an answer with sources and days. An answer in general words didn't come from Routes, and `claude mcp list` only shows that it's set up.
 
-## Three different things
-
-| | How you know |
-|---|---|
-| It's set up | It's in the list |
-| It answers | You saw a Routes tool used |
-| A plan works | You connected the plan yourself, and it answered a test. Routes can't tell you this |
+## What is ready
 
 **Ready:** Claude Code asks Routes by itself, hands work on, and takes work over. If it asks whether you trust the folder, that is your choice.
-
-## When a plan runs out
-
-Routes hears it, tells you, and can carry the work on in Codex, OpenCode or on credit: [When an AI runs out](/docs/when-it-runs-out/). The line at the foot of Claude Code shows what is left, unless you have a line of your own: that stays. `routes left` and `routes now` ask Claude Code itself, which also says whether usage credits are on.
 
 ## Take it out
 

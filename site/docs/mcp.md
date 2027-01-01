@@ -1,4 +1,4 @@
-# Other AI programs
+# Any other AI program
 
 Routes speaks the Model Context Protocol (MCP), over the program's own input and output. Any AI program that can start a local MCP server can use it.
 

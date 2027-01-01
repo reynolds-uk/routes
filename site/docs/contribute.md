@@ -26,6 +26,8 @@ routes proof --share
 
 You see every letter first, and nothing goes until you press Submit on GitHub. No jobs run? [Tell us in your own words](https://github.com/reynolds-uk/routes/issues/new?template=tried.yml): which plan, which program, whether it answered, and what happened at the limit.
 
+Only totals are shown here, as what people report and not as our own word: [all of them](/v2/reports.json).
+
 ## Change it yourself
 
 Each plan is one file in `data/plans`. You need Node.js 22.18 or later, and nothing else.

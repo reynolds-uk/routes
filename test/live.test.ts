@@ -15,7 +15,7 @@ test("the registry on disk is what the data builds, and passes the schema", () =
   assert.deepEqual(x.problems, []); assert.deepEqual({ ...x.registry, changes: registry.changes }, registry); assert.deepEqual(check(registry, load("schema/registry.schema.json")), []);
 });
 test("the facts say what they may be used for, wherever they go", () => {
-  assert.match(registry.note, /CC BY 4\.0/); for (const f of ["LICENSE-DATA.md", "NOTICE", "README.md", "THIRD-PARTY.md", "CONTRIBUTING.md", "site/docs/registry.md", "site/docs/about.md"]) assert.match(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /CC BY 4\.0|Attribution 4\.0/, f);
+  assert.match(registry.note, /CC BY 4\.0/); for (const f of ["LICENSE-DATA.md", "NOTICE", "README.md", "THIRD-PARTY.md", "CONTRIBUTING.md", "site/docs/registry.md", "site/docs/licence.md"]) assert.match(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /CC BY 4\.0|Attribution 4\.0/, f);
 });
 test("every plan held has its own colour", () => assert.deepEqual(Object.keys(COLOURS).sort(), registry.plans.map((p) => p.id).sort()));
 test("every model and plan held can be asked about on the day it was built, and three months on", () => {

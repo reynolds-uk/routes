@@ -4,7 +4,7 @@
 
 <does>
 
-The last two need no terminal: [tick what you pay for](/my-ai/), in your browser.
+The last two need no terminal: [tick what you pay for](/my-ai/), in your browser. To set up the first, [there are three steps](/docs/quickstart/).
 
 ## See work go on
 
@@ -30,10 +30,10 @@ This page runs the real engine in your browser. What you choose stays on this pa
 
 ## Choose where to start
 
-- **I want to know what I can do with what I pay for.** [My AI](/my-ai/), or [how it works](/docs/my-ai/).
+- **I want to know what I can do with what I pay for.** [My AI](/my-ai/), and [what it shows](/docs/my-ai/).
 - **My AI runs out in the middle of things.** [Go on in another](/docs/when-it-runs-out/), and see [what is protected](/docs/protection/).
 - **I build or use another AI tool.** [Plug it in](/docs/plug/).
-- **I use a coding agent.** [One line installs it, one more connects it](/docs/quickstart/), and it asks for itself.
+- **I use a coding agent.** [Three steps](/docs/quickstart/), and it can ask Routes for itself.
 - **I live in a terminal.** [The command line](/docs/cli/).
 - **I'm building software.** [Check before every job](/docs/keep-checking/) shows an app that asks before every job.
 - **I want a job to go on by itself.** [Leave a job to Routes](/docs/carry-on/).

@@ -1,6 +1,6 @@
 # Your live page
 
-All of it on one page, in your own browser, while you work: who is at work, who is next, what is left, what is worth knowing, and what happened.
+Routes can show you everything on one page in your own browser, while you work: which AI is at work, which is next, what is left of each plan, and what happened lately. It is for when you'd sooner look than type.
 
 ```sh by-hand
 routes page

@@ -92,6 +92,9 @@
     }
   ],
   "redirects": [
+    { "source": "/docs/name/", "destination": "/docs/licence/", "permanent": true },
+    { "source": "/docs/name", "destination": "/docs/licence/", "permanent": true },
+    { "source": "/docs/name.md", "destination": "/docs/licence.md", "permanent": true },
     { "source": "/docs/start_here/", "destination": "/docs/my_ai/", "permanent": true },
     { "source": "/docs/start_here", "destination": "/docs/my_ai/", "permanent": true },
     { "source": "/docs/start_here.md", "destination": "/docs/my_ai.md", "permanent": true },

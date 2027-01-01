@@ -90,6 +90,8 @@ test("an AI that opens any page gets it as plain words, and routes.sh/ with a mo
   for (const q of [ai, curl]) for (const [a, b] of [["/", "/index.md"], ["/plans/", "/plans.md"], ["/models/glm-5.4/", "/models/glm-5.4.md"], ["/models/glm-5.4", "/models/glm-5.4.md"], ["/docs/", "/docs/intro.md"], ["/docs/check_use/", "/docs/check_use.md"], ["/glm-5.4", "/models/glm-5.4.md"], ["/claude-opus-4-5", "/models/claude-opus-4-5.md"], ["/rules/", "/rules.md"], ["/rules/unattended/", "/rules/unattended.md"], ["/rules/own-software", "/rules/own-software.md"], ["/ending", "/ending.md"], ["/compare/", "/compare.md"]]) { assert.equal(go(a!, q), b, a); assert.ok(files.has(b!.slice(1)), b); }
   for (const p of ["/install", "/try", "/get/routes.tgz", "/v2/registry.json", "/models/glm-5.4.md", "/docs/check_use.md", "/index.md", "/llms.txt"]) { for (const q of [ai, curl, person]) assert.equal(go(p, q), p, p); }
   for (const p of ["/", "/plans/", "/docs/", "/models/glm-5.4/", "/rules/unattended/", "/ending/"]) assert.equal(go(p, person), p); assert.equal(go("/glm-5.4", person), "/models/glm-5.4/index.html"); assert.ok(files.has("models/glm-5.4/index.html"));
+  // An address we gave up leads on, for whoever kept the link: NOTICE has it in every copy already installed.
+  for (const p of ["/docs/name", "/docs/name/"]) assert.equal(go(p, person), "/docs/licence/"); assert.equal(go("/docs/name.md", ai), "/docs/licence.md"); assert.ok(files.has("docs/licence/index.html") && files.has("docs/licence.md") && !files.has("docs/name.md"));
 });
 test("the first page tells an AI how to ask, how to keep it, and what a yes is", () => { const s = String(files.get("index.md")); for (const w of ["routes.sh/try | sh -s -- glm-5.4", "routes.sh/install | sh", "routes connect", "routes mine add", "Only \"Ready\" means go", "never put one in a command"]) assert.ok(s.includes(w), w); assert.ok(String(files.get("llms.txt")).startsWith(s.slice(0, 400))); assert.match(String(files.get("index.html")), /Say this to Claude Code, Codex, Copilot or whichever you use/); });
 test("the first page shows work going on, and every case on it is the engine's own", () => {
@@ -97,8 +99,8 @@ test("the first page shows work going on, and every case on it is the engine's o
   // The question on it is the one that Routes puts, word for word.
   const puts = readFileSync(new URL("../src/resume.ts", import.meta.url), "utf8"); for (const w of ["is closed first, so that two AIs don't change the same files, and the files are copied so that you can go back.", "Go on with ", "has run out", "Go on\""]) assert.ok(puts.includes(w), w); for (const w of ["Claude Code is closed first, so that two AIs don't change the same files, and the files are copied so that you can go back.", "Go on with Codex?", "Claude Code has run out.", "<span>Not now</span><span>Go on</span>"]) assert.ok(h.includes(w), w);
   for (const w of ["https://routes.sh/install | sh", "routes rehearse", "Set up routes.sh for me"]) assert.ok(h.includes(w), w);
-  const said = [...String(files.get("look-up/index.html")).matchAll(/<pre tabindex="0">(\{[\s\S]*?)<\/pre>/g)].map((m) => JSON.parse(m[1]!.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"))); assert.equal(said.length, 4);
-  const r = new Routes(registry); for (const x of said) assert.equal(runTool(r, "check_use", x.arguments).result.answer, x.answer); assert.match(String(files.get("style.css")), /html:not\(\.js\) \[role=tabpanel\]\[hidden\]/);
+  // Plans and models is for looking things up. What an agent sends and gets back is in the guides.
+  assert.doesNotMatch(String(files.get("look-up/index.html")), /check_use|"arguments"/); assert.match(String(files.get("style.css")), /html:not\(\.js\) \[role=tabpanel\]\[hidden\]/);
 });
 test("every script a page loads is on the site, and so is everything those load", () => {
   let n = 0; for (const [f, b] of files) if (f.endsWith(".js")) for (const [, w] of String(b).matchAll(/(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+|\/[^"]+)"/g)) { n++; const to = new URL(w!, `https://x.test/${f}`).pathname.slice(1); assert.ok(files.has(to), `${f} loads ${to}`); }
@@ -132,5 +134,5 @@ test("an agent finds the skill, unchanged, and every list it is sent to", () => 
 });
 test("the speed that is told is worked out from the samples that are kept", async () => { const { kept, wrongIn } = await import("../tools/speed.ts"), s = kept(); assert.deepEqual(wrongIn(s), []); assert.ok(s.rows.length >= 6); assert.ok(wrongIn({ ...s, rows: [{ ...s.rows[0]!, middle: 0.01 }] }).length); assert.match(String(files.get("docs/speed.md")), /thousandths of a second/); });
 test("the site can still be built when nobody has read a page again for months, and says that its example goes by what was last read", () => {
-  const site = build(registry, false, new Date(Date.now() + 120 * 864e5)); assert.match(String(site.get("index.html")), /Know what you can do/); assert.match(String(site.get("look-up/index.html")), /goes by each fact as it was last read/);
+  const site = build(registry, false, new Date(Date.now() + 120 * 864e5)); assert.match(String(site.get("index.html")), /Know what you can do/); assert.match(String(site.get("look-up/index.html")), /Every answer says where it was read/);
 });

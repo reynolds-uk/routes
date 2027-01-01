@@ -91,7 +91,7 @@ Jobs of one sort can share what they learn: give them the same `kind`.
 
 A `routes.json` can run commands, as a `package.json` can. Read one that somebody else wrote before you run it.
 
-## What it can drive
+## Which programs it can use
 
 Jobs that carry themselves on are in **beta** with all three.
 

@@ -1,6 +1,6 @@
 # How your files are protected
 
-Moving work is the easy part. The danger is in what can be lost on the way: two AIs changing the same file, or half a day's work overwritten. So these are looked up each time, not supposed.
+Moving work is the easy part. The danger is in what can be lost on the way: two AIs changing the same file, or half a day's work overwritten. So Routes checks these things each time, before another AI starts.
 
 ## One AI at a time
 
@@ -44,7 +44,7 @@ The record holds the names of programs and the folder, times, counts, the names 
 
 **Looking back** reads the first program's own record of the talk, where that program keeps it. Routes makes no copy of it. An AI only gets it in the same folder, and only for work that you let it carry on. Keys are blanked, as far as they can be recognised.
 
-## Show one
+## Share a picture of a handover
 
 ```sh by-hand
 routes work share

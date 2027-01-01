@@ -4,9 +4,9 @@
 
 <does>
 
-The last two are [My AI](/docs/my-ai/). The rest of this page is the first. An AI hits its limit, and the next one you allow carries its job on. You say yes each time, or you write down beforehand that it may.
+This page is about the first. The other two are in [Using My AI](/docs/my-ai/).
 
-Routes is a neutral layer between the AIs you already use. It isn't an AI, and it belongs to none of the companies that make them.
+Routes isn't an AI, and it belongs to none of the companies that make them. It sits between the ones you already use.
 
 ## One handover, step by step
 
@@ -24,16 +24,6 @@ Try all of it on a small made-up job, before it matters:
 ```sh by-hand
 routes rehearse
 ```
-
-## The five things behind it
-
-| It | That means |
-|---|---|
-| **Watches** | Knows when an AI is running out, and what else you have |
-| **Carries on** | Moves unfinished work to the next one |
-| **Protects** | Copies the files first, and lets one AI at a time change them |
-| **Obeys** | Keeps to your written rules, then to what each company allows. If it isn't sure, it stops |
-| **Proves** | Runs your own check, keeps the record, and learns which AI does your work best |
 
 ## Who goes on next
 

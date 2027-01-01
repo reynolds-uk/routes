@@ -1,5 +1,5 @@
-// The first page. It shows one thing happening, as it looks: an AI runs out, Routes asks, and another carries on. And the picture of one job, which the look-up page shows:
-// it is the engine's own answer, worked out when the page is built. If the engine stops agreeing with the words beside it, the build stops.
+// The first page. It shows one thing happening, as it looks: an AI runs out, Routes asks, and another carries on. What it shows of plans is
+// the engine's own answer, worked out when the page is built. If the engine stops agreeing with the words beside it, the build stops.
 import type { Plan, Routes } from "../src/index.ts";
 import { runTool } from "../src/tools.ts";
 import { asLastRead } from "../src/run.ts";
@@ -9,21 +9,6 @@ import { day, esc } from "../site/view.js";
 import { count, kept } from "./carry.ts";
 import { DRIVEN, KNOWN, STATUS } from "./works.ts";
 
-const JOB = { model: "glm-5.4", application: "opencode", unattended: false, business: false, no_extra_spend: true, owned_tiers: ["OpenCode Go Plus"], only_owned: true }, DONE = ["set:opencode-use-balance-off", "connected:opencode-go/opencode"];
-/** What each case must come out as, so that the words can't drift from the engine. */
-const CASES: { label: string; args: object; head: string; say: string; is: (x: any) => boolean }[] = [
-  { label: "Asked for the first time", args: JOB, head: "Allowed, once two things are settled", say: "Check that spending past the plan is switched off, and that OpenCode is signed in. Routes says where each setting is.", is: (x) => x.routes.length > 0 && x.routes.every((r: any) => r.status === "requires_configuration") },
-  { label: "Both are done", args: { ...JOB, conditions_met: DONE }, head: "Ready, in OpenCode", say: "The rules, the setting, the plan and the connection are all known to be right. Only then does Routes say ready.", is: (x) => x.routes.filter((r: any) => r.status === "ready").map((r: any) => r.route).join() === "opencode-go/opencode" },
-  { label: "Nobody is there", args: { ...JOB, unattended: true, conditions_met: DONE }, head: "Not certain", say: "OpenCode's pages don't say whether the plan may run with nobody there. Silence is never counted as a yes. Going on is your decision.", is: (x) => x.routes.length > 0 && x.routes.every((r: any) => r.status === "uncertain" && r.not_certain.some((n: any) => n.about === "unattended" && n.why === "not_said")) },
-  { label: "The plan has run out", args: { ...JOB, conditions_met: DONE, used_up: ["OpenCode Go Plus"] }, head: "Nothing left on this plan", say: "A second key to the same plan wouldn't help. Routes looks at your other plans, says when this one opens, or carries the work on.", is: (x) => x.routes.length === 0 && x.ruled_out.some((r: any) => r.because.some((b: any) => b.why === "used_up")) },
-];
-const LINE: Record<string, string> = { ready: "ready", requires_configuration: "settle", uncertain: "unsure", incompatible: "no" }, WORD: Record<string, string> = { ready: "Ready", requires_configuration: "Two things to settle", uncertain: "Not said", incompatible: "Nothing left" };
-export function cases(live: Routes): string {
-  const r = asLastRead(live);
-  const all = CASES.map((c) => { const x = runTool(r, "check_use", c.args as any).result as any; if (!c.is(x)) throw new Error(`The first page says "${c.head}" for "${c.label}", and the engine no longer does.`); return { ...c, x }; });
-  const ways = (x: any) => [...x.routes.map((y: any) => ({ route: y.route, name: y.name, status: y.status })), ...x.ruled_out.map((y: any) => ({ route: y.route, name: y.name, status: "incompatible" }))].sort((a: any, b: any) => Number(b.route.endsWith("/opencode")) - Number(a.route.endsWith("/opencode")));
-  return `<div class="cases"><div class="tabs" role="tablist" aria-label="The case" aria-orientation="vertical">${all.map((c, i) => `<button type="button" role="tab" id="case-${i}" aria-controls="told-${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${c.label}</button>`).join("")}</div>${all.map((c, i) => `<div role="tabpanel" id="told-${i}" aria-labelledby="case-${i}"${i ? " hidden" : ""}><h3>${c.head}</h3><p>${esc(c.say)}</p><ul class="ways">${ways(c.x).map((w: any) => { const status = i === 1 && w.status === "requires_configuration" ? "One thing to settle" : WORD[w.status]; return `<li class="${LINE[w.status]}"><span>${esc(w.name.split(": ").at(-1)!)}</span><i aria-hidden="true"></i><em>${status}</em></li>`; }).join("")}</ul><details><summary>The question and the answer, as your AI sees them</summary><pre tabindex="0">${esc(JSON.stringify({ tool: "check_use", arguments: c.args, answer: c.x.answer, routes: c.x.routes.map((y: any) => ({ route: y.route, status: y.status, may_spend_more: y.may_spend_more })), ...(c.x.ruled_out.length ? { ruled_out: c.x.ruled_out.map((y: any) => ({ route: y.route, because: y.because[0].say })) } : {}) }, null, 2))}</pre></details></div>`).join("")}</div>`;
-}
 /** Four facts as they are held, a yes, a no and a silence among them. */
 export function facts(r: Routes, nameOf: (p: Plan) => string): string {
   const p = (id: string) => r.registry.plans.find((x) => x.id === id)!, rule = (f: any) => ({ yes: "Yes", no: "No", limited: "With conditions", not_said: "Not said" } as Record<string, string>)[f.is] ?? "Not checked", site = (u: string) => new URL(u).hostname.replace(/^www\./, "");
@@ -61,7 +46,7 @@ const STEPS: [string, string, string][] = [
 /** What somebody wants to know before they let a thing like this near their work. */
 const ASKED: [string, string][] = [
   ["Will it do anything without asking?", `No. You say yes each time, unless you have written a rule that lets it <a href="/docs/when-it-runs-out/#let-it-go-on-by-itself">go on by itself</a>.`],
-  ["Can I undo it?", `Yes. Your files are copied before the next AI starts, and one command puts them back. <a href="/docs/protection/">What is protected</a>`],
+  ["Can I undo it?", `Yes. Your files are copied before the next AI starts, and one command puts them back. <a href="/docs/protection/">How your files are protected</a>`],
   ["Who sees my work?", "You, and the AI you let carry on. Routes runs on your computer, with no account and no server of ours. Your work, your questions and your sign-ins never reach us."],
   ["Does it get round my limits?", "No. It moves work between plans you pay for, and keeps to what each company allows. Where a company doesn't say, it tells you so."],
   ["Which AI goes next?", `The one you choose, or the order you write down. Nobody can pay to be placed higher. <a href="/docs/how-it-works/#who-goes-on-next">How it's chosen</a>`],

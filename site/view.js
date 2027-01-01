@@ -31,9 +31,9 @@ export function ways(x) {
   const out = (x.ruled_out ?? []).map((r) => ({ id: r.route, plan: plan(r), name: name(r.name), sub: sub(r.name), state: "no", stop: reach("no", r.because), owned: !!r.owned, r, label: ruledOut(r.because) }));
   return [...live, ...out].sort((a, b) => a.name.localeCompare(b.name) || a.sub.localeCompare(b.sub));
 }
-const CAPS = { glm: "GLM", gpt: "GPT", oss: "OSS", deepseek: "DeepSeek", minimax: "MiniMax", mimo: "MiMo", longcat: "LongCat", ai21: "AI21", codex: "Codex", moe: "MoE", vl: "VL", tts: "TTS", asr: "ASR" };
+const CAPS = { glm: "GLM", gpt: "GPT", oss: "OSS", deepseek: "DeepSeek", minimax: "MiniMax", mimo: "MiMo", longcat: "LongCat", ai21: "AI21", codex: "Codex", moe: "MoE", vl: "VL", tts: "TTS", asr: "ASR", o1: "o1", o3: "o3", o4: "o4" };
 /** glm-5.4 -> GLM 5.4 */
-export const modelName = (m) => m.replace(/-(\d{1,2})-(\d{1,2})(?=-|$)/, "-$1.$2").split("-").map((w) => CAPS[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+export const modelName = (m) => m.replace(/-(20\d\d)-(\d\d)-(\d\d)$/, "-$1\u2011$2\u2011$3").replace(/-(\d{1,2})-(\d{1,2})(?=-|$)/, "-$1.$2").split("-").map((w) => CAPS[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 const APP = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "grok-build": "Grok Build", cursor: "Grok Build", antigravity: "Antigravity", custom: "Your own program" };
 /** The map: every way in is a line that starts at the left edge and runs until something stops it. A list of buttons underneath. */
 export function mapHtml(x, model, chosen, job = {}) {
@@ -98,7 +98,7 @@ export function endingHtml(all, planOf) {
   // Models that stop on one day, for the same reason, are one entry.
   const by = new Map(); for (const e of all) { const k = e.what === "model" ? JSON.stringify([e.on, e.stops_at, e.carried_by, e.company_suggests, e.but, e.source]) : JSON.stringify(e); by.set(k, [...(by.get(k) ?? []), e]); }
   const rows = [...by.values()].map((g) => ({ ...g[0], names: g.map((e) => modelName(e.name.split("/").pop())).join(", ") }));
-  return `<ul class="ends">${rows.map((e) => { const plans = (e.carried_by ?? []); return `<li><b class="when">${day(e.on)}</b><div><h3>${esc(e.what === "model" ? e.names : e.what === "offer" ? e.name.replace(/\.$/, "") : e.name)}</h3><p>${e.what === "model" ? `Stops at ${esc(e.stops_at)}.` : e.what === "offer" ? `An offer on ${esc(e.stops_at)}.` : `A ${esc(e.what)} on ${esc(e.stops_at)}.`}${plans.length ? ` Carried here by ${plans.map((p) => { const id = planOf(p); return id ? `<a href="/plans/${esc(id)}/">${esc(p)}</a>` : esc(p); }).join(", ")}.` : ""}${e.company_suggests ? ` The company suggests ${e.company_suggests.map((m) => esc(modelName(m.split("/").pop()))).join(" or ")}.` : ""}${e.but ? ` ${esc(e.but)}` : ""}${cite(e)}</p></div></li>`; }).join("")}</ul>`;
+  return `<ul class="ends">${rows.map((e) => { const plans = (e.carried_by ?? []); return `<li><b class="when">${day(e.on)}</b><div><h3>${esc(e.what === "model" ? e.names : e.what === "offer" ? e.name.replace(/\.$/, "") : e.name)}</h3><p>${e.what === "model" ? `${e.days_left < 0 ? "Stopped" : "Stops"} at ${esc(e.stops_at)}.` : e.what === "offer" ? `An offer on ${esc(e.stops_at)}${e.days_left < 0 ? ", now over" : ""}.` : `A ${esc(e.what)} on ${esc(e.stops_at)}.`}${plans.length ? ` Carried here by ${plans.map((p) => { const id = planOf(p); return id ? `<a href="/plans/${esc(id)}/">${esc(p)}</a>` : esc(p); }).join(", ")}.` : ""}${e.company_suggests ? ` The company suggests ${e.company_suggests.map((m) => esc(modelName(m.split("/").pop()))).join(" or ")}.` : ""}${e.but ? ` ${esc(e.but)}` : ""}${cite(e)}</p></div></li>`; }).join("")}</ul>`;
 }
 
 const SAYS = { yes: ["ready", "Yes"], once_set: ["settle", "Yes, after a check"], not_known: ["unsure", "Not clear"], no: ["no", "No"] };
