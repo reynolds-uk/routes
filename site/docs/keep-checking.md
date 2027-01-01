@@ -1,4 +1,4 @@
-# Keep checking
+# Check before every job
 
 Connect once, and go on being told. Rules and prices change, limits run out and trials end. This page makes Routes part of the work: **before a job, at a limit, and when something changes.**
 
@@ -100,4 +100,4 @@ JS
 
 Asked a question, Routes only looks things up: it never spends, signs in or moves work. Your app keeps the jobs, asks for consent and holds the keys.
 
-**Moving work is a separate thing, and only happens when you start it.** `routes do`, `routes run`, or `live.carry` in your app, moves a job between the plans and models you listed, and nowhere else. See [Carry a job on](/docs/carry-on/).
+**Moving work is a separate thing, and only happens when you start it.** `routes do`, `routes run`, or `live.carry` in your app, moves a job between the plans and models you listed, and nowhere else. See [Leave a job to Routes](/docs/carry-on/).

@@ -1,6 +1,6 @@
-# The name
+# Using the Routes name
 
-Routes was created by **David Reynolds**, who keeps it, and by the people who [help](/docs/contribute/). It is open source: use it, change it, sell what you build with it. This page is about one thing only, the name.
+Routes is open source: use it, change it, sell what you build with it. Only the name is kept back, so that people know which one is the real Routes. This page says how you may use it. Routes was created by **David Reynolds**, who keeps it with the people who [help](/docs/contribute/).
 
 ## In short
 

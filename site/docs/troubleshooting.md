@@ -22,7 +22,7 @@ Routes needs Node.js 22.18 or later. In an app with its own window, give the ful
 
 ## It's in the list, but the AI doesn't use it
 
-Start the AI program again. Then ask for it by name: "Use Routes". To have it used without asking, run `routes connect` again: it writes the file that says when to ask. Or add the words in [Keep checking](/docs/keep-checking/).
+Start the AI program again. Then ask for it by name: "Use Routes". To have it used without asking, run `routes connect` again: it writes the file that says when to ask. Or add the words in [Check before every job](/docs/keep-checking/).
 
 ## A plan isn't recognised
 
@@ -68,7 +68,7 @@ Under the line it says what the program itself said. Run that program by itself 
 
 ## I want my files back as they were
 
-`routes work` gives each handover a number, and `routes work back` with that number puts the files back. [What is protected](/docs/protection/) says what that covers.
+`routes work` gives each handover a number, and `routes work back` with that number puts the files back. [How your files are protected](/docs/protection/) says what that covers.
 
 ## I wasn't told that my AI ran out
 
@@ -87,7 +87,7 @@ Under the line it says what the program itself said. Run that program by itself 
 
 ## It's wrong
 
-Prices and rules change, and we make mistakes. Every page has **Report a mistake** at the foot. [Put something right](/docs/contribute/) says what helps.
+Prices and rules change, and we make mistakes. Every page has **Report a mistake** at the foot. [Report a mistake, or help](/docs/contribute/) says what helps.
 
 ## Still stuck
 

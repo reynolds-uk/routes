@@ -1,4 +1,4 @@
-# Carry a job on
+# Leave a job to Routes
 
 Plans run out in the night, services get busy, and models are retired. With Routes, **a job runs on a plan you already pay for, and when that way shuts, it moves to the next one you allow.** It begins with a small model and steps up only if the work isn't good enough. Nobody has to be there.
 

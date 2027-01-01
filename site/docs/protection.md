@@ -1,4 +1,4 @@
-# What is protected
+# How your files are protected
 
 Moving work is the easy part. The danger is in what can be lost on the way: two AIs changing the same file, or half a day's work overwritten. So these are looked up each time, not supposed.
 

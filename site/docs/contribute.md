@@ -1,4 +1,4 @@
-# Put something right
+# Report a mistake, or help
 
 A wrong price or a missed rule does harm, so mending one matters more here than any new feature.
 

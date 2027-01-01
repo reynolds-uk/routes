@@ -57,7 +57,7 @@ routes demo
 routes do "Say in one line what this folder is for" --models glm-5.4,claude-opus-5-6 --for me
 ```
 
-The first shows it with made-up limits, and asks no AI. The second runs on a plan you already pay for, and asks once for what it can't know. [Carry a job on](/docs/carry-on/) says what moves it, and what stops it.
+The first shows it with made-up limits, and asks no AI. The second runs on a plan you already pay for, and asks once for what it can't know. [Leave a job to Routes](/docs/carry-on/) says what moves it, and what stops it.
 
 ## 7. Ask it something
 

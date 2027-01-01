@@ -1,4 +1,4 @@
-# What else is like this?
+# Find a similar plan
 
 You like a plan. Which others are like it, and what would you gain or lose?
 

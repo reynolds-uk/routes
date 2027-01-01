@@ -107,7 +107,7 @@ routes ending claude-opus-4-5
 routes do "Tidy the tests" --models glm-5.4,claude-opus-5-6 --for me --check "npm test"
 ```
 
-It runs on a plan you already pay for. When that runs out, or the work doesn't pass your check, the next one you allow takes over. What you leave out it asks, and it remembers each yes. [Carry a job on](/docs/carry-on/) has the whole of it.
+It runs on a plan you already pay for. When that runs out, or the work doesn't pass your check, the next one you allow takes over. What you leave out it asks, and it remembers each yes. [Leave a job to Routes](/docs/carry-on/) has the whole of it.
 
 | Type | What it does |
 |---|---|

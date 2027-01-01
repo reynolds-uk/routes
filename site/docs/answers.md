@@ -1,4 +1,4 @@
-# Reading an answer
+# How to read an answer
 
 Every answer has the same frame, whichever way you ask. There are three depths. `my_ai` takes no more than the plans, and says what they are good for. `can_i_use` takes whatever was said and answers in a few plain sentences. `check_use` wants the whole job, and is the one to ask before something is really run. The rest of this page is about that one.
 

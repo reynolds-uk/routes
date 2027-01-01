@@ -1,4 +1,4 @@
-# Worth knowing
+# Advice about your plans
 
 You pay for a week, and use a third of it. Or it runs out on Thursday, every time. Routes sees both, and says so, in plain sums and with no AI.
 

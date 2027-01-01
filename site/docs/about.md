@@ -1,4 +1,4 @@
-# How it's kept
+# Who makes Routes
 
 Routes is an open project, created and kept by [David Reynolds](https://github.com/reynolds-uk), in the open. Much of the reading and the writing of code is done with AI, under his direction. It isn't a company, and nothing here is for sale.
 
@@ -25,7 +25,7 @@ Nothing but a request for a file. Your plans, your questions and your keys stay 
 
 ## What you may do with it
 
-The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/routes/blob/main/LICENSE). The facts are under [CC BY 4.0](https://github.com/reynolds-uk/routes/blob/main/LICENSE-DATA.md): use them for anything, also for money, and say they came from Routes. Some came from other open projects, and [keep their own terms](https://github.com/reynolds-uk/routes/blob/main/THIRD-PARTY.md). The code is free to use, and [the name](/docs/name/) says who made it.
+The software is under the [Apache 2.0 licence](https://github.com/reynolds-uk/routes/blob/main/LICENSE). The facts are under [CC BY 4.0](https://github.com/reynolds-uk/routes/blob/main/LICENSE-DATA.md): use them for anything, also for money, and say they came from Routes. Some came from other open projects, and [keep their own terms](https://github.com/reynolds-uk/routes/blob/main/THIRD-PARTY.md). The code is free to use, and [the name](/docs/name/) is kept for this one.
 
 ## What people report
 

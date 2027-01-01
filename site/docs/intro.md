@@ -35,8 +35,8 @@ This page runs the real engine in your browser. What you choose stays on this pa
 - **I build or use another AI tool.** [Plug it in](/docs/plug/).
 - **I use a coding agent.** [One line installs it, one more connects it](/docs/quickstart/), and it asks for itself.
 - **I live in a terminal.** [The command line](/docs/cli/).
-- **I'm building software.** [Keep checking](/docs/keep-checking/) shows an app that asks before every job.
-- **I want a job to go on by itself.** [Carry a job on](/docs/carry-on/).
+- **I'm building software.** [Check before every job](/docs/keep-checking/) shows an app that asks before every job.
+- **I want a job to go on by itself.** [Leave a job to Routes](/docs/carry-on/).
 - **I pay for tokens, not a plan.** [Pay by use](/docs/pay-by-use/).
 - **I run an AI plan.** [A file for AI companies](/docs/plan-file/).
 - **I want to look something up.** [Plans, models and end dates](/look-up/).
@@ -48,4 +48,4 @@ It never sees a key, no question comes to us, and it doesn't sell or pass on any
 
 ## Who is behind it
 
-It's open source, created and kept by David Reynolds, with nothing for sale. [How it's kept](/docs/about/) says what that means, and [Put something right](/docs/contribute/) is for when we've got something wrong.
+It's open source, created and kept by David Reynolds, with nothing for sale. [Who makes Routes](/docs/about/) says what that means, and [Report a mistake, or help](/docs/contribute/) is for when we've got something wrong.
