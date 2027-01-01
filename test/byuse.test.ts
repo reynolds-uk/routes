@@ -1,5 +1,6 @@
 // What is paid for by use stands beside the plans, is never mixed in with them, and never costs anybody anything they didn't mean. And the prices of plans, which come from two open projects.
 import "./held/use.ts";
+import { asLastRead } from "../src/run.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,7 +18,8 @@ import { runTool } from "../src/tools.ts";
 // @ts-ignore: a plain script, run by the daily job
 import { SAME, said, take } from "../tools/plan-prices.mjs";
 
-const load = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8")), C = sound(load("../v2/credits.json"))!, reg = load("../v2/registry.json") as Registry, R = new Routes(reg); R.credits = C;
+/** Judged on a day when every fact is fresh, so that these test the rules and not the age of the facts. */
+const load = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8")), C = sound(load("../v2/credits.json"))!, reg = load("../v2/registry.json") as Registry, R = asLastRead(new Routes(reg)); R.credits = C;
 const models = (r: Registry) => r.plans.map((p) => p.routes.flatMap((x) => Object.keys(x.models))), none = { tiers: [], met: [] };
 const env = <T>(set: Record<string, string>, f: () => T): T => { const was = Object.fromEntries(Object.keys(set).map((k) => [k, process.env[k]])); Object.assign(process.env, set); try { return f(); } finally { for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k]; else process.env[k] = v; } };
 for (const k of Object.values(C.sellers).flatMap((s) => s.env ?? [])) delete process.env[k];

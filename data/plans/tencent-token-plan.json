@@ -10,7 +10,7 @@
   "price": {
     "is": "stated",
     "text": "The international edition.",
-    "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+    "source": "https://www.tencentcloud.com/document/product/1300/81315",
     "read": "2026-12-31"
   },
   "tiers": [
@@ -98,44 +98,44 @@
   "allowance": {
     "is": "stated",
     "text": "Credits, by the size of the plan, shared by all the tools you use it in.",
-    "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+    "source": "https://www.tencentcloud.com/document/product/1300/81315",
     "read": "2026-12-31"
   },
   "resets": {
     "is": "stated",
     "text": "Every month of the subscription. What is left over is lost.",
-    "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+    "source": "https://www.tencentcloud.com/document/product/1300/81315",
     "read": "2026-12-31"
   },
   "models": {
     "is": "stated",
     "text": "Tencent's own Hy models, and others from DeepSeek, GLM, Kimi, MiniMax, MiMo and Step. The list changes.",
-    "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+    "source": "https://www.tencentcloud.com/document/product/1300/81315",
     "read": "2026-12-31"
   },
   "rules": {
     "unattended": {
       "is": "no",
       "text": "Not from automated scripts, and no batches without a person. Only inside AI tools.",
-      "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+      "source": "https://www.tencentcloud.com/document/product/1300/81315",
       "read": "2026-12-31"
     },
     "own_software": {
       "is": "no",
       "text": "Not for the back end of an application of your own.",
-      "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+      "source": "https://www.tencentcloud.com/document/product/1300/81315",
       "read": "2026-12-31"
     },
     "business": {
       "is": "not_said",
       "text": "It is called a personal plan.",
-      "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+      "source": "https://www.tencentcloud.com/document/product/1300/81315",
       "read": "2026-12-31"
     },
     "sharing": {
       "is": "no",
       "text": "For the subscriber only.",
-      "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+      "source": "https://www.tencentcloud.com/document/product/1300/81315",
       "read": "2026-12-31"
     }
   },
@@ -150,7 +150,7 @@
       "tools": {
         "is": "limited",
         "text": "OpenClaw and coding tools: Claude Code, OpenCode, Cline, Cursor, Kilo Code and Codex among them.",
-        "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+        "source": "https://www.tencentcloud.com/document/product/1300/81315",
         "read": "2026-12-31",
         "names": [
           "claude-code",
@@ -185,7 +185,7 @@
         "fact": {
           "is": "stated",
           "text": "Stops until the next month of the subscription. No other package and no balance is used.",
-          "source": "https://intl.cloud.tencent.com/document/product/1300/81315",
+          "source": "https://www.tencentcloud.com/document/product/1300/81315",
           "read": "2026-12-31"
         }
       },

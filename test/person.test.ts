@@ -1,5 +1,5 @@
 // The command line for a person, connecting an AI, and the install file.
-import "./held/use.ts";
+import { held } from "./held/use.ts";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { card, map, modelsNamed, plansNamed, readJob } from "../src/say.ts";
 import { runTool } from "../src/tools.ts";
 import { installer, pack, trying } from "../tools/pack.ts";
 
-const reg = readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8"), R = new Routes(JSON.parse(reg), new Date("2026-12-30T12:00:00Z")), cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+const reg = held, R = new Routes(JSON.parse(readFileSync(new URL("./held/v2/registry.json", import.meta.url), "utf8")), new Date("2026-12-30T12:00:00Z")), cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const home = () => mkdtempSync(join(tmpdir(), "routes-person-")), go = (h: string, ...a: string[]) => { const r = spawnSync(process.execPath, [cli, ...a], { env: { ...process.env, HOME: h, ROUTES_HOME: join(h, ".routes"), ROUTES_ADDRESS: "off" }, encoding: "utf8" }); return { out: r.stdout, err: r.stderr, code: r.status }; };
 
 test("what a person types is read as said, nothing more, and what isn't understood is given back", () => {

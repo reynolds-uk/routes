@@ -17,12 +17,12 @@ import { fetchPlanFile } from "../src/planfile.ts";
 import { due, look, looks, modelChanges, report, type State } from "./pages.ts";
 import { readdirSync } from "node:fs";
 
-const data = new URL("../data/", import.meta.url), json = (u: URL | string) => JSON.parse(readFileSync(u, "utf8"));
+const OURS = new URL("../data/", import.meta.url), json = (u: URL | string) => JSON.parse(readFileSync(u, "utf8"));
 export interface Memory { pages: State; endings?: any[]; rows?: Record<string, number>; leads?: Record<string, string>; /** Files companies put out about their own plans: a mark of each. */ files?: Record<string, string>; registry?: Registry; upstream?: any }
 export interface Turn { memory: Memory; registry: Registry; title: string; body: string; act: boolean; ok: boolean }
 
-export async function turn(m: Memory, day: string, o: { get?: typeof fetch; models?: string; upstream?: any; makers?: typeof MAKERS } = {}): Promise<Turn> {
-  const plans = readdirSync(new URL("plans/", data)).filter((f) => f.endsWith(".json")).map((f) => json(new URL(`plans/${f}`, data))), held = json(new URL("upstream.json", data)), upstream = o.upstream ?? (m.upstream && m.upstream.read > held.read ? m.upstream : held), notes: string[] = [];
+export async function turn(m: Memory, day: string, o: { get?: typeof fetch; models?: string; upstream?: any; makers?: typeof MAKERS; /** Where the facts are, for a test with a calendar of its own. */ data?: URL } = {}): Promise<Turn> {
+  const data = o.data ?? OURS, plans = readdirSync(new URL("plans/", data)).filter((f) => f.endsWith(".json")).map((f) => json(new URL(`plans/${f}`, data))), held = json(new URL("upstream.json", data)), upstream = o.upstream ?? (m.upstream && m.upstream.read > held.read ? m.upstream : held), notes: string[] = [];
   const seen = await look(plans, m.pages, day, o.get), ours = json(new URL("endings.json", data)) as any[];
   // Rows read by the machine win over ours only when they are newer.
   const joined = new Map([...ours, ...(m.endings ?? [])].sort((a, b) => a.read.localeCompare(b.read)).map((e) => [`${e.model} ${e.at}`, e]));
@@ -63,7 +63,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   // Only what the files here don't hold is remembered: the marks of each page, not its words.
   const { registry: _r, upstream: _u, endings: _e, ...rest } = t.memory; writeFileSync(join(home, "registry.json"), `${JSON.stringify(t.registry)}\n`); writeFileSync(file, `${JSON.stringify(write ? rest : t.memory)}\n`);
   const now = json(new URL("../v2/registry.json", import.meta.url)) as Registry, out = write && worth(now, t.registry);
-  if (out) { writeFileSync(new URL("../v2/registry.json", import.meta.url), `${JSON.stringify(t.registry)}\n`); writeFileSync(new URL("endings.json", data), listed(t.memory.endings!)); if (upstream) writeFileSync(new URL("upstream.json", data), `${JSON.stringify(upstream, null, 1)}\n`); }
+  if (out) { writeFileSync(new URL("../v2/registry.json", import.meta.url), `${JSON.stringify(t.registry)}\n`); writeFileSync(new URL("endings.json", OURS), listed(t.memory.endings!)); if (upstream) writeFileSync(new URL("upstream.json", OURS), `${JSON.stringify(upstream, null, 1)}\n`); }
   console.log(out ? `\nWritten: ${out}` : "\nNothing written.");
   if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `act=${t.act}\nwritten=${out ?? ""}\n`, { flag: "a" });
 }

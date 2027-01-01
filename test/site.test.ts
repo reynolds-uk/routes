@@ -127,3 +127,6 @@ test("an agent finds the skill, unchanged, and every list it is sent to", () => 
   const v = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8")), link = v.headers[0].headers.find((h: any) => h.key === "Link").value; for (const [, u] of link.matchAll(/<\/([^>]+)>/g)) assert.ok(files.has(u), u);
 });
 test("the speed that is told is worked out from the samples that are kept", async () => { const { kept, wrongIn } = await import("../tools/speed.ts"), s = kept(); assert.deepEqual(wrongIn(s), []); assert.ok(s.rows.length >= 6); assert.ok(wrongIn({ ...s, rows: [{ ...s.rows[0]!, middle: 0.01 }] }).length); assert.match(String(files.get("docs/speed.md")), /thousandths of a second/); });
+test("the site can still be built when nobody has read a page again for months, and says that its example goes by what was last read", () => {
+  const site = build(registry, false, new Date(Date.now() + 120 * 864e5)); assert.match(String(site.get("index.html")), /One question, every plan you have/); assert.match(String(site.get("look-up/index.html")), /goes by each fact as it was last read/);
+});
