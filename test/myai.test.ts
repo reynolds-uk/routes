@@ -49,7 +49,7 @@ test("every plan and size held gives an answer, and each agrees with the engine'
 });
 test("a way in that only some sizes have is never told to the others", () => {
   // What we hold of Google today, judged on the day it was last read, so that this tests the rule and not the age of the facts.
-  const g = LIVE.registry.plans.find((p) => p.tiers.some((t) => t.id === "google-ai-pro"))!, last = [...JSON.stringify(g).matchAll(/"read":"([\d-]+)"/g)].map((m) => m[1]!).sort().at(-1)!, r = new Routes(LIVE.registry, new Date(last));
+  const g = LIVE.registry.plans.find((p) => p.tiers.some((t) => t.id === "google-ai-pro"))!, last = [...JSON.stringify(g).matchAll(/"read":"([\d-]+)"/g)].map((m) => m[1]!).sort().at(-1)!, r = new Routes({ ...LIVE.registry, looks: {} }, new Date(last));
   const plus = myAi(r, ["google-ai-plus"]), pro = myAi(r, ["google-ai-pro"]); assert.ok(plus.plans[0]!.models < pro.plans[0]!.models);
   const ask = (tier: string) => runTool(r, "can_i_use", { model: "gemini-4-neon", unattended: false, business: false, owned_tiers: [tier] }).result as any; assert.equal(ask("google-ai-pro").can, "yes"); assert.notEqual(ask("google-ai-plus").can, "yes"); assert.match(ask("google-ai-plus").answer, /only for Pro/i);
 });

@@ -192,8 +192,8 @@ export function showProof(x: Omit<Ctx, "file" | "dry">, software: string, share:
   x.say(`  This is everything that would be shared, and nothing goes until you press Submit on GitHub.\n  It is public there, under your GitHub name.\n\n  ${JSON.stringify(p)}\n\n  ${REPO}/issues/new?template=proof.yml&report=${encodeURIComponent(JSON.stringify(p))}\n`); return 0;
 }
 
-/** The same plans and rules, each fact taken as it was last read. Only for showing how something works, never for what may be used today. */
-export const asLastRead = (live: Routes, now: number = live.today()): Routes => { const day = new Date(now).toISOString().slice(0, 10); return new Routes(JSON.parse(JSON.stringify(live.registry), (k, v) => k === "read" && typeof v === "string" ? day : v), new Date(now)); };
+/** The same plans and rules, each fact taken as it was last read, however old it is and whatever its page has done since. Only for showing how something works, never for what may be used today. */
+export const asLastRead = (live: Routes, now: number = live.today()): Routes => { const day = new Date(now).toISOString().slice(0, 10); return new Routes({ ...JSON.parse(JSON.stringify(live.registry), (k, v) => k === "read" && typeof v === "string" ? day : v), looks: {} }, new Date(now)); };
 /** A job carried in front of you. The plans, rules and engine are the real ones; the limits and the check are made up, and nothing is sent to any AI.
  *  It shows how work is carried, not what may be used today, so the facts are taken as they were last read: one that is due to be read again can't stop it. */
 export async function demo(live: Routes, o: Look, say: (s?: string) => void, quick = false, now = Date.now): Promise<void> {

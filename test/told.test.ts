@@ -1,5 +1,5 @@
 // A person isn't asked what a program on their machine can say: what is left, the size of the plan, and whether it can go on past the plan for money.
-import "./held/use.ts";
+import { later } from "./held/use.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -38,7 +38,7 @@ const box = (claude: object | undefined, credits: boolean) => {
   const d = mkdtempSync(join(tmpdir(), "routes-told-")), bin = join(d, "bin"), home = join(d, "home"); mkdirSync(bin); mkdirSync(home); const put = (n: string, b: string) => { writeFileSync(join(bin, n), b); chmodSync(join(bin, n), 0o755); };
   put("claude", `#!/bin/sh\necho "$@" >> "${d}/asked"; env >> "${d}/env"\nif [ "$1" = auth ]; then echo '{"loggedIn":true,"subscriptionType":"max","planTier":"max_20x"}'; exit 0; fi\n${claude ? `echo '${JSON.stringify({ type: "assistant", usage_report: claude })}'` : "echo 'error: unknown option' >&2; exit 1"}\n`);
   put("codex", `#!/usr/bin/env node\nif (process.argv[2] === "login") { console.log("Logged in using ChatGPT"); process.exit(0); }\nrequire("node:readline").createInterface({ input: process.stdin }).on("line", (l) => { const m = JSON.parse(l); if (m.id === 1) console.log('{"id":1,"result":{}}'); if (m.id === 2) console.log(JSON.stringify({ id: 2, result: { ordinaryUsageAllowed: true, rateLimits: { planType: "plus", credits: { hasCredits: ${credits}, unlimited: false, balance: "0" }, primary: { usedPercent: 38, windowDurationMins: 300, resetsAt: Math.round(Date.now() / 1000) + 9000 } } } })); });\n`);
-  const run = (...a: string[]) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", fileURLToPath(new URL("../src/cli.ts", import.meta.url)), ...a], { encoding: "utf8", timeout: 30_000, env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, ROUTES_HOME: join(home, ".routes"), ROUTES_ADDRESS: "off", ANTHROPIC_AUTH_TOKEN: "do-not-pass-on" } });
+  const run = (...a: string[]) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", fileURLToPath(new URL("../src/cli.ts", import.meta.url)), ...a], { encoding: "utf8", timeout: 30_000, env: { PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, ROUTES_HOME: join(home, ".routes"), ROUTES_ADDRESS: "off", ROUTES_SEED: later, ANTHROPIC_AUTH_TOKEN: "do-not-pass-on" } });
   const file = (f: string) => existsSync(join(d, f)) ? readFileSync(join(d, f), "utf8") : ""; return { run, file };
 };
 const fresh = (on: boolean) => { const u = usage(on) as any; for (const l of u.rate_limits.limits) l.resets_at = new Date(Date.now() + 36e5 * 5).toISOString(); return u; };

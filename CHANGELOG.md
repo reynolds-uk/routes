@@ -2,6 +2,10 @@
 
 What each version brought, newest first. How each part has been tested is in [TESTING.md](TESTING.md). There was no 0.8.0.
 
+## 0.27.1, 2nd January 2027
+
+`routes demo` works even when a company has changed a page that it rests on, and so the site can still be built. The daily check's tests no longer depend on the age of a fact.
+
 ## 0.27.0, 1st January 2027
 
 The first page shows what happens, in three steps. One plain sentence says what Routes is, everywhere. `routes move` says where the work is.

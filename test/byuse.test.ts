@@ -1,6 +1,6 @@
 // What is paid for by use stands beside the plans, is never mixed in with them, and never costs anybody anything they didn't mean. And the prices of plans, which come from open projects.
 import "./held/use.ts";
-import { asLastRead } from "../src/run.ts";
+import { asLastRead, demo } from "../src/run.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -81,4 +81,8 @@ test("every price taken that way says so everywhere, and a plan resting only on 
   for (const p of reg.plans) for (const t of p.tiers) if (t.price.secondhand) { assert.match(t.price.secondhand.source, /^https:\/\/github\.com\//); assert.match(t.price.secondhand.read, /^\d{4}-\d\d-\d\d$/); }
   const c = reg.plans.find((p) => p.id === "anthropic-claude")!, f = priceOf(c); assert.equal(f.is, "secondhand"); assert.match(f.text!, /The company's page has the last word/); const own = reg.plans.find((p) => p.tiers.every((t) => !t.price.secondhand))!; assert.equal(priceOf(own), own.price);
   const w = readFileSync(new URL("../.github/workflows/keep.yml", import.meta.url), "utf8"); assert.match(w, /plan-prices\.mjs .*--weekly/); for (const s of ["aetw-labs/coding-plans", "asecond001/ai-subscription-catalog"]) { assert.ok(w.includes(s)); assert.ok(readFileSync(new URL("../THIRD-PARTY.md", import.meta.url), "utf8").includes(s)); }
+});
+test("the made-up job can always be shown, and the site with it, however old the facts are and whatever the companies' pages have done", async () => {
+  const old = JSON.parse(JSON.stringify(reg), (k, v) => k === "read" && typeof v === "string" ? "2026-06-01" : v) as Registry, looks: Registry["looks"] = {}; JSON.stringify(reg, (k, v) => { if (k === "source" && typeof v === "string") looks[v] = { doubt: "2099-01-01" }; return v; }); assert.ok(Object.keys(looks).length > 50);
+  const said: string[] = []; await demo(new Routes({ ...old, looks }), { colour: false, width: 80 }, (t = "") => said.push(t), true); assert.match(said.join(" ").replace(/\s+/g, " "), /The plan ran out, so the same model carried on elsewhere/); assert.doesNotMatch(said.join("\n"), /undefined/);
 });
