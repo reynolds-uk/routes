@@ -2,6 +2,8 @@
 
 Routes was created by [David Reynolds](https://github.com/reynolds-uk), who runs it as an open source project. It isn't a company, and nothing here is for sale. Much of the code and the reading behind it is done with AI, under his direction.
 
+He also makes [AGNTI](https://agnti.ai/), an AI chief of staff you run yourself. It is a separate project. It uses Routes, as any app can, and each works without the other.
+
 ## Who pays for it
 
 Nobody. There are no adverts, no sponsors and no referral links. No company listed here has approved Routes or paid for anything. Plans are listed by name, so nobody can buy a higher place.

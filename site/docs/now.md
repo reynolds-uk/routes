@@ -93,6 +93,8 @@ If `ANTHROPIC_API_KEY` is set where this runs, Claude Code on a Claude plan is `
 
 A part of it. The whole is in the [schema](/schema/now.json). While `routes_now` is `1`, a field may be added, and **none is taken away, renamed or given another meaning.** Leave alone what you don't know, and treat a value of `can` that you don't know as `unknown`.
 
+To see it in a real app, read [how AGNTI takes this answer in](https://github.com/reynolds-uk/AGNTI/blob/v0.1.0/packages/shared/src/routes-now.ts). It is open source too.
+
 ## What it can't see
 
 - What is left in Claude Code, if yours is too old to say (seen with version 2.1.358).

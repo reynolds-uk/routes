@@ -127,5 +127,12 @@
       "name": "Any program that speaks MCP",
       "say": "It can ask Routes"
     }
+  ],
+  "apps": [
+    {
+      "name": "AGNTI",
+      "url": "https://agnti.ai/",
+      "say": "An AI chief of staff you run yourself. It uses Routes to show what is left of each plan, and to stop before one runs out. It also runs without Routes. By the same maker."
+    }
   ]
 }

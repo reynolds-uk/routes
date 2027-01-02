@@ -17,6 +17,10 @@ const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "u
 const reg = JSON.parse(read("v2/registry.json")), site = build(reg, true), page = (p: string) => String(site.get(p)), help = spawnSync(process.execPath, [fileURLToPath(new URL("../src/cli.ts", import.meta.url)), "help"], { encoding: "utf8", env: { ...process.env, ROUTES_ADDRESS: "off" } }).stdout;
 const mcp = read("src/mcp.ts");
 
+test("an app that uses Routes is named on the page and its plain version alike, in order of name, and says whose it is if it is ours", () => {
+  const html = page("works-with/index.html"), md = page("works-with.md"); assert.deepEqual(KNOWN.apps.map((a) => a.name), KNOWN.apps.map((a) => a.name).sort((a, b) => a.localeCompare(b)));
+  for (const a of KNOWN.apps) { assert.ok(html.includes(`<a href="${a.url}">${a.name}</a>`), a.name); assert.ok(md.includes(`[${a.name}](${a.url}): ${a.say}`), a.name); assert.match(a.url, /^https:\/\/[^?#]+$/); } assert.match(KNOWN.apps.find((a) => a.name === "AGNTI")!.say, /By the same maker/);
+});
 test("one sentence says what Routes is, word for word, everywhere", () => {
   assert.equal(WHAT, "Routes is a free, open source tool. When one AI runs out, it passes the job to the next one you have, with a note of what is done and what is left."); assert.equal(pkg.description, WHAT); assert.match(mcp, /const INSTRUCTIONS = `\$\{WHAT\}/); assert.equal(read("skills/routes/SKILL.md"), SKILL);
   for (const [where, text] of Object.entries({ README: read("README.md"), help, skill: SKILL, "first page": page("index.html"), "first page, plain": page("index.md"), "llms.txt": page("llms.txt"), intro: page("docs/index.html"), "intro, plain": page("docs/intro.md"), "how it works": page("docs/how-it-works/index.html"), "agent guide": page("docs/agents/index.html") })) { assert.ok(flat(text).includes(WHAT), where); }
